@@ -2,6 +2,12 @@
 
 ---
 
+## 1.125.1
+**Refactoring: Wartbarkeit MetadataService + AlbumGridExpandedView**
+
+- `entry()` und `roEntry()` in `MetadataService` zu einer einzigen Hilfsfunktion mit Default-Parameter `editable: true` zusammengeführt
+- Redundante lokale `libraryColumns`-Definition in `AlbumGridExpandedView` entfernt — verwendet jetzt die bereits vorhandene `columns`-Eigenschaft
+
 ## 1.125.0
 **What's New Sheet + automatischer Release-Manager**
 

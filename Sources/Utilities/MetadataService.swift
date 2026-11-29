@@ -277,12 +277,12 @@ final class MetadataService {
 
     // MARK: – Helpers
 
-    private func entry(_ name: String, _ key: String, _ cat: MetadataCategory, _ val: String) -> MetadataEntry {
-        MetadataEntry(displayName: name, key: key, category: cat, value: val, isEditable: true)
+    private func entry(_ name: String, _ key: String, _ cat: MetadataCategory, _ val: String, editable: Bool = true) -> MetadataEntry {
+        MetadataEntry(displayName: name, key: key, category: cat, value: val, isEditable: editable)
     }
 
     private func roEntry(_ name: String, _ key: String, _ cat: MetadataCategory, _ val: String) -> MetadataEntry {
-        MetadataEntry(displayName: name, key: key, category: cat, value: val, isEditable: false)
+        entry(name, key, cat, val, editable: false)
     }
 
     private func formatShutter(_ s: Double) -> String {

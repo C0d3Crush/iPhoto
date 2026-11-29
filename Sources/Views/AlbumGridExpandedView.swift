@@ -37,8 +37,7 @@ struct AlbumGridExpandedView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     // Bibliothek section — Library as thumbnail cell
                     gridSectionHeader("Bibliothek")
-                    let libraryColumns = [GridItem(.adaptive(minimum: 110, maximum: 160), spacing: 12)]
-                    LazyVGrid(columns: libraryColumns, spacing: 16) {
+                    LazyVGrid(columns: columns, spacing: 16) {
                         LibraryGridCell()
                             .environmentObject(viewModel)
                     }
