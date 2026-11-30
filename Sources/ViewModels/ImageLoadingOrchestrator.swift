@@ -241,6 +241,7 @@ final class ImageLoadingOrchestrator {
             // bei erneutem App-Start (SubsampleFactor-Decode ~200 ms → Cache-Hit ~15 ms).
             let previewLabel: String
             let preview: CGImage?
+            let previewDecodeT0 = Date()
             if let cached = ThumbnailDiskCache.shared.load(for: accessURL, maxDimension: 1500) {
                 preview = cached
                 previewLabel = "preview-cached"
@@ -248,6 +249,8 @@ final class ImageLoadingOrchestrator {
                 ThumbnailDiskCache.shared.save(decoded, for: accessURL, maxDimension: 1500)
                 preview = decoded
                 previewLabel = "preview-decoded"
+                Log.perf(String(format: "PERF preview-decode %d ms %@",
+                                Int(Date().timeIntervalSince(previewDecodeT0) * 1000), url.lastPathComponent))
             } else {
                 Log.error("ERROR preview-decode failed detail=\(url.lastPathComponent)")
                 preview = nil

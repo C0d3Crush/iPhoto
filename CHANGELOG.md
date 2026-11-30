@@ -2,6 +2,15 @@
 
 ---
 
+## 1.126.0
+**Logging: Stille Fehler im Decoder und fehlende Ereignisse ergänzt**
+
+- Neu: `decodeViaImageIO()` loggt `ERROR decoder imageio-source-failed` und `ERROR decoder imageio-decode-failed` wenn ImageIO die Datei nicht öffnen oder dekodieren kann (bisher stille nil-Rückgabe)
+- Neu: `materialize()` loggt `ERROR decoder materialize-ctx-failed size=WxH` wenn der CGContext-Speicher nicht alloziert werden kann
+- Neu: Preview-Decode in Phase 2 (1500px-Thumbnail) loggt `PERF preview-decode <ms> <datei>` — die Sub-Schritt-Dauer ist jetzt im Log sichtbar und von der Gesamtdauer trennbar
+- Neu: Bilder in den iPhoto-Papierkorb verschieben loggt `EVENT trash count=N`
+- Neu: Bilder endgültig löschen (nach Bestätigung) loggt `EVENT delete-permanent count=N backup=true|false`
+
 ## 1.125.1
 **Refactoring: Wartbarkeit MetadataService + AlbumGridExpandedView**
 

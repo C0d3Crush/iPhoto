@@ -139,10 +139,12 @@ struct RAWImageDecoder {
     private static func decodeViaImageIO(url: URL) -> CGImage? {
         let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
         guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions as CFDictionary) else {
+            Log.error("ERROR decoder imageio-source-failed ext=\(url.pathExtension.lowercased()) detail=\(url.lastPathComponent)")
             return nil
         }
         let decodeOptions: [CFString: Any] = [kCGImageSourceShouldCacheImmediately: true]
         guard let image = CGImageSourceCreateImageAtIndex(source, 0, decodeOptions as CFDictionary) else {
+            Log.error("ERROR decoder imageio-decode-failed ext=\(url.pathExtension.lowercased()) detail=\(url.lastPathComponent)")
             return nil
         }
         // applyExifOrientation gibt bei .up-Rotation das Original-CGImage zurück,
@@ -292,7 +294,10 @@ struct RAWImageDecoder {
         let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
         guard let ctx = CGContext(data: nil, width: w, height: h,
                                   bitsPerComponent: 8, bytesPerRow: 0,
-                                  space: space, bitmapInfo: bitmapInfo) else { return nil }
+                                  space: space, bitmapInfo: bitmapInfo) else {
+            Log.error("ERROR decoder materialize-ctx-failed size=\(w)x\(h)")
+            return nil
+        }
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         return ctx.makeImage()
     }

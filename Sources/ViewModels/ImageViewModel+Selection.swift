@@ -93,6 +93,7 @@ extension ImageViewModel {
         guard !docs.isEmpty else { return }
         // Pick-Schutz: als Pick markierte Bilder blockieren die gesamte Operation.
         if showPickBlockedAlertIfNeeded(docs) { return }
+        Log.info("EVENT trash count=\(docs.count)")
         let prev = visibleDocuments
         let paths = docs.map { $0.url.path }
         trashUndoStack.append(paths)
@@ -159,6 +160,7 @@ extension ImageViewModel {
         alert.addButton(withTitle: "Abbrechen")
         alert.alertStyle = .critical
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        Log.info("EVENT delete-permanent count=\(count) backup=\(willBackup)")
 
         let taskID = UUID()
         let label = willBackup ? "Sichern & löschen…" : "Endgültig löschen…"
