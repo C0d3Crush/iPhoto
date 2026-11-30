@@ -2,6 +2,13 @@
 
 ---
 
+## 1.126.1
+**Refactoring: Wartbarkeit AlbumGridExpandedView**
+
+- `GridCellStyle`-ViewModifier extrahiert: das 4-zeilige Hover+Clip+Scale+Animation-Muster (Eckabrundung, Akzentfarb-Rahmen, Skaliereffekt) war in `LibraryGridCell`, `FolderGridCell`, `SmartFolderGridCell` und `AlbumGridCell` viermal identisch kopiert — jetzt einmalige Definition mit `.gridCellStyle(hovered:isSelected:hoveredBorderOpacity:)`
+- `mosaicGrid`-Hilfsfunktion extrahiert: das 2×2-Rasterlayout mit `GeometryReader` war in allen drei Zell-Typen (`LibraryGridCell`, `SmartFolderGridCell`, `AlbumGridCell`) nahezu identisch — jetzt überladene Varianten für `[NSImage]` und `[NSImage?]`
+- Toter Code entfernt: `CoverPickerSheet` war `private` und wurde nach der Einführung des Tab-basierten Covers in `AlbumDetailSheet` nie mehr verwendet
+
 ## 1.126.0
 **Logging: Stille Fehler im Decoder und fehlende Ereignisse ergänzt**
 

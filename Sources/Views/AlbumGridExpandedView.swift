@@ -185,6 +185,65 @@ private func mosaicTile(_ image: NSImage?, size: CGFloat) -> some View {
     }
 }
 
+private struct GridCellStyle: ViewModifier {
+    let hovered: Bool
+    var isSelected: Bool = false
+    var hoveredBorderOpacity: Double = 1.0
+
+    func body(content: Content) -> some View {
+        content
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(borderColor, lineWidth: 2))
+            .scaleEffect(hovered ? 1.03 : 1.0)
+            .animation(.easeOut(duration: 0.12), value: hovered)
+    }
+
+    private var borderColor: Color {
+        if isSelected { return .accentColor }
+        return hovered ? Color.accentColor.opacity(hoveredBorderOpacity) : .clear
+    }
+}
+
+private extension View {
+    func gridCellStyle(hovered: Bool, isSelected: Bool = false, hoveredBorderOpacity: Double = 1.0) -> some View {
+        modifier(GridCellStyle(hovered: hovered, isSelected: isSelected, hoveredBorderOpacity: hoveredBorderOpacity))
+    }
+}
+
+private func mosaicGrid(_ images: [NSImage]) -> some View {
+    GeometryReader { geo in
+        let half = geo.size.width / 2
+        VStack(spacing: 1) {
+            HStack(spacing: 1) {
+                mosaicTile(images[safe: 0], size: half)
+                mosaicTile(images[safe: 1], size: half)
+            }
+            HStack(spacing: 1) {
+                mosaicTile(images[safe: 2], size: half)
+                mosaicTile(images[safe: 3], size: half)
+            }
+        }
+    }
+    .background(Color(NSColor.separatorColor).opacity(0.3))
+}
+
+private func mosaicGrid(_ images: [NSImage?]) -> some View {
+    GeometryReader { geo in
+        let half = geo.size.width / 2
+        VStack(spacing: 1) {
+            HStack(spacing: 1) {
+                mosaicTile(images.count > 0 ? images[0] : nil, size: half)
+                mosaicTile(images.count > 1 ? images[1] : nil, size: half)
+            }
+            HStack(spacing: 1) {
+                mosaicTile(images.count > 2 ? images[2] : nil, size: half)
+                mosaicTile(images.count > 3 ? images[3] : nil, size: half)
+            }
+        }
+    }
+    .background(Color(NSColor.separatorColor).opacity(0.3))
+}
+
 // MARK: - Library cell
 
 struct LibraryGridCell: View {
@@ -208,13 +267,7 @@ struct LibraryGridCell: View {
             VStack(spacing: 6) {
                 mosaicView
                     .aspectRatio(1, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(isSelected ? Color.accentColor : (hovered ? Color.accentColor.opacity(0.5) : Color.clear), lineWidth: 2)
-                    )
-                    .scaleEffect(hovered ? 1.03 : 1.0)
-                    .animation(.easeOut(duration: 0.12), value: hovered)
+                    .gridCellStyle(hovered: hovered, isSelected: isSelected, hoveredBorderOpacity: 0.5)
 
                 VStack(spacing: 2) {
                     Text("Library")
@@ -259,20 +312,7 @@ struct LibraryGridCell: View {
             }
             .background(Color(NSColor.separatorColor).opacity(0.3))
         } else {
-            GeometryReader { geo in
-                let half = geo.size.width / 2
-                VStack(spacing: 1) {
-                    HStack(spacing: 1) {
-                        mosaicTile(coverImages[safe: 0], size: half)
-                        mosaicTile(coverImages[safe: 1], size: half)
-                    }
-                    HStack(spacing: 1) {
-                        mosaicTile(coverImages[safe: 2], size: half)
-                        mosaicTile(coverImages[safe: 3], size: half)
-                    }
-                }
-            }
-            .background(Color(NSColor.separatorColor).opacity(0.3))
+            mosaicGrid(coverImages)
         }
     }
 }
@@ -296,11 +336,7 @@ private struct FolderGridCell: View {
                         .foregroundColor(.secondary)
                 }
                 .aspectRatio(1, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8)
-                    .stroke(hovered ? Color.accentColor : Color.clear, lineWidth: 2))
-                .scaleEffect(hovered ? 1.03 : 1.0)
-                .animation(.easeOut(duration: 0.12), value: hovered)
+                .gridCellStyle(hovered: hovered)
 
                 Text(folder.name)
                     .font(.system(size: 11, weight: .medium))
@@ -348,11 +384,7 @@ private struct SmartFolderGridCell: View {
             VStack(spacing: 6) {
                 mosaicView
                     .aspectRatio(1, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8)
-                        .stroke(hovered ? Color.accentColor : Color.clear, lineWidth: 2))
-                    .scaleEffect(hovered ? 1.03 : 1.0)
-                    .animation(.easeOut(duration: 0.12), value: hovered)
+                    .gridCellStyle(hovered: hovered)
 
                 Text(smartFolder.name)
                     .font(.system(size: 11, weight: .medium))
@@ -392,20 +424,7 @@ private struct SmartFolderGridCell: View {
             }
             .background(Color(NSColor.separatorColor).opacity(0.3))
         } else {
-            GeometryReader { geo in
-                let half = geo.size.width / 2
-                VStack(spacing: 1) {
-                    HStack(spacing: 1) {
-                        mosaicTile(imgs[safe: 0], size: half)
-                        mosaicTile(imgs[safe: 1], size: half)
-                    }
-                    HStack(spacing: 1) {
-                        mosaicTile(imgs[safe: 2], size: half)
-                        mosaicTile(imgs[safe: 3], size: half)
-                    }
-                }
-            }
-            .background(Color(NSColor.separatorColor).opacity(0.3))
+            mosaicGrid(imgs)
         }
     }
 
@@ -460,13 +479,7 @@ private struct AlbumGridCell: View {
             VStack(spacing: 6) {
                 mosaicView
                     .aspectRatio(1, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(hovered ? Color.accentColor : Color.clear, lineWidth: 2)
-                    )
-                    .scaleEffect(hovered ? 1.03 : 1.0)
-                    .animation(.easeOut(duration: 0.12), value: hovered)
+                    .gridCellStyle(hovered: hovered)
 
                 VStack(spacing: 2) {
                     Text(album.name)
@@ -521,20 +534,7 @@ private struct AlbumGridCell: View {
             }
             .background(Color(NSColor.separatorColor).opacity(0.3))
         } else {
-            GeometryReader { geo in
-                let half = geo.size.width / 2
-                VStack(spacing: 1) {
-                    HStack(spacing: 1) {
-                        mosaicTile(imgs.count > 0 ? imgs[0] : nil, size: half)
-                        mosaicTile(imgs.count > 1 ? imgs[1] : nil, size: half)
-                    }
-                    HStack(spacing: 1) {
-                        mosaicTile(imgs.count > 2 ? imgs[2] : nil, size: half)
-                        mosaicTile(imgs.count > 3 ? imgs[3] : nil, size: half)
-                    }
-                }
-            }
-            .background(Color(NSColor.separatorColor).opacity(0.3))
+            mosaicGrid(imgs)
         }
     }
 
@@ -714,64 +714,6 @@ struct AlbumDetailSheet: View {
                 .padding(12)
             }
         }
-    }
-}
-
-// MARK: - Cover Picker Sheet
-
-private struct CoverPickerSheet: View {
-    @EnvironmentObject var viewModel: ImageViewModel
-    let album: Album
-    @Binding var isPresented: Bool
-
-    private let columns = [GridItem(.adaptive(minimum: 80, maximum: 110), spacing: 8)]
-
-    // Up to 20 docs from the album for cover selection
-    private var candidateDocs: [ImageDocument] {
-        let urlSet = Set(album.photoURLs)
-        var result: [ImageDocument] = []
-        for doc in viewModel.collection.documents {
-            if urlSet.contains(doc.url) {
-                result.append(doc)
-                if result.count == 20 { break }
-            }
-        }
-        return result
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Titelbild festlegen")
-                    .font(.headline)
-                Spacer()
-                Button("Abbrechen") { isPresented = false }
-                    .keyboardShortcut(.cancelAction)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-
-            Divider()
-
-            if candidateDocs.isEmpty {
-                Text("Keine Fotos im Album")
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView(.vertical, showsIndicators: true) {
-                    LazyVGrid(columns: columns, spacing: 8) {
-                        ForEach(candidateDocs) { doc in
-                            CoverPickerTile(doc: doc, isCover: doc.url == album.coverPhotoURL) {
-                                viewModel.setCoverPhoto(doc.url, forAlbum: album)
-                                isPresented = false
-                            }
-                        }
-                    }
-                    .padding(12)
-                }
-            }
-        }
-        .frame(width: 400, height: 340)
     }
 }
 
