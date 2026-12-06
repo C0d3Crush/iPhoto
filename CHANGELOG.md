@@ -2,6 +2,14 @@
 
 ---
 
+## 1.127.0
+**Release: Besseres Logging und sauberere Grid-Zellen**
+
+- Stille Decoder-Fehler (ImageIO, Speicherallokation) werden jetzt protokolliert
+- Die Dauer der Vorschau-Dekodierung ist im Log sichtbar
+- Papierkorb- und Löschaktionen werden als Ereignisse protokolliert
+- Intern: Wartbarkeit der Album-Rasteransicht und der Entry-Verwaltung verbessert
+
 ## 1.126.1
 **Refactoring: Wartbarkeit AlbumGridExpandedView**
 
