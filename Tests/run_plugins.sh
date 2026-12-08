@@ -4507,6 +4507,21 @@ if [ "$CF_RC" -ne 0 ]; then pass "catalog folders ungültiges --limit → Exit !
 CF_RC=0
 ct catalog megapixels --bogus >/dev/null 2>&1 || CF_RC=$?
 if [ "$CF_RC" -ne 0 ]; then pass "catalog megapixels unbekanntes Flag → Exit != 0"; else fail "catalog megapixels unbekanntes Flag" "Exit war 0"; fi
+echo "--- catalog orientation ---"
+CO_EXIT=0
+CO_OUT=$(ct catalog orientation --json 2>&1) || CO_EXIT=$?
+if [ $CO_EXIT -eq 0 ] && echo "$CO_OUT" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+assert d['total']==3 and sum(b['count'] for b in d['orientations'])==3 and len(d['orientations'])==4
+" 2>/dev/null; then
+    pass "catalog orientation --json"
+else
+    fail "catalog orientation --json" "Exit $CO_EXIT: $CO_OUT"
+fi
+CO_RC=0
+ct catalog orientation --bogus >/dev/null 2>&1 || CO_RC=$?
+if [ "$CO_RC" -ne 0 ]; then pass "catalog orientation unbekanntes Flag → Exit != 0"; else fail "catalog orientation unbekanntes Flag" "Exit war 0"; fi
 echo ""
 
 # ---------------------------------------------------------------------------

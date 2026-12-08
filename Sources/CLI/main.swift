@@ -160,6 +160,7 @@ private func printUsage() {
       iphoto-cli catalog largest [--limit N] [--json]
       iphoto-cli catalog folders [--limit N] [--json]
       iphoto-cli catalog megapixels [--json]
+      iphoto-cli catalog orientation [--json]     Quer-/Hochformat/Quadrat-Verteilung
       iphoto-cli query filters [--json]
       iphoto-cli query parse <suchtext> [--json]
       iphoto-cli query run <suchtext> [--blur-threshold 80] [--include-trashed] [--json]
@@ -4893,8 +4894,41 @@ private func runCatalog(_ args: [String]) -> Int32 {
         }
         return 0
 
+    case "orientation":
+        // catalog orientation [--json] — Quer-/Hochformat/Quadrat nach Breite×Höhe, ein Durchlauf O(N)
+        guard args.dropFirst().allSatisfy({ $0 == "--json" }) else {
+            Log.error("ERROR catalog-orientation detail=unbekanntes_flag")
+            fputs("Verwendung: iphoto-cli catalog orientation [--json]\n", stderr); return 1
+        }
+        let t0 = Date()
+        let keys = ["landscape", "portrait", "square", "unknown"]
+        var counts: [String: Int] = [:]
+        let images = catalog.allImages()
+        for img in images {
+            let k: String
+            if img.width <= 0 || img.height <= 0 { k = "unknown" }
+            else if img.width > img.height { k = "landscape" }
+            else if img.width < img.height { k = "portrait" }
+            else { k = "square" }
+            counts[k, default: 0] += 1
+        }
+        if jsonMode {
+            let arr: [[String: Any]] = keys.map { ["orientation": $0, "count": counts[$0] ?? 0] as [String: Any] }
+            let obj: [String: Any] = ["orientations": arr, "total": images.count]
+            if let d = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]),
+               let s = String(data: d, encoding: .utf8) { print(s) }
+        } else if images.isEmpty {
+            print("(keine Bilder im Katalog)")
+        } else {
+            for k in keys where (counts[k] ?? 0) > 0 { print(String(format: "%6ld  ", counts[k] ?? 0) + k) }
+            print("Bilder: \(images.count)")
+        }
+        Log.info("EVENT catalog-orientation total=\(images.count) landscape=\(counts["landscape"] ?? 0) portrait=\(counts["portrait"] ?? 0)")
+        Log.perf("PERF catalog-orientation count=\(images.count) ms=\(Int(Date().timeIntervalSince(t0) * 1000))")
+        return 0
+
     default:
-        fputs("Verwendung: iphoto-cli catalog stats|path|vacuum|export|scan-needed|backup-now|list|remove|get|add|prune|cameras|timeline|orphans|formats|largest|folders|megapixels [--json]\n", stderr)
+        fputs("Verwendung: iphoto-cli catalog stats|path|vacuum|export|scan-needed|backup-now|list|remove|get|add|prune|cameras|timeline|orphans|formats|largest|folders|megapixels|orientation [--json]\n", stderr)
         return 1
     }
 }

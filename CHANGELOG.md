@@ -2,6 +2,12 @@
 
 ---
 
+## 1.128.0
+**CLI: `catalog orientation`**
+
+- Neuer Befehl `iphoto-cli catalog orientation [--json]`: Verteilung der Bilder nach Querformat, Hochformat, Quadrat und unbekannt
+- Ereignis- und Performance-Logging für den neuen Befehl
+
 ## 1.127.0
 **Release: Besseres Logging und sauberere Grid-Zellen**
 
