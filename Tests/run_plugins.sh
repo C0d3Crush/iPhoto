@@ -4522,6 +4522,22 @@ fi
 CO_RC=0
 ct catalog orientation --bogus >/dev/null 2>&1 || CO_RC=$?
 if [ "$CO_RC" -ne 0 ]; then pass "catalog orientation unbekanntes Flag → Exit != 0"; else fail "catalog orientation unbekanntes Flag" "Exit war 0"; fi
+echo "--- catalog filesizes ---"
+CFS_EXIT=0
+CFS_OUT=$(ct catalog filesizes --json 2>&1) || CFS_EXIT=$?
+if [ $CFS_EXIT -eq 0 ] && echo "$CFS_OUT" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+assert d['total']==3 and sum(b['count'] for b in d['buckets'])==3 and len(d['buckets'])==5
+assert sum(b['bytes'] for b in d['buckets'])==d['total_bytes']
+" 2>/dev/null; then
+    pass "catalog filesizes --json"
+else
+    fail "catalog filesizes --json" "Exit $CFS_EXIT: $CFS_OUT"
+fi
+CFS_RC=0
+ct catalog filesizes --bogus >/dev/null 2>&1 || CFS_RC=$?
+if [ "$CFS_RC" -ne 0 ]; then pass "catalog filesizes unbekanntes Flag → Exit != 0"; else fail "catalog filesizes unbekanntes Flag" "Exit war 0"; fi
 echo ""
 
 # ---------------------------------------------------------------------------

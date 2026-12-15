@@ -161,6 +161,7 @@ private func printUsage() {
       iphoto-cli catalog folders [--limit N] [--json]
       iphoto-cli catalog megapixels [--json]
       iphoto-cli catalog orientation [--json]     Quer-/Hochformat/Quadrat-Verteilung
+      iphoto-cli catalog filesizes [--json]       Dateigrößen-Verteilung + Gesamtgröße
       iphoto-cli query filters [--json]
       iphoto-cli query parse <suchtext> [--json]
       iphoto-cli query run <suchtext> [--blur-threshold 80] [--include-trashed] [--json]
@@ -4927,8 +4928,47 @@ private func runCatalog(_ args: [String]) -> Int32 {
         Log.perf("PERF catalog-orientation count=\(images.count) ms=\(Int(Date().timeIntervalSince(t0) * 1000))")
         return 0
 
+    case "filesizes":
+        // catalog filesizes [--json] — Verteilung der Bilder nach Dateigröße inkl. Summe, ein Durchlauf O(N)
+        guard args.dropFirst().allSatisfy({ $0 == "--json" }) else {
+            Log.error("ERROR catalog-filesizes detail=unbekanntes_flag")
+            fputs("Verwendung: iphoto-cli catalog filesizes [--json]\n", stderr); return 1
+        }
+        let t0 = Date()
+        let mb: Int64 = 1_048_576
+        let labels = ["<1 MB", "1–5 MB", "5–20 MB", "20–50 MB", "≥50 MB"]
+        var counts = [Int](repeating: 0, count: labels.count)
+        var bytes = [Int64](repeating: 0, count: labels.count)
+        let images = catalog.allImages()
+        var totalBytes: Int64 = 0
+        for img in images {
+            let b = img.sizeBytes
+            let idx: Int
+            if b < mb { idx = 0 } else if b < 5 * mb { idx = 1 } else if b < 20 * mb { idx = 2 }
+            else if b < 50 * mb { idx = 3 } else { idx = 4 }
+            counts[idx] += 1; bytes[idx] += b; totalBytes += b
+        }
+        if jsonMode {
+            let arr: [[String: Any]] = (0..<labels.count).map {
+                ["range": labels[$0], "count": counts[$0], "bytes": bytes[$0]] as [String: Any]
+            }
+            let obj: [String: Any] = ["buckets": arr, "total": images.count, "total_bytes": totalBytes]
+            if let d = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]),
+               let s = String(data: d, encoding: .utf8) { print(s) }
+        } else if images.isEmpty {
+            print("(keine Bilder im Katalog)")
+        } else {
+            for i in 0..<labels.count where counts[i] > 0 {
+                print(String(format: "%6ld  ", counts[i]) + labels[i] + "  (\(bytes[i]) B)")
+            }
+            print("Bilder: \(images.count)  Gesamt: \(totalBytes) B")
+        }
+        Log.info("EVENT catalog-filesizes total=\(images.count) total_bytes=\(totalBytes)")
+        Log.perf("PERF catalog-filesizes count=\(images.count) ms=\(Int(Date().timeIntervalSince(t0) * 1000))")
+        return 0
+
     default:
-        fputs("Verwendung: iphoto-cli catalog stats|path|vacuum|export|scan-needed|backup-now|list|remove|get|add|prune|cameras|timeline|orphans|formats|largest|folders|megapixels|orientation [--json]\n", stderr)
+        fputs("Verwendung: iphoto-cli catalog stats|path|vacuum|export|scan-needed|backup-now|list|remove|get|add|prune|cameras|timeline|orphans|formats|largest|folders|megapixels|orientation|filesizes [--json]\n", stderr)
         return 1
     }
 }

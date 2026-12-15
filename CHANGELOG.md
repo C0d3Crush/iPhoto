@@ -2,6 +2,12 @@
 
 ---
 
+## 1.129.0
+**CLI: `catalog filesizes`**
+
+- Neuer Befehl `iphoto-cli catalog filesizes [--json]`: Verteilung der Bilder nach Dateigröße (<1, 1–5, 5–20, 20–50, ≥50 MB) inklusive Gesamtgröße
+- Ereignis- und Performance-Logging für den neuen Befehl
+
 ## 1.128.0
 **CLI: `catalog orientation`**
 
