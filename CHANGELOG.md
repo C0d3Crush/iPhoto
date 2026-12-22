@@ -2,6 +2,14 @@
 
 ---
 
+## 1.129.17
+
+**Schnellerer Bildwechsel beim Vorausladen**
+
+- Das Vorausladen der Nachbarbilder wartet nicht mehr auf die Oberfläche und blockiert dadurch keine anderen Ladevorgänge (#128)
+
+---
+
 ## 1.129.16
 
 **Fehlermeldung beim Recipe-Import**

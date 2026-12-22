@@ -66,6 +66,9 @@ final class ImageLoadingOrchestrator {
     var metaTotal: Int = 0
     let metaTaskID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
     var prefetchInFlight: Set<URL> = []
+    // Von Main geschrieben, von Decode-Workern ohne Main-Hop gelesen (#128)
+    private var wantedNeighbors: Set<URL> = []
+    private let neighborLock = NSLock()
     // Completion callbacks to fire when a prefetch for a URL finishes.
     // loadFullRes() registers here when the target URL is already being prefetched,
     // so the prefetch result is reused instead of decoding the same image twice.
@@ -141,6 +144,7 @@ final class ImageLoadingOrchestrator {
     // MARK: - Bild-Pipeline
 
     func loadCurrentImage() {
+        updateWantedNeighbors()
         guard let host = host else { return }
         guard let doc = host.collection.currentDocument else { return }
         guard doc.url != currentlyLoadingURL || doc.cgImage == nil else { return }
@@ -436,17 +440,34 @@ final class ImageLoadingOrchestrator {
         loadFullRes(url: doc.url, token: loadToken)
     }
 
+    /// Merkt sich die Nachbarn des aktuellen Bildes und liefert ihre Collection-Indizes.
+    @discardableResult
+    private func updateWantedNeighbors() -> [Int] {
+        var indices: [Int] = []
+        if let host = host, let cur = host.collection.currentDocument,
+           let visPos = host.visiblePosition(for: cur.id) {
+            let visible = host.visibleDocuments
+            // Vorwärts zuerst — häufigste Navigationsrichtung.
+            for pos in [visPos + 1, visPos - 1] where pos >= 0 && pos < visible.count {
+                if let ci = host.collectionIndex(for: visible[pos]) { indices.append(ci) }
+            }
+        }
+        let urls = Set(indices.compactMap { host?.collection.documents[$0].url })
+        neighborLock.lock()
+        wantedNeighbors = urls
+        neighborLock.unlock()
+        return indices
+    }
+
+    private func isWantedNeighbor(_ url: URL) -> Bool {
+        neighborLock.lock()
+        defer { neighborLock.unlock() }
+        return wantedNeighbors.contains(url)
+    }
+
     func prefetchAdjacent() {
         guard let host = host else { return }
-        let visible = host.visibleDocuments
-        guard let cur = host.collection.currentDocument,
-              let visPos = host.visiblePosition(for: cur.id) else { return }
-        // Vorwärts zuerst — häufigste Navigationsrichtung.
-        for offset in [1, -1] {
-            let neighborPos = visPos + offset
-            guard neighborPos >= 0, neighborPos < visible.count,
-                  let colIdx = host.collectionIndex(for: visible[neighborPos]),
-                  host.collection.documents[colIdx].cgImage == nil else { continue }
+        for colIdx in updateWantedNeighbors() where host.collection.documents[colIdx].cgImage == nil {
             let url = host.collection.documents[colIdx].url
             guard !prefetchInFlight.contains(url) else { continue }
             prefetchInFlight.insert(url)
@@ -457,23 +478,7 @@ final class ImageLoadingOrchestrator {
 
                 // Stale-neighbor check: after waiting for the semaphore the user
                 // may have navigated far away; skip decode to avoid wasting memory.
-                var isStillNeeded = false
-                DispatchQueue.main.sync { [weak self] in
-                    guard let self = self, let host = self.host,
-                          let cur = host.collection.currentDocument,
-                          let visPos = host.visiblePosition(for: cur.id) else { return }
-                    let vis = host.visibleDocuments
-                    for off in [-1, 1] {
-                        let pos = visPos + off
-                        guard pos >= 0, pos < vis.count,
-                              let ci = host.collectionIndex(for: vis[pos]) else { continue }
-                        if host.collection.documents[ci].url == url {
-                            isStillNeeded = true
-                            break
-                        }
-                    }
-                }
-                guard isStillNeeded else {
+                guard self?.isWantedNeighbor(url) == true else {
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self else { return }
                         self.prefetchInFlight.remove(url)
