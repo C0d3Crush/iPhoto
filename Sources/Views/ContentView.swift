@@ -489,7 +489,8 @@ struct ContentView: View {
             CropEditorView(
                 image: img,
                 initialCrop: viewModel.adj.adjustments.cropRect,
-                initialRotation: viewModel.adj.adjustments.rotation
+                initialRotation: viewModel.adj.adjustments.rotation,
+                initialAspect: viewModel.adj.adjustments.cropAspect
             )
             .environmentObject(viewModel)
         }

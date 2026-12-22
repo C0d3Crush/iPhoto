@@ -5822,6 +5822,7 @@ private func runAdjustmentsCopy(_ args: [String], catalog: CatalogStore, jsonMod
             let old = hasExisting ? (catalog.loadAdjustments(path: t) ?? AdjustmentState()) : AdjustmentState()
             if excludeGeometry {
                 newState.cropRect = old.cropRect
+                newState.cropAspect = old.cropAspect
                 newState.rotation = old.rotation
                 newState.turns    = old.turns
             }

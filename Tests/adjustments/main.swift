@@ -164,6 +164,13 @@ test("Aspect-Lock bleibt an allen Rändern erhalten (#156)") {
     }
 }
 
+test("Seitenverhältnis-Lock übersteht Speichern/Laden (#157)") {
+    var s = AdjustmentState()
+    s.cropAspect = 4.0 / 3.0
+    let back = try JSONDecoder().decode(AdjustmentState.self, from: JSONEncoder().encode(s))
+    try assertEqual(back.cropAspect, s.cropAspect)
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

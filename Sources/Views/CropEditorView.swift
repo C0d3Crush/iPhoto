@@ -36,11 +36,12 @@ struct CropEditorView: View {
 
     typealias HandleKind = CropGeometry.Handle
 
-    init(image: CGImage, initialCrop: CGRect, initialRotation: Double) {
+    init(image: CGImage, initialCrop: CGRect, initialRotation: Double, initialAspect: Double?) {
         self.sourceImage = image
         self.displayImage = NSImage(cgImage: image, size: .zero)
         _cropRect = State(initialValue: initialCrop)
         _rotation = State(initialValue: initialRotation)
+        _lockedAspect = State(initialValue: initialAspect.map { CGFloat($0) })
     }
 
     var body: some View {
@@ -320,8 +321,11 @@ struct CropEditorView: View {
     // MARK: - Apply
 
     private func apply() {
-        viewModel.adj.adjustments.cropRect = cropRect
-        viewModel.adj.adjustments.rotation = rotation
+        var state = viewModel.adj.adjustments
+        state.cropRect = cropRect
+        state.cropAspect = lockedAspect.map { Double($0) }
+        state.rotation = rotation
+        viewModel.adj.adjustments = state
         viewModel.adj.cropToolActive = false
     }
 }

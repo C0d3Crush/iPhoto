@@ -2,6 +2,14 @@
 
 ---
 
+## 1.129.11
+
+**Seitenverhältnis im Zuschneiden bleibt erhalten**
+
+- Die gewählte Seitenverhältnis-Sperre (z. B. 4:3) wird mit dem Bild gespeichert und ist beim erneuten Öffnen wieder aktiv (#157)
+
+---
+
 ## 1.129.10
 **Schnelleres erstes Bild nach dem Start**
 
