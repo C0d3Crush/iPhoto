@@ -107,13 +107,6 @@ struct ContentView: View {
                     .keyboardShortcut("m", modifiers: .command)
                 }
 
-                if viewModel.showingLibraryDetail {
-                    Button(action: { viewModel.showingLibraryDetail = false }) {
-                        Image(systemName: "square.grid.3x3")
-                    }
-                    .help("Zurück zur Bibliothek")
-                }
-
                 if viewModel.qualityDetailActive {
                     Button(action: { viewModel.qualityDetailActive = false }) {
                         Image(systemName: "square.grid.3x3")
@@ -250,7 +243,6 @@ struct ContentView: View {
             }
         }
         .onChange(of: viewModel.navSelection) { sel in
-            viewModel.showingLibraryDetail = false
             viewModel.qualityDetailActive = false
             if viewModel.compare.active { viewModel.stopCompareMode() }
             if case .album = sel {} else { viewModel.sidebarSelectedAlbumIDs = []; viewModel.sidebarAnchorAlbumID = nil }
@@ -392,8 +384,6 @@ struct ContentView: View {
     }
 
     @ViewBuilder private var mainContent: some View {
-        let isPersonDetail: Bool = { if case .personDetail = viewModel.navSelection { return true }; return false }()
-        let isLibrary = viewModel.navSelection == .library || viewModel.navSelection == nil || isPersonDetail
         let inQualityOverview = !viewModel.qualityDetailActive
             && (viewModel.navSelection == .blurry
                 || viewModel.navSelection == .underexposed
@@ -441,7 +431,7 @@ struct ContentView: View {
             ExposureView()
                 .environmentObject(viewModel)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if !isLibrary || !viewModel.showingLibraryDetail {
+        } else {
             switch viewModel.libraryViewMode {
             case .grid:
                 LibraryFullGridView()

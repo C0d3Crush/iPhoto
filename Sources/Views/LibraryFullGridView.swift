@@ -195,12 +195,8 @@ struct LibraryFullGridView: View {
 
     private func openDetail(at index: Int) {
         viewModel.selectDocument(at: index)
-        let isLibrary = viewModel.navSelection == .library || viewModel.navSelection == nil
-        if isLibrary {
-            viewModel.showingLibraryDetail = true
-        } else {
-            viewModel.showFullGrid = false
-        }
+        viewModel.showFullGrid = false
+        viewModel.libraryViewMode = .gallery
     }
 
     private func handleTap(at index: Int) {

@@ -29,7 +29,6 @@ class ImageViewModel: ObservableObject {
     @Published var searchResultSummary: String? = nil
     @Published var toolbarSearchVisible: Bool = false
     var searchStartTime: Date? = nil
-    @Published var showingLibraryDetail: Bool = false
     @Published var showFullGrid: Bool = false
     @Published var libraryViewMode: LibraryViewMode = {
         let raw = UserDefaults.standard.string(forKey: "library.viewMode") ?? "gallery"
@@ -37,8 +36,8 @@ class ImageViewModel: ObservableObject {
     }() {
         didSet { UserDefaults.standard.set(libraryViewMode.rawValue, forKey: "library.viewMode") }
     }
-    // Detail-Ansicht aus Qualitäts-Views (Unscharf/Belichtung) heraus: gleiche
-    // Logik wie showingLibraryDetail, aber für navSelection = .blurry/.under-/.overexposed.
+    // Detail-Ansicht aus Qualitäts-Views (Unscharf/Belichtung) heraus,
+    // für navSelection = .blurry/.under-/.overexposed.
     @Published var qualityDetailActive: Bool = false
     @Published var compareFeatureEnabled: Bool = UserDefaults.standard.bool(forKey: "feature.compareEnabled") {
         didSet { UserDefaults.standard.set(compareFeatureEnabled, forKey: "feature.compareEnabled") }

@@ -2,6 +2,14 @@
 
 ---
 
+## 1.129.14
+
+**Doppelklick öffnet die Galerie**
+
+- Ein Doppelklick auf ein Bild in der Symbolansicht wechselt zur Galerieansicht mit diesem Bild, statt einen leeren Bildschirm zu zeigen (#131)
+
+---
+
 ## 1.129.13
 
 **Flüssigeres Zoomen per Trackpad**
