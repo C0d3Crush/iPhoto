@@ -35,6 +35,8 @@ struct ZoomableScrollView: NSViewRepresentable {
         context.coordinator.scrollView = scrollView
 
         scrollView.onMagnificationChange = { [weak coordinator = context.coordinator] mag in
+            // Während Pinch kein @Published-Write pro Frame; liveMagnifyEnded schreibt den Endwert (#132)
+            guard coordinator?.scrollView?.isLiveMagnifying != true else { return }
             coordinator?.zoomFactor.wrappedValue = mag
         }
 

@@ -2,6 +2,14 @@
 
 ---
 
+## 1.129.13
+
+**Flüssigeres Zoomen per Trackpad**
+
+- Während der Pinch-Geste wird die Oberfläche nicht mehr bei jedem Schritt neu aufgebaut (#132)
+
+---
+
 ## 1.129.12
 
 **Zuschneiden-Vorschau passt zum Ergebnis**
