@@ -2,6 +2,11 @@
 
 ---
 
+## 1.129.6
+**Inpainting: verständliche Setup-Meldung**
+
+- Fehlt `run_inpaint.sh` im CMT-Verzeichnis oder ist es nicht ausführbar, erklärt die Fehlermeldung jetzt, wie man es anlegt (#161)
+
 ## 1.129.5
 **Inpainting: Maske und Ergebnis**
 

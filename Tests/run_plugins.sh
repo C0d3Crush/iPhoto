@@ -204,6 +204,10 @@ else
     fail "inpaint mit Maske" "$OUT"
 fi
 
+chmod -x "$FAKE_CMT/run_inpaint.sh"
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png"); then fail "inpaint ohne Startskript" "Exitcode 0: $OUT"
+else echo "$OUT" | grep -q "chmod +x run_inpaint.sh" && pass "inpaint nicht ausführbares Startskript wird erklärt" || fail "inpaint ohne Startskript" "$OUT"; fi
+
 INPAINT_STDERR=$("$BIN" inpaint "$INPUT_PNG" --output "$INPAINT_OUT" --mask "$TMPDIR/mask_white.png" \
     --python /nichtexistent/python99 \
     --cmt /nichtexistent/cmt \

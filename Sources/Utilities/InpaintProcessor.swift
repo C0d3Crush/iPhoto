@@ -13,6 +13,7 @@ struct InpaintProcessor {
     enum InpaintError: LocalizedError {
         case python3NotFound(String)
         case cmtNotFound(String)
+        case wrapperNotExecutable(String)
         case checkpointNotFound(String)
         case writeFailed
         case processExited(Int32, String)
@@ -23,6 +24,8 @@ struct InpaintProcessor {
             switch self {
             case .python3NotFound(let p):  return "Python 3 nicht gefunden: \(p)"
             case .cmtNotFound(let p):      return "CMT demo.py nicht gefunden: \(p)"
+            case .wrapperNotExecutable(let p):
+                return "Startskript fehlt oder ist nicht ausführbar: \(p)\nAnlegen mit Inhalt '#!/bin/sh' + 'exec python3 demo.py \"$@\"', dann: chmod +x run_inpaint.sh"
             case .checkpointNotFound(let p): return "Checkpoint nicht gefunden: \(p)"
             case .writeFailed:             return "Temporäre Dateien konnten nicht geschrieben werden"
             case .processExited(let c, let e): return "CMT beendet (Code \(c)): \(e.isEmpty ? "kein Output" : e)"
@@ -40,6 +43,9 @@ struct InpaintProcessor {
         let cmtDir = expand(config.cmtDirectory)
         let demo = (cmtDir as NSString).appendingPathComponent("demo.py")
         guard fm.fileExists(atPath: demo) else { throw InpaintError.cmtNotFound(demo) }
+
+        let script = (cmtDir as NSString).appendingPathComponent("run_inpaint.sh")
+        guard fm.isExecutableFile(atPath: script) else { throw InpaintError.wrapperNotExecutable(script) }
 
         let ckpt = expand(config.checkpointPath)
         guard fm.fileExists(atPath: ckpt) else { throw InpaintError.checkpointNotFound(ckpt) }
