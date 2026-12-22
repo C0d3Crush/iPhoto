@@ -301,25 +301,15 @@ extension ImageViewModel {
     }
 
     // Nutzer-Override: "Doch nicht unscharf/unter-/überbelichtet". Persistiert das Flag
-    // im Katalog, updated die in-memory Kopie, verschiebt den globalen Schwellenwert
-    // Richtung Bild-Score (Gewicht 0.1) — so lernt der Detektor mit der Zeit die
-    // Präferenzen des Nutzers. Umkehr via override=false setzt die Klassifikation zurück.
-    private static let overrideLearningWeight: Double = 0.1
+    // im Katalog und verschiebt den globalen Schwellenwert Richtung Bild-Score — so lernt
+    // der Detektor die Präferenzen des Nutzers. Entfernen nimmt die Verschiebung zurück.
 
     func setBlurOverride(_ value: Bool, for doc: ImageDocument) {
         guard let idx = collectionIndex(for: doc) else { return }
         collection.documents[idx].blurOverride = value
         let p = doc.url.path
         DispatchQueue.global(qos: .userInitiated).async { CatalogStore.shared.setQualityOverride(path: p, blur: value) }
-        if value, let score = doc.blurScore {
-            let old = quality.blurThreshold
-            let new = (1 - Self.overrideLearningWeight) * old + Self.overrideLearningWeight * score
-            quality.blurThreshold = new
-            Log.info("Blur-Override: \(doc.filename) score=\(String(format: "%.1f", score)) — Threshold \(String(format: "%.1f", old)) → \(String(format: "%.1f", new))")
-        } else {
-            Log.info("Blur-Override zurückgesetzt: \(doc.filename)")
-        }
-        refreshQualityLists()
+        learnOverride(value, key: "blur|\(p)", sample: doc.blurScore, threshold: \.blurThreshold)
     }
 
     func setUnderExposureOverride(_ value: Bool, for doc: ImageDocument) {
@@ -327,15 +317,7 @@ extension ImageViewModel {
         collection.documents[idx].underOverride = value
         let p = doc.url.path
         DispatchQueue.global(qos: .userInitiated).async { CatalogStore.shared.setQualityOverride(path: p, under: value) }
-        if value, let ratio = doc.underRatio {
-            let old = quality.shadowClipThreshold
-            let new = (1 - Self.overrideLearningWeight) * old + Self.overrideLearningWeight * ratio
-            quality.shadowClipThreshold = min(0.30, new)
-            Log.info("Under-Override: \(doc.filename) ratio=\(String(format: "%.3f", ratio)) — Threshold \(String(format: "%.3f", old)) → \(String(format: "%.3f", new))")
-        } else {
-            Log.info("Under-Override zurückgesetzt: \(doc.filename)")
-        }
-        refreshQualityLists()
+        learnOverride(value, key: "under|\(p)", sample: doc.underRatio, threshold: \.shadowClipThreshold, cap: 0.30)
     }
 
     func setOverExposureOverride(_ value: Bool, for doc: ImageDocument) {
@@ -343,15 +325,7 @@ extension ImageViewModel {
         collection.documents[idx].overOverride = value
         let p = doc.url.path
         DispatchQueue.global(qos: .userInitiated).async { CatalogStore.shared.setQualityOverride(path: p, over: value) }
-        if value, let ratio = doc.overRatio {
-            let old = quality.highlightClipThreshold
-            let new = (1 - Self.overrideLearningWeight) * old + Self.overrideLearningWeight * ratio
-            quality.highlightClipThreshold = min(0.30, new)
-            Log.info("Over-Override: \(doc.filename) ratio=\(String(format: "%.3f", ratio)) — Threshold \(String(format: "%.3f", old)) → \(String(format: "%.3f", new))")
-        } else {
-            Log.info("Over-Override zurückgesetzt: \(doc.filename)")
-        }
-        refreshQualityLists()
+        learnOverride(value, key: "over|\(p)", sample: doc.overRatio, threshold: \.highlightClipThreshold, cap: 0.30)
     }
 
     func setEyesClosedOverride(_ value: Bool, for doc: ImageDocument) {
@@ -359,15 +333,23 @@ extension ImageViewModel {
         collection.documents[idx].eyesClosedOverride = value
         let p = doc.url.path
         DispatchQueue.global(qos: .userInitiated).async { CatalogStore.shared.setQualityOverride(path: p, eyesClosed: value) }
-        if value, let ear = doc.eyeOpenness {
-            // Threshold Richtung Bild-EAR ziehen — Nutzer sagt "diese Augen sind offen",
-            // also Grenze runter (weniger streng). Deckel auf 0.30, sonst degeneriert.
-            let old = quality.eyeOpennessThreshold
-            let new = (1 - Self.overrideLearningWeight) * old + Self.overrideLearningWeight * ear
-            quality.eyeOpennessThreshold = min(0.30, new)
-            Log.info("EyesClosed-Override: \(doc.filename) ear=\(String(format: "%.3f", ear)) — Threshold \(String(format: "%.3f", old)) → \(String(format: "%.3f", new))")
+        // "Diese Augen sind offen" zieht die Grenze Richtung Bild-EAR; Deckel 0.30, sonst degeneriert.
+        learnOverride(value, key: "eyes|\(p)", sample: doc.eyeOpenness, threshold: \.eyeOpennessThreshold, cap: 0.30)
+    }
+
+    private func learnOverride(_ value: Bool, key: String, sample: Double?,
+                               threshold: ReferenceWritableKeyPath<QualityDetectionState, Double>,
+                               cap: Double = .infinity) {
+        let old = quality[keyPath: threshold]
+        var new = old
+        if value {
+            if let sample = sample { new = quality.learned.apply(key: key, threshold: old, sample: sample, cap: cap) }
         } else {
-            Log.info("EyesClosed-Override zurückgesetzt: \(doc.filename)")
+            new = quality.learned.revert(key: key, threshold: old)
+        }
+        if new != old {
+            quality[keyPath: threshold] = new
+            Log.info("Quality-Override \(key): Threshold \(String(format: "%.3f", old)) → \(String(format: "%.3f", new))")
         }
         refreshQualityLists()
     }

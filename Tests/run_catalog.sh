@@ -34,6 +34,7 @@ echo "==> Kompiliere iphoto-catalog-test …"
     "$ROOT/Sources/Utilities/CatalogStore+People.swift" \
     "$ROOT/Sources/Utilities/SmartFolderSQLGenerator.swift" \
     "$ROOT/Sources/Utilities/Log.swift" \
+    "$ROOT/Sources/Utilities/LearnedThresholds.swift" \
     "$ROOT/Sources/Models/AdjustmentState.swift" \
     "$ROOT/Sources/Models/LocalAdjustment.swift" \
     "$ROOT/Sources/Models/Preset.swift" \

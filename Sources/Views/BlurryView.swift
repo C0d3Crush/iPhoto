@@ -54,7 +54,7 @@ struct BlurryView: View {
                 Slider(value: $threshold, in: 20...400, step: 10)
                     .frame(width: 110)
                     .onChange(of: threshold) { newValue in
-                        viewModel.quality.blurThreshold = newValue
+                        viewModel.quality.setBlurThresholdManually(newValue)
                     }
                 Text(String(format: "%.0f", threshold))
                     .font(.caption.monospacedDigit())

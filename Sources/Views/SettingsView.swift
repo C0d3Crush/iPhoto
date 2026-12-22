@@ -430,7 +430,7 @@ struct SettingsView: View {
                     title: "Schwellenwert",
                     value: Binding(
                         get: { viewModel.quality.blurThreshold },
-                        set: { viewModel.quality.blurThreshold = $0 }
+                        set: { viewModel.quality.setBlurThresholdManually($0) }
                     ),
                     range: 20...400, step: 10,
                     format: { String(format: "%.0f", $0) },

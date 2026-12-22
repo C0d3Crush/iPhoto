@@ -2,6 +2,12 @@
 
 ---
 
+## 1.130.3
+**Qualitäts-Overrides verschieben Schwellwerte nicht mehr dauerhaft**
+
+- Wird ein Override („Nicht unscharf“ u. a.) entfernt, nimmt die App die gelernte Schwellwert-Verschiebung wieder zurück
+- Wiederholtes An/Aus am selben Bild verändert die Erkennung nicht mehr
+
 ## 1.130.2
 **Bibliotheks-Scans belasten den Katalog weniger**
 

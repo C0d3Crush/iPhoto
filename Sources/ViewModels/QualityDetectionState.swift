@@ -36,6 +36,15 @@ final class QualityDetectionState: ObservableObject {
         didSet { UserDefaults.standard.set(eyeOpennessThreshold, forKey: Self.eyeKey) }
     }
 
+    var learned = LearnedThresholds(deltas: UserDefaults.standard.dictionary(forKey: "quality.learnedDeltas") as? [String: Double] ?? [:]) {
+        didSet { UserDefaults.standard.set(learned.deltas, forKey: "quality.learnedDeltas") }
+    }
+
+    func setBlurThresholdManually(_ value: Double) {
+        learned.forget(prefix: "blur|")
+        blurThreshold = value
+    }
+
     static let blurKey      = "quality.blurThreshold"
     static let shadowKey    = "quality.shadowClipThreshold"
     static let highlightKey = "quality.highlightClipThreshold"
@@ -50,6 +59,7 @@ final class QualityDetectionState: ObservableObject {
     }
 
     func resetThresholdsToDefaults() {
+        learned = LearnedThresholds()
         blurThreshold          = BlurDetector.defaultThreshold
         shadowClipThreshold    = ExposureDetector.defaultShadowClipThreshold
         highlightClipThreshold = ExposureDetector.defaultHighlightClipThreshold

@@ -545,6 +545,20 @@ test("Batch-Upserts für EXIF und Qualität (#96)") {
     try assert(s.pathsNeedingQualityScan().isEmpty, "Quality-Scan noch offen")
 }
 
+test("Schwellwert-Lernen: An/Aus driftet nicht (#52)") {
+    var l = LearnedThresholds()
+    var t = 80.0
+    for _ in 0..<5 {
+        t = l.apply(key: "blur|a", threshold: t, sample: 20)
+        t = l.apply(key: "blur|a", threshold: t, sample: 20)
+        try assert(abs(t - 74) < 1e-9, "Zweites An darf nicht weiter verschieben: \(t)")
+        t = l.revert(key: "blur|a", threshold: t)
+        try assert(abs(t - 80) < 1e-9, "Aus stellt Ausgangswert nicht her: \(t)")
+    }
+    t = l.apply(key: "under|b", threshold: 0.29, sample: 0.9, cap: 0.30)
+    try assert(abs(l.revert(key: "under|b", threshold: t) - 0.29) < 1e-9, "Deckel wird falsch zurückgerechnet")
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))
