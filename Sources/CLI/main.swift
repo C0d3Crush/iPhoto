@@ -444,17 +444,25 @@ private func envDBPath() -> String? {
     ProcessInfo.processInfo.environment["IPHOTO_CATALOG_DB"]
 }
 
+/// Ablage der Bibliotheks-JSONs: eigener Env-Override → Ordner der Test-DB → Application Support.
+private func libraryFileURL(_ name: String, override: String) -> URL {
+    if let p = ProcessInfo.processInfo.environment[override], !p.isEmpty {
+        return URL(fileURLWithPath: (p as NSString).expandingTildeInPath)
+    }
+    if let db = envDBPath(), !db.isEmpty {
+        return URL(fileURLWithPath: db).deletingLastPathComponent().appendingPathComponent(name)
+    }
+    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("iPhoto").appendingPathComponent(name)
+}
+
 private func appDefaults() -> UserDefaults {
     let suite = ProcessInfo.processInfo.environment["IPHOTO_DEFAULTS_SUITE"] ?? "com.c0d3cru5h.iPhoto12"
     return UserDefaults(suiteName: suite) ?? UserDefaults.standard
 }
 
 private func envAlbumsJSONURL() -> URL {
-    if let p = ProcessInfo.processInfo.environment["IPHOTO_ALBUMS_JSON"] {
-        return URL(fileURLWithPath: p)
-    }
-    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("iPhoto/albums.json")
+    libraryFileURL("albums.json", override: "IPHOTO_ALBUMS_JSON")
 }
 
 /// Alben der App-Seitenleiste (albums.json). nil = Datei fehlt oder ist nicht lesbar.
@@ -2114,13 +2122,7 @@ private func runPeople(_ args: [String]) -> Int32 {
 // MARK: - WatchedFolder
 
 private func watchedFoldersFileURL() -> URL {
-    // Test-/Skript-Override, damit die echte watchedFolders.json unberührt bleibt
-    if let override = ProcessInfo.processInfo.environment["IPHOTO_WATCHED_FILE"], !override.isEmpty {
-        return URL(fileURLWithPath: override)
-    }
-    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("iPhoto")
-        .appendingPathComponent("watchedFolders.json")
+    libraryFileURL("watchedFolders.json", override: "IPHOTO_WATCHED_FILE")
 }
 
 private func loadWatchedFoldersList() -> [WatchedFolder] {
@@ -2133,7 +2135,7 @@ private func saveWatchedFoldersList(_ folders: [WatchedFolder]) {
     try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                              withIntermediateDirectories: true)
     if let data = try? JSONEncoder().encode(folders) {
-        try? data.write(to: url)
+        try? data.write(to: url, options: .atomic)
     }
 }
 
@@ -3160,13 +3162,7 @@ private func runArchive(_ args: [String]) -> Int32 {
 // MARK: - AlbumFolder
 
 private func albumFoldersFileURL() -> URL {
-    // Test-/Skript-Override, damit die echte albumFolders.json unberührt bleibt
-    if let override = ProcessInfo.processInfo.environment["IPHOTO_ALBUMFOLDERS_FILE"], !override.isEmpty {
-        return URL(fileURLWithPath: override)
-    }
-    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("iPhoto")
-        .appendingPathComponent("albumFolders.json")
+    libraryFileURL("albumFolders.json", override: "IPHOTO_ALBUMFOLDERS_FILE")
 }
 
 private func loadAlbumFoldersList() -> [AlbumFolder] {
@@ -3178,7 +3174,7 @@ private func saveAlbumFoldersList(_ folders: [AlbumFolder]) {
     let url = albumFoldersFileURL()
     try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                              withIntermediateDirectories: true)
-    if let data = try? JSONEncoder().encode(folders) { try? data.write(to: url) }
+    if let data = try? JSONEncoder().encode(folders) { try? data.write(to: url, options: .atomic) }
 }
 
 private func runAlbumFolder(_ args: [String]) -> Int32 {
@@ -3210,12 +3206,19 @@ private func runAlbumFolder(_ args: [String]) -> Int32 {
         guard let name = positionals.first else {
             fputs("Verwendung: iphoto-cli albumfolder create <name> [--parent <id>] [--json]\n", stderr); return 1
         }
+        var folders = loadAlbumFoldersList()
         var parentID: UUID? = nil
-        if let pIdx = args.firstIndex(of: "--parent"), pIdx + 1 < args.count {
-            parentID = UUID(uuidString: args[pIdx + 1])
+        if let pIdx = args.firstIndex(of: "--parent") {
+            guard pIdx + 1 < args.count, let id = UUID(uuidString: args[pIdx + 1]),
+                  folders.contains(where: { $0.id == id }) else {
+                fputs("Fehler: --parent braucht die ID eines vorhandenen Album-Ordners\n", stderr); return 1
+            }
+            parentID = id
+        }
+        guard !folders.contains(where: { $0.parentID == parentID && $0.name.lowercased() == name.lowercased() }) else {
+            fputs("Fehler: Album-Ordner '\(name)' existiert auf dieser Ebene bereits\n", stderr); return 1
         }
         let newFolder = AlbumFolder(name: name, parentID: parentID)
-        var folders = loadAlbumFoldersList()
         folders.append(newFolder)
         saveAlbumFoldersList(folders)
         if jsonMode {
@@ -3241,6 +3244,10 @@ private func runAlbumFolder(_ args: [String]) -> Int32 {
             fputs("Fehler: Album-Ordner '\(query)' nicht gefunden\n", stderr); return 1
         }
         let oldName = folders[idx].name
+        guard !folders.contains(where: { $0.id != folders[idx].id && $0.parentID == folders[idx].parentID
+                                         && $0.name.lowercased() == newName.lowercased() }) else {
+            fputs("Fehler: Album-Ordner '\(newName)' existiert auf dieser Ebene bereits\n", stderr); return 1
+        }
         folders[idx].name = newName
         saveAlbumFoldersList(folders)
         if jsonMode {
@@ -6953,12 +6960,7 @@ private func runQuery(_ args: [String]) -> Int32 {
 // MARK: - bookmarks (Security-Scoped-Bookmarks in bookmarks.json verwalten)
 
 private func bookmarksFileURL() -> URL {
-    if let override = ProcessInfo.processInfo.environment["IPHOTO_BOOKMARKS_FILE"], !override.isEmpty {
-        return URL(fileURLWithPath: (override as NSString).expandingTildeInPath)
-    }
-    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("iPhoto")
-        .appendingPathComponent("bookmarks.json")
+    libraryFileURL("bookmarks.json", override: "IPHOTO_BOOKMARKS_FILE")
 }
 
 /// Lädt bookmarks.json im selben Format wie `BookmarkStore` ([absoluteString: Data]).
@@ -7775,12 +7777,7 @@ private func runCollect(_ args: [String]) -> Int32 {
 // MARK: - project (Projekte in projects.json verwalten, analog ProjectStore)
 
 private func projectsFileURL() -> URL {
-    if let override = ProcessInfo.processInfo.environment["IPHOTO_PROJECTS_FILE"], !override.isEmpty {
-        return URL(fileURLWithPath: (override as NSString).expandingTildeInPath)
-    }
-    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("iPhoto")
-        .appendingPathComponent("projects.json")
+    libraryFileURL("projects.json", override: "IPHOTO_PROJECTS_FILE")
 }
 
 /// Lädt projects.json im selben Format wie `ProjectStore` (Default-JSONEncoder).

@@ -4638,6 +4638,33 @@ fi
 echo ""
 
 # ---------------------------------------------------------------------------
+# Bibliotheks-JSONs folgen IPHOTO_CATALOG_DB; albumfolder create validiert (#80)
+# ---------------------------------------------------------------------------
+echo "--- Albumfolder Isolation/Validierung ---"
+ISO_DIR="$TMPDIR/iso80"; mkdir -p "$ISO_DIR"
+iso() { IPHOTO_CATALOG_DB="$ISO_DIR/catalog.db" "$BIN" "$@"; }
+
+ISO_OUT=$(iso albumfolder list --json 2>/dev/null) || true
+if [[ "$(echo "$ISO_OUT" | tr -d '[:space:]')" == "[]" ]]; then pass "albumfolder list (leer → [])"; else fail "albumfolder list leer" "$ISO_OUT"; fi
+
+iso albumfolder create "Reisen" > /dev/null 2>&1 || true
+iso watched add "$ISO_DIR" > /dev/null 2>&1 || true
+if [ -f "$ISO_DIR/albumFolders.json" ] && [ -f "$ISO_DIR/watchedFolders.json" ]; then
+    pass "albumfolder/watched schreiben neben IPHOTO_CATALOG_DB"
+else
+    fail "JSON-Isolation" "$(ls "$ISO_DIR")"
+fi
+
+ISO_ERR=0
+iso albumfolder create "Kind" --parent 00000000-0000-0000-0000-000000000000 > /dev/null 2>&1 || ISO_ERR=$?
+if [ $ISO_ERR -ne 0 ]; then pass "albumfolder create (unbekannte Parent-ID → Fehler)"; else fail "albumfolder create --parent" "Hätte fehlschlagen sollen"; fi
+
+ISO_ERR=0
+iso albumfolder create "reisen" > /dev/null 2>&1 || ISO_ERR=$?
+if [ $ISO_ERR -ne 0 ]; then pass "albumfolder create (doppelter Name → Fehler)"; else fail "albumfolder create doppelt" "Hätte fehlschlagen sollen"; fi
+echo ""
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 echo ""

@@ -2,6 +2,12 @@
 
 ---
 
+## 1.130.1
+**CLI: Tests und Skripte fassen die echten Bibliotheksdateien nicht mehr an**
+
+- Ist `IPHOTO_CATALOG_DB` gesetzt, liegen Alben, Album-Ordner, überwachte Ordner, Projekte und Bookmarks neben dieser Datenbank
+- `albumfolder create` lehnt unbekannte Eltern-Ordner und doppelte Namen ab, `rename` ebenfalls doppelte Namen
+
 ## 1.130.0
 **Vergleichsmodus: jedes Bild nur einmal pro Tag**
 
