@@ -2,6 +2,12 @@
 
 ---
 
+## 1.129.2
+**Performance: Katalog-Schreibzugriffe**
+
+- `upsertImage` blockiert den aufrufenden Thread nicht mehr (asynchron auf der Katalog-Queue statt `sync`) (#142)
+- ISO8601-Formatter im Katalog wird einmal angelegt statt bei jedem Schreibzugriff neu (#141)
+
 ## 1.129.1
 **Performance: Metadaten-Flush und Album-Suche**
 

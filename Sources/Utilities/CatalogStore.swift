@@ -347,7 +347,7 @@ final class CatalogStore {
     func upsertImage(path: String, filename: String, isRAW: Bool,
                      width: Int = 0, height: Int = 0, sizeBytes: Int64 = 0,
                      dateTaken: String? = nil, cameraMake: String? = nil, cameraModel: String? = nil) {
-        queue.sync {
+        queue.async { [self] in
             let stmt = prepare("""
                 INSERT INTO images (id,path,filename,size_bytes,width,height,date_taken,camera_make,camera_model,is_raw,imported_at)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?)
@@ -696,10 +696,15 @@ final class CatalogStore {
         if let v = v { bind(s, i, v) } else { sqlite3_bind_null(s, i) }
     }
 
-    func iso8601() -> String {
+    // ISO8601DateFormatter ist thread-safe (macOS 10.12+) — einmal anlegen statt pro Write.
+    private static let iso8601Formatter: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime]
-        return f.string(from: Date())
+        return f
+    }()
+
+    func iso8601() -> String {
+        Self.iso8601Formatter.string(from: Date())
     }
 
     func rowToImage(_ s: OpaquePointer?) -> CatalogImage {
