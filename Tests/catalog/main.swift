@@ -530,6 +530,21 @@ test("deleteImages entfernt Einträge aus imageCache") {
     try assert(after == nil, "deleteImages hat Eintrag nicht aus imageCache entfernt")
 }
 
+test("Batch-Upserts für EXIF und Qualität (#96)") {
+    let s = freshStore(name: "batch96")
+    let paths = (0..<3).map { "/tmp/batch\($0).raf" }
+    for p in paths { s.upsertImage(path: p, filename: p, isRAW: true) }
+    s.upsertExifBatch(paths.enumerated().map { i, p in
+        CatalogStore.ExifEntry(path: p, focalLength: Double(i + 20), iso: 100 * (i + 1), aperture: nil, lensModel: nil)
+    })
+    s.upsertQualityBatch(paths.map {
+        CatalogStore.QualityEntry(path: $0, blurScore: 1.5, underRatio: 0, overRatio: 0, phash: 7, phashV: nil, eyeOpenness: nil)
+    })
+    try assert(s.exif(forPath: paths[2])?.iso == 300, "ISO aus Batch nicht gelesen")
+    try assert(s.pathsNeedingExifScan().isEmpty, "EXIF-Scan noch offen")
+    try assert(s.pathsNeedingQualityScan().isEmpty, "Quality-Scan noch offen")
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

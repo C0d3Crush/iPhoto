@@ -33,33 +33,54 @@ extension CatalogStore {
     private static var qualityCacheMisses = Set<String>()
     private static let qualityCacheLock = NSLock()
 
+    struct QualityEntry {
+        let path: String
+        let blurScore: Double?, underRatio: Double?, overRatio: Double?
+        let phash: UInt64?, phashV: UInt64?, eyeOpenness: Double?
+    }
+
     func upsertQuality(path: String, blurScore: Double?, underRatio: Double?, overRatio: Double?, phash: UInt64?, phashV: UInt64?, eyeOpenness: Double?) {
+        upsertQualityBatch([QualityEntry(path: path, blurScore: blurScore, underRatio: underRatio, overRatio: overRatio,
+                                         phash: phash, phashV: phashV, eyeOpenness: eyeOpenness)])
+    }
+
+    /// Eine Transaktion für viele Bilder (Bibliotheks-Scan) statt eines Commits pro Bild.
+    func upsertQualityBatch(_ entries: [QualityEntry]) {
+        guard !entries.isEmpty else { return }
         queue.sync {
+            exec("BEGIN")
             let stmt = prepare("""
                 UPDATE images SET blur_score=?, under_ratio=?, over_ratio=?, phash=?, phash_v=?, eye_openness=?, quality_scanned=1
                 WHERE path=?
             """)
-            if let v = blurScore { sqlite3_bind_double(stmt, 1, v) } else { sqlite3_bind_null(stmt, 1) }
-            if let v = underRatio { sqlite3_bind_double(stmt, 2, v) } else { sqlite3_bind_null(stmt, 2) }
-            if let v = overRatio { sqlite3_bind_double(stmt, 3, v) } else { sqlite3_bind_null(stmt, 3) }
-            if let v = phash { sqlite3_bind_int64(stmt, 4, Int64(bitPattern: v)) } else { sqlite3_bind_null(stmt, 4) }
-            if let v = phashV { sqlite3_bind_int64(stmt, 5, Int64(bitPattern: v)) } else { sqlite3_bind_null(stmt, 5) }
-            if let v = eyeOpenness { sqlite3_bind_double(stmt, 6, v) } else { sqlite3_bind_null(stmt, 6) }
-            bind(stmt, 7, path)
-            step(stmt); sqlite3_finalize(stmt)
+            for e in entries {
+                sqlite3_reset(stmt)
+                if let v = e.blurScore { sqlite3_bind_double(stmt, 1, v) } else { sqlite3_bind_null(stmt, 1) }
+                if let v = e.underRatio { sqlite3_bind_double(stmt, 2, v) } else { sqlite3_bind_null(stmt, 2) }
+                if let v = e.overRatio { sqlite3_bind_double(stmt, 3, v) } else { sqlite3_bind_null(stmt, 3) }
+                if let v = e.phash { sqlite3_bind_int64(stmt, 4, Int64(bitPattern: v)) } else { sqlite3_bind_null(stmt, 4) }
+                if let v = e.phashV { sqlite3_bind_int64(stmt, 5, Int64(bitPattern: v)) } else { sqlite3_bind_null(stmt, 5) }
+                if let v = e.eyeOpenness { sqlite3_bind_double(stmt, 6, v) } else { sqlite3_bind_null(stmt, 6) }
+                bind(stmt, 7, e.path)
+                step(stmt)
+            }
+            sqlite3_finalize(stmt)
+            exec("COMMIT")
         }
         Self.qualityCacheLock.lock()
-        let existing = Self.qualityCache[path]
-        Self.qualityCache[path] = QualityRecord(
-            blurScore: blurScore, underRatio: underRatio, overRatio: overRatio, phash: phash, phashV: phashV,
-            eyeOpenness: eyeOpenness,
-            blurOverride: existing?.blurOverride ?? false,
-            underOverride: existing?.underOverride ?? false,
-            overOverride: existing?.overOverride ?? false,
-            eyesClosedOverride: existing?.eyesClosedOverride ?? false,
-            scanned: true
-        )
-        Self.qualityCacheMisses.remove(path)
+        for e in entries {
+            let existing = Self.qualityCache[e.path]
+            Self.qualityCache[e.path] = QualityRecord(
+                blurScore: e.blurScore, underRatio: e.underRatio, overRatio: e.overRatio, phash: e.phash, phashV: e.phashV,
+                eyeOpenness: e.eyeOpenness,
+                blurOverride: existing?.blurOverride ?? false,
+                underOverride: existing?.underOverride ?? false,
+                overOverride: existing?.overOverride ?? false,
+                eyesClosedOverride: existing?.eyesClosedOverride ?? false,
+                scanned: true
+            )
+            Self.qualityCacheMisses.remove(e.path)
+        }
         Self.qualityCacheLock.unlock()
     }
 

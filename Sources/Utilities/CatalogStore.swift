@@ -464,28 +464,52 @@ final class CatalogStore {
         imageCacheLock.unlock()
     }
 
+    struct ExifEntry {
+        let path: String
+        let focalLength: Double?, iso: Int?, aperture: Double?, lensModel: String?
+        var hdr = false
+        var filmSimulation: String? = nil
+        var sequenceNumber: Int? = nil
+        var autoBracketing = false
+    }
+
     func upsertExif(path: String, focalLength: Double?, iso: Int?, aperture: Double?, lensModel: String?, hdr: Bool = false, filmSimulation: String? = nil, sequenceNumber: Int? = nil, autoBracketing: Bool = false) {
+        upsertExifBatch([ExifEntry(path: path, focalLength: focalLength, iso: iso, aperture: aperture, lensModel: lensModel,
+                                   hdr: hdr, filmSimulation: filmSimulation, sequenceNumber: sequenceNumber, autoBracketing: autoBracketing)])
+    }
+
+    /// Eine Transaktion für viele Bilder (Bibliotheks-Scan) statt eines Commits pro Bild.
+    func upsertExifBatch(_ entries: [ExifEntry]) {
+        guard !entries.isEmpty else { return }
         queue.sync {
+            exec("BEGIN")
             let stmt = prepare("""
                 UPDATE images SET focal_length=?, iso=?, aperture=?, lens_model=?, exif_scanned=1, hdr=?, film_simulation=?, sequence_number=?, auto_bracket=?
                 WHERE path=?
             """)
-            if let v = focalLength { sqlite3_bind_double(stmt, 1, v) } else { sqlite3_bind_null(stmt, 1) }
-            if let v = iso { sqlite3_bind_int(stmt, 2, Int32(v)) } else { sqlite3_bind_null(stmt, 2) }
-            if let v = aperture { sqlite3_bind_double(stmt, 3, v) } else { sqlite3_bind_null(stmt, 3) }
-            bindOpt(stmt, 4, lensModel)
-            sqlite3_bind_int(stmt, 5, hdr ? 1 : 0)
-            bindOpt(stmt, 6, filmSimulation)
-            if let v = sequenceNumber { sqlite3_bind_int(stmt, 7, Int32(v)) } else { sqlite3_bind_null(stmt, 7) }
-            sqlite3_bind_int(stmt, 8, autoBracketing ? 1 : 0)
-            bind(stmt, 9, path)
-            step(stmt); sqlite3_finalize(stmt)
+            for e in entries {
+                sqlite3_reset(stmt)
+                if let v = e.focalLength { sqlite3_bind_double(stmt, 1, v) } else { sqlite3_bind_null(stmt, 1) }
+                if let v = e.iso { sqlite3_bind_int(stmt, 2, Int32(v)) } else { sqlite3_bind_null(stmt, 2) }
+                if let v = e.aperture { sqlite3_bind_double(stmt, 3, v) } else { sqlite3_bind_null(stmt, 3) }
+                bindOpt(stmt, 4, e.lensModel)
+                sqlite3_bind_int(stmt, 5, e.hdr ? 1 : 0)
+                bindOpt(stmt, 6, e.filmSimulation)
+                if let v = e.sequenceNumber { sqlite3_bind_int(stmt, 7, Int32(v)) } else { sqlite3_bind_null(stmt, 7) }
+                sqlite3_bind_int(stmt, 8, e.autoBracketing ? 1 : 0)
+                bind(stmt, 9, e.path)
+                step(stmt)
+            }
+            sqlite3_finalize(stmt)
+            exec("COMMIT")
             sfOrderedPathsCache.removeAll(keepingCapacity: true)
             sfCountCache.removeAll(keepingCapacity: true)
         }
         exifCacheLock.lock()
-        exifCache[path] = (focalLength: focalLength, iso: iso, aperture: aperture, lensModel: lensModel, hdr: hdr, filmSimulation: filmSimulation, sequenceNumber: sequenceNumber, autoBracketing: autoBracketing)
-        exifCacheMisses.remove(path)
+        for e in entries {
+            exifCache[e.path] = (focalLength: e.focalLength, iso: e.iso, aperture: e.aperture, lensModel: e.lensModel, hdr: e.hdr, filmSimulation: e.filmSimulation, sequenceNumber: e.sequenceNumber, autoBracketing: e.autoBracketing)
+            exifCacheMisses.remove(e.path)
+        }
         exifCacheLock.unlock()
     }
 

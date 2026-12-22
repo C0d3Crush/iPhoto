@@ -2,6 +2,12 @@
 
 ---
 
+## 1.130.2
+**Bibliotheks-Scans belasten den Katalog weniger**
+
+- Metadaten-, Qualitäts- und Motiv-Scan speichern in Paketen zu 100 Bildern statt einzeln
+- Fortschrittsanzeige bleibt nicht mehr hängen, wenn die letzten Bilder nicht analysiert werden können
+
 ## 1.130.1
 **CLI: Tests und Skripte fassen die echten Bibliotheksdateien nicht mehr an**
 

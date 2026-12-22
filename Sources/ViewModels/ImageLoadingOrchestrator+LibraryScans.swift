@@ -33,6 +33,8 @@ extension ImageLoadingOrchestrator {
             let scanStart = Date()
             var done = 0
             var lastProgress = Date.distantPast
+            var pending: [CatalogStore.ExifEntry] = []
+            pending.reserveCapacity(100)
             for path in paths {
                 host.activity.waitWhilePaused(id: taskID)
                 autoreleasepool {
@@ -63,7 +65,11 @@ extension ImageLoadingOrchestrator {
                     let filmSim = metadata.first(where: { $0.key == "exif.FilmSimulation" })?.value
                     let seq = (metadata.first(where: { $0.key == "exif.SequenceNumber" })?.value).flatMap { Int($0) }
                     let bkt = metadata.first(where: { $0.key == "exif.AutoBracketing" })?.value == "Ja"
-                    CatalogStore.shared.upsertExif(path: path, focalLength: fl, iso: iso, aperture: ap, lensModel: lens, hdr: hdr, filmSimulation: filmSim, sequenceNumber: seq, autoBracketing: bkt)
+                    pending.append(CatalogStore.ExifEntry(path: path, focalLength: fl, iso: iso, aperture: ap, lensModel: lens, hdr: hdr, filmSimulation: filmSim, sequenceNumber: seq, autoBracketing: bkt))
+                    if pending.count >= 100 {
+                        CatalogStore.shared.upsertExifBatch(pending)
+                        pending.removeAll(keepingCapacity: true)
+                    }
                     done += 1
                     // Jedes Update invalidiert SwiftUI; das letzte muss für die Zusammenfassung ankommen.
                     let now = Date()
@@ -76,6 +82,7 @@ extension ImageLoadingOrchestrator {
                     }
                 }
             }
+            CatalogStore.shared.upsertExifBatch(pending)
             DispatchQueue.main.async { [weak self] in
                 guard let host = self?.host else { return }
                 host.activity.dequeue(id: taskID)
@@ -101,6 +108,7 @@ extension ImageLoadingOrchestrator {
         let inProjectMode = host.isProjectMode
         let projectPaths: Set<String>? = inProjectMode
             ? Set(host.collection.documents.map { $0.url.path }) : nil
+        let snapshot = host.collection.documents
 
         let taskID = UUID()
         DispatchQueue.global(qos: .background).async { [weak self] in
@@ -111,6 +119,7 @@ extension ImageLoadingOrchestrator {
             }
             guard !paths.isEmpty else { return }
             let total = paths.count
+            let urlByPath = Dictionary(snapshot.map { ($0.url.path, $0.url) }, uniquingKeysWith: { a, _ in a })
             DispatchQueue.main.async { [weak self] in
                 self?.host?.activity.enqueue(id: taskID, label: "Qualität analysieren",
                                              icon: "wand.and.stars",
@@ -121,17 +130,18 @@ extension ImageLoadingOrchestrator {
             var pending: [(String, QualityAssessor.Result)] = []
             pending.reserveCapacity(128)
             let flushBatch: ([(String, QualityAssessor.Result)], Int, Int) -> Void = { batch, d, t in
+                CatalogStore.shared.upsertQualityBatch(batch.map { path, r in
+                    CatalogStore.QualityEntry(path: path, blurScore: r.blurScore, underRatio: r.underRatio, overRatio: r.overRatio,
+                                              phash: r.phash, phashV: r.phashV, eyeOpenness: r.eyeOpenness)
+                })
                 DispatchQueue.main.async { [weak self] in
                     guard let host = self?.host else { return }
                     host.activity.update(id: taskID, done: d, total: t)
                     guard !batch.isEmpty else { return }
                     var docs = host.collection.documents
-                    var indexByPath: [String: Int] = [:]
-                    indexByPath.reserveCapacity(docs.count)
-                    for (i, doc) in docs.enumerated() { indexByPath[doc.url.path] = i }
                     var touched = false
                     for (path, result) in batch {
-                        guard let idx = indexByPath[path] else { continue }
+                        guard let idx = host.collection.documentIndexByURL[urlByPath[path] ?? URL(fileURLWithPath: path)] else { continue }
                         docs[idx].blurScore      = result.blurScore
                         docs[idx].underRatio     = result.underRatio
                         docs[idx].overRatio      = result.overRatio
@@ -155,15 +165,6 @@ extension ImageLoadingOrchestrator {
                         done += 1
                         return
                     }
-                    CatalogStore.shared.upsertQuality(
-                        path: path,
-                        blurScore: result.blurScore,
-                        underRatio: result.underRatio,
-                        overRatio: result.overRatio,
-                        phash: result.phash,
-                        phashV: result.phashV,
-                        eyeOpenness: result.eyeOpenness
-                    )
                     done += 1
                     pending.append((path, result))
                     if pending.count >= 100 {
@@ -173,11 +174,7 @@ extension ImageLoadingOrchestrator {
                     }
                 }
             }
-            if !pending.isEmpty {
-                let batch = pending
-                pending.removeAll(keepingCapacity: true)
-                flushBatch(batch, done, total)
-            }
+            flushBatch(pending, done, total)
             DispatchQueue.main.async { [weak self] in
                 guard let host = self?.host else { return }
                 host.activity.dequeue(id: taskID)
@@ -197,6 +194,7 @@ extension ImageLoadingOrchestrator {
         let inProjectMode = host.isProjectMode
         let projectPaths: Set<String>? = inProjectMode
             ? Set(host.collection.documents.map { $0.url.path }) : nil
+        let snapshot = host.collection.documents
 
         let taskID = UUID()
         DispatchQueue.global(qos: .background).async { [weak self] in
@@ -207,6 +205,7 @@ extension ImageLoadingOrchestrator {
             }
             guard !paths.isEmpty else { return }
             let total = paths.count
+            let urlByPath = Dictionary(snapshot.map { ($0.url.path, $0.url) }, uniquingKeysWith: { a, _ in a })
             DispatchQueue.main.async { [weak self] in
                 self?.host?.activity.enqueue(id: taskID, label: "Motive erkennen",
                                              icon: "eye.fill",
@@ -217,17 +216,15 @@ extension ImageLoadingOrchestrator {
             var pending: [(String, [String])] = []
             pending.reserveCapacity(128)
             let flushBatch: ([(String, [String])], Int, Int) -> Void = { batch, d, t in
+                CatalogStore.shared.upsertMotifsBatch(batch.map { (path: $0.0, tags: $0.1) })
                 DispatchQueue.main.async { [weak self] in
                     guard let host = self?.host else { return }
                     host.activity.update(id: taskID, done: d, total: t)
                     guard !batch.isEmpty else { return }
                     var docs = host.collection.documents
-                    var indexByPath: [String: Int] = [:]
-                    indexByPath.reserveCapacity(docs.count)
-                    for (i, doc) in docs.enumerated() { indexByPath[doc.url.path] = i }
                     var touched = false
                     for (path, tags) in batch {
-                        guard let idx = indexByPath[path] else { continue }
+                        guard let idx = host.collection.documentIndexByURL[urlByPath[path] ?? URL(fileURLWithPath: path)] else { continue }
                         docs[idx].motifTags    = tags
                         docs[idx].motifScanned = true
                         touched = true
@@ -242,7 +239,6 @@ extension ImageLoadingOrchestrator {
                     let (accessURL, stopAccess) = BookmarkStore.shared.access(url: url)
                     defer { stopAccess() }
                     let result = MotifAssessor.assess(url: accessURL) ?? MotifAssessor.Result(tags: [])
-                    CatalogStore.shared.upsertMotifs(path: path, tags: result.tags)
                     done += 1
                     pending.append((path, result.tags))
                     if pending.count >= 100 {
@@ -252,11 +248,7 @@ extension ImageLoadingOrchestrator {
                     }
                 }
             }
-            if !pending.isEmpty {
-                let batch = pending
-                pending.removeAll(keepingCapacity: true)
-                flushBatch(batch, done, total)
-            }
+            flushBatch(pending, done, total)
             DispatchQueue.main.async { [weak self] in
                 guard let host = self?.host else { return }
                 host.activity.dequeue(id: taskID)
