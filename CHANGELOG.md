@@ -2,6 +2,12 @@
 
 ---
 
+## 1.129.7
+**Seitenleiste: Album-Ordner**
+
+- Album-Ordner werden in der Seitenleiste angezeigt und lassen sich aufklappen; Alben liegen eingerückt in ihren Ordnern (#167)
+- Alben sind je Ebene nach Namen sortiert
+
 ## 1.129.6
 **Inpainting: verständliche Setup-Meldung**
 

@@ -50,6 +50,44 @@ struct AlbumFolder: Identifiable, Codable, Equatable {
     }
 }
 
+/// Flache, eingerückte Zeilenliste des Album-Baums (Ordner vor Alben, je Ebene nach Name).
+enum AlbumTree {
+    enum Node {
+        case folder(AlbumFolder)
+        case album(Album)
+    }
+    struct Row: Identifiable {
+        let node: Node
+        let depth: Int
+        var id: UUID {
+            switch node {
+            case .folder(let f): return f.id
+            case .album(let a):  return a.id
+            }
+        }
+    }
+
+    static func rows(folders: [AlbumFolder], albums: [Album], expanded: Set<UUID>) -> [Row] {
+        let folderIDs = Set(folders.map { $0.id })
+        // Verwaiste parentID → Root, damit nichts unsichtbar wird.
+        func parent(_ id: UUID?) -> UUID? { id.flatMap { folderIDs.contains($0) ? $0 : nil } }
+        let subFolders = Dictionary(grouping: folders, by: { parent($0.parentID) })
+        let subAlbums  = Dictionary(grouping: albums,  by: { parent($0.parentID) })
+        var result: [Row] = []
+        func visit(_ id: UUID?, depth: Int) {
+            for f in (subFolders[id] ?? []).sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) {
+                result.append(Row(node: .folder(f), depth: depth))
+                if expanded.contains(f.id) { visit(f.id, depth: depth + 1) }
+            }
+            for a in (subAlbums[id] ?? []).sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) {
+                result.append(Row(node: .album(a), depth: depth))
+            }
+        }
+        visit(nil, depth: 0)
+        return result
+    }
+}
+
 enum NavSelection: Hashable {
     case library
     case album(UUID)

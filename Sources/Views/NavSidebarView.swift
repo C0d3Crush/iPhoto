@@ -8,6 +8,7 @@ struct NavSidebarView: View {
     @State private var showCreateAlbum = false
     @State private var newAlbumName = ""
     @State private var renamingAlbum: Album? = nil
+    @State private var expandedAlbumFolders: Set<UUID> = []
     @State private var renameText = ""
     @State private var albumDetailItem: Album? = nil
     @State private var smartFolderSheetItem: SmartFolderSheetItem? = nil
@@ -333,27 +334,67 @@ struct NavSidebarView: View {
                 .buttonStyle(PlainButtonStyle())
             ))
         if !albumsCollapsed {
-            ForEach(viewModel.library.albums) { album in
-                let multiSel = viewModel.sidebarSelectedAlbumIDs.count > 1
-                    && viewModel.sidebarSelectedAlbumIDs.contains(album.id)
-                AlbumRow(album: album, isSelected: viewModel.navSelection == .album(album.id))
-                    .environmentObject(viewModel)
-                    .contextMenu {
-                        if !multiSel {
-                            Button("Informationen…") { albumDetailItem = album }
-                            Divider()
-                            Button("Umbenennen") { renameText = album.name; renamingAlbum = album }
-                            Divider()
-                        }
-                        Button(multiSel
-                               ? "\(viewModel.sidebarSelectedAlbumIDs.count) Alben löschen"
-                               : "Album löschen") {
-                            if multiSel { viewModel.deleteSelectedSidebarAlbums() }
-                            else { viewModel.deleteAlbum(album) }
-                        }
-                    }
+            ForEach(AlbumTree.rows(folders: viewModel.library.albumFolders,
+                                   albums: viewModel.library.albums,
+                                   expanded: expandedAlbumFolders)) { row in
+                switch row.node {
+                case .folder(let folder):
+                    albumFolderRow(folder).padding(.leading, CGFloat(row.depth) * 14)
+                case .album(let album):
+                    albumRow(album).padding(.leading, CGFloat(row.depth) * 14)
+                }
             }
         }
+    }
+
+    private func albumFolderRow(_ folder: AlbumFolder) -> some View {
+        let isExpanded = expandedAlbumFolders.contains(folder.id)
+        return HStack(spacing: 4) {
+            Image(systemName: "chevron.right")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundColor(.secondary)
+                .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                .frame(width: 12, height: 16)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if isExpanded { expandedAlbumFolders.remove(folder.id) }
+                    else { expandedAlbumFolders.insert(folder.id) }
+                }
+            Label(folder.name, systemImage: "folder")
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture { viewModel.selectAlbumFolder(folder) }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+        .background(viewModel.navSelection == .albumFolder(folder.id) ? Color.accentColor.opacity(0.2) : Color.clear)
+        .cornerRadius(6)
+        .padding(.horizontal, 4)
+        .contextMenu {
+            Button("Ordner löschen") { viewModel.deleteAlbumFolder(folder) }
+        }
+    }
+
+    @ViewBuilder private func albumRow(_ album: Album) -> some View {
+        let multiSel = viewModel.sidebarSelectedAlbumIDs.count > 1
+            && viewModel.sidebarSelectedAlbumIDs.contains(album.id)
+        AlbumRow(album: album, isSelected: viewModel.navSelection == .album(album.id))
+            .environmentObject(viewModel)
+            .contextMenu {
+                if !multiSel {
+                    Button("Informationen…") { albumDetailItem = album }
+                    Divider()
+                    Button("Umbenennen") { renameText = album.name; renamingAlbum = album }
+                    Divider()
+                }
+                Button(multiSel
+                       ? "\(viewModel.sidebarSelectedAlbumIDs.count) Alben löschen"
+                       : "Album löschen") {
+                    if multiSel { viewModel.deleteSelectedSidebarAlbums() }
+                    else { viewModel.deleteAlbum(album) }
+                }
+            }
     }
 
     @ViewBuilder private var foldersSection: some View {

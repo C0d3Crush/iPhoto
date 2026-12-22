@@ -230,6 +230,23 @@ test("flushPendingSaves — Datei enthält neuen Stand nach Flush") {
     try assertEqual(s2.albums[0].name, "FlushAlbum")
 }
 
+test("AlbumTree: Sub-Ordner verschachtelt, zugeklappt verborgen, verwaiste Alben im Root") {
+    let top = AlbumFolder(name: "Top")
+    let sub = AlbumFolder(name: "Sub", parentID: top.id)
+    let inSub = Album(name: "Innen", parentID: sub.id)
+    let orphan = Album(name: "Verwaist", parentID: UUID())
+    func describe(_ expanded: Set<UUID>) -> [String] {
+        AlbumTree.rows(folders: [sub, top], albums: [inSub, orphan], expanded: expanded).map { row in
+            switch row.node {
+            case .folder(let f): return "\(row.depth):\(f.name)"
+            case .album(let a):  return "\(row.depth):\(a.name)"
+            }
+        }
+    }
+    try assertEqual(describe([]), ["0:Top", "0:Verwaist"])
+    try assertEqual(describe([top.id, sub.id]), ["0:Top", "1:Sub", "2:Innen", "0:Verwaist"])
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))
