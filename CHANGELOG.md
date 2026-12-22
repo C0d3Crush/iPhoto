@@ -2,6 +2,14 @@
 
 ---
 
+## 1.129.9
+**Weniger Arbeit auf dem Haupt-Thread**
+
+- Die mitgelieferten Plugins werden beim App-Start im Hintergrund abgeglichen
+- Die Titelbilder der Alben werden ohne Durchsuchen der gesamten Bibliothek ermittelt
+
+---
+
 ## 1.129.8
 **Flüssigere Oberfläche beim Metadaten-Scan**
 

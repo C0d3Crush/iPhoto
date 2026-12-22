@@ -34,13 +34,12 @@ final class PluginStore: ObservableObject {
         plugins = builtins
         enabledIDs = enabled
 
-        // Sync builtin JSONs to disk — skips unchanged files (typically a no-op after first install).
+        // Background: sync builtin JSONs to disk, write example if absent, load user plugins.
         let dir = pluginDirectory
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        Self.writeBuiltinsIfNeeded(in: dir)
-
-        // Background: load user plugins from disk, write example if absent.
         DispatchQueue.global(qos: .utility).async { [weak self] in
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            Self.writeBuiltinsIfNeeded(in: dir)
+
             // Write example plugin if not present.
             self?.writeExampleIfNeeded(in: dir)
 

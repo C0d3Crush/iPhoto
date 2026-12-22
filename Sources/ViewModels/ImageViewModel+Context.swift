@@ -500,14 +500,9 @@ extension ImageViewModel {
             var albumDocIDs: [UUID: [UUID]] = [:]
             for a in albums {
                 let urlSet = albumsByID[a.id]!
-                var ids: [UUID] = []
-                for doc in docs {
-                    if urlSet.contains(doc.url) {
-                        ids.append(doc.id)
-                        if ids.count == 4 { break }
-                    }
-                }
-                albumDocIDs[a.id] = ids
+                // Sortierte Indizes erhalten die Dokument-Reihenfolge ohne O(N)-Scan pro Album.
+                let indices = urlSet.compactMap { self.collection.documentIndexByURL[$0] }.sorted()
+                albumDocIDs[a.id] = indices.prefix(4).map { docs[$0].id }
             }
             let ctx = SFCountContext(
                 albumURLs: allAlbumURLs,
