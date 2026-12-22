@@ -7,10 +7,14 @@ final class ThumbnailDiskCache {
     static let shared = ThumbnailDiskCache()
 
     private let cacheDir: URL
-    // Eviction limit — if the cache exceeds this, oldest files are pruned on each save (#23).
+    // Eviction limit — if the cache exceeds this, oldest files are pruned (#23).
     // 1 GB: 80/160px thumbnails (≈5–30 KB each) + 1500px previews (≈300–500 KB each).
     // For 1 000-image libraries the preview tier alone needs ~400 MB.
     private static let maxCacheBytes: Int64 = 1024 * 1024 * 1024
+
+    // Laufende Byte-Summe (nil = noch nicht gescannt) — erspart den Verzeichnis-Scan pro save() (#143).
+    private var approxBytes: Int64?
+    private let sizeLock = NSLock()
 
     private init() {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -43,8 +47,9 @@ final class ThumbnailDiskCache {
             try? FileManager.default.removeItem(at: tmpURL)
             return
         }
+        let written = (try? tmpURL.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
         _ = try? FileManager.default.replaceItemAt(cacheURL, withItemAt: tmpURL)
-        evictIfNeeded()
+        trackWrite(Int64(written))
     }
 
     var stats: (count: Int, bytes: Int64) {
@@ -60,8 +65,11 @@ final class ThumbnailDiskCache {
     }
 
     func clearAll() {
+        sizeLock.lock()
+        defer { sizeLock.unlock() }
         try? FileManager.default.removeItem(at: cacheDir)
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+        approxBytes = 0
     }
 
     private func cacheKey(for url: URL, maxDimension: Int) -> String? {
@@ -77,13 +85,25 @@ final class ThumbnailDiskCache {
         return h
     }
 
-    private func evictIfNeeded() {
+    private func trackWrite(_ bytes: Int64) {
+        sizeLock.lock()
+        defer { sizeLock.unlock() }
+        // Überschreiben zählt doppelt — der nächste Scan korrigiert das.
+        if let total = approxBytes, total + bytes <= Self.maxCacheBytes {
+            approxBytes = total + bytes
+        } else {
+            approxBytes = evictIfNeeded()
+        }
+    }
+
+    /// Scannt das Verzeichnis und gibt die verbleibende Größe zurück (nil bei Lesefehler).
+    private func evictIfNeeded() -> Int64? {
         let fm = FileManager.default
         guard let entries = try? fm.contentsOfDirectory(
             at: cacheDir,
             includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey],
             options: .skipsHiddenFiles
-        ) else { return }
+        ) else { return nil }
 
         var totalBytes: Int64 = 0
         var items: [(url: URL, size: Int64, mtime: Date)] = []
@@ -94,14 +114,15 @@ final class ThumbnailDiskCache {
             totalBytes += s
             items.append((u, s, mt))
         }
-        guard totalBytes > Self.maxCacheBytes else { return }
+        guard totalBytes > Self.maxCacheBytes else { return totalBytes }
 
-        // Evict oldest files first until we're under the limit.
+        // Evict oldest first, down to 90 % so the next save doesn't rescan immediately.
         items.sort { $0.mtime < $1.mtime }
         for item in items {
-            guard totalBytes > Self.maxCacheBytes else { break }
+            guard totalBytes > Self.maxCacheBytes / 10 * 9 else { break }
             try? fm.removeItem(at: item.url)
             totalBytes -= item.size
         }
+        return totalBytes
     }
 }

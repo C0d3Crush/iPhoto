@@ -2,6 +2,11 @@
 
 ---
 
+## 1.129.3
+**Performance: Thumbnail-Cache**
+
+- Beim Speichern eines Thumbnails wird nicht mehr jedes Mal das gesamte Cache-Verzeichnis gescannt; der Scan läuft nur beim ersten Schreiben und beim Überschreiten des Limits (#143)
+
 ## 1.129.2
 **Performance: Katalog-Schreibzugriffe**
 
