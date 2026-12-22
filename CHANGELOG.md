@@ -2,6 +2,15 @@
 
 ---
 
+## 1.129.16
+
+**Fehlermeldung beim Recipe-Import**
+
+- Eine defekte Recipe-Datei zeigt jetzt eine Meldung, statt still nichts zu tun (#129)
+- Die Kommandozeile nutzt bei Stapeln und Analyse keine unsicheren Typumwandlungen mehr
+
+---
+
 ## 1.129.15
 
 **Cmd+Z im Vergleichsmodus**

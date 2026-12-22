@@ -2848,24 +2848,27 @@ private func runStack(_ args: [String]) -> Int32 {
     switch sub {
     case "list":
         // Build stack groups: leader → member paths (leader first)
-        var stacks: [[String: Any]] = []
+        var stacks: [(leader: String, members: [String], count: Int)] = []
         for (leaderID, memberIDs) in result.membersByLeader {
             guard let leaderPath = idToPath[leaderID] else { continue }
             let memberPaths = memberIDs.compactMap { idToPath[$0] }.sorted()
-            stacks.append(["leader": leaderPath, "members": memberPaths, "count": memberIDs.count])
+            stacks.append((leaderPath, memberPaths, memberIDs.count))
         }
-        stacks.sort { ($0["leader"] as! String) < ($1["leader"] as! String) }
+        stacks.sort { $0.leader < $1.leader }
         if jsonMode {
-            if let data = try? JSONSerialization.data(withJSONObject: stacks),
+            let objects: [[String: Any]] = stacks.map {
+                ["leader": $0.leader, "members": $0.members, "count": $0.count]
+            }
+            if let data = try? JSONSerialization.data(withJSONObject: objects),
                let str = String(data: data, encoding: .utf8) { print(str) }
             else { print("[]") }
         } else {
             if stacks.isEmpty { print("Keine Serienbild-Stapel im Katalog.") }
             else {
                 for s in stacks {
-                    print("Stapel (\(s["count"]!) Bilder):")
-                    print("  Leader: \(s["leader"]!)")
-                    for m in (s["members"] as! [String]) { print("    \(m)") }
+                    print("Stapel (\(s.count) Bilder):")
+                    print("  Leader: \(s.leader)")
+                    for m in s.members { print("    \(m)") }
                 }
             }
         }
@@ -3847,7 +3850,7 @@ private func runQuality(_ args: [String]) -> Int32 {
         }
         guard !expandedPaths.isEmpty else { return 1 }
         let paths = expandedPaths
-        var results: [[String: Any]] = []
+        var results: [(path: String, blur: Double, under: Double, over: Double)] = []
         for path in paths {
             let url = URL(fileURLWithPath: path)
             guard let r = try? offMain({ QualityAssessor.assess(url: url) }) else {
@@ -3857,17 +3860,18 @@ private func runQuality(_ args: [String]) -> Int32 {
             catalog.upsertQuality(path: path, blurScore: r.blurScore,
                                   underRatio: r.underRatio, overRatio: r.overRatio,
                                   phash: r.phash, phashV: r.phashV, eyeOpenness: r.eyeOpenness)
-            results.append(["path": path, "blur": r.blurScore,
-                            "under": r.underRatio, "over": r.overRatio])
+            results.append((path, r.blurScore, r.underRatio, r.overRatio))
         }
         if jsonMode {
-            if let d = try? JSONSerialization.data(withJSONObject: results, options: .prettyPrinted),
+            let objects: [[String: Any]] = results.map {
+                ["path": $0.path, "blur": $0.blur, "under": $0.under, "over": $0.over]
+            }
+            if let d = try? JSONSerialization.data(withJSONObject: objects, options: .prettyPrinted),
                let s = String(data: d, encoding: .utf8) { print(s) }
         } else {
             for r in results {
                 print(String(format: "blur=%.1f  under=%.2f  over=%.2f  %@",
-                             r["blur"] as! Double, r["under"] as! Double,
-                             r["over"] as! Double, r["path"] as! String))
+                             r.blur, r.under, r.over, r.path))
             }
             print("Gesamt: \(results.count) Bild(er) analysiert")
         }

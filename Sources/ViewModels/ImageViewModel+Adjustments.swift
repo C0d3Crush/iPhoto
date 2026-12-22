@@ -178,14 +178,23 @@ extension ImageViewModel {
         panel.allowedFileTypes = ["iphotorecipe"]
         panel.allowsMultipleSelection = false
         panel.begin { [weak self] response in
-            guard response == .OK, let url = panel.url,
-                  let data = try? Data(contentsOf: url),
-                  var preset = try? JSONDecoder().decode(Preset.self, from: data) else { return }
-            preset.id = UUID()
+            guard response == .OK, let url = panel.url else { return }
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                CatalogStore.shared.savePreset(preset)
-                let presets = CatalogStore.shared.allUserPresets()
-                DispatchQueue.main.async { self?.adj.userPresets = presets }
+                do {
+                    var preset = try JSONDecoder().decode(Preset.self, from: Data(contentsOf: url))
+                    preset.id = UUID()
+                    CatalogStore.shared.savePreset(preset)
+                    let presets = CatalogStore.shared.allUserPresets()
+                    DispatchQueue.main.async { self?.adj.userPresets = presets }
+                } catch {
+                    Log.error("ERROR recipe-import detail=\(url.lastPathComponent) reason=\(error.localizedDescription)")
+                    DispatchQueue.main.async {
+                        let alert = NSAlert()
+                        alert.messageText = "Recipe konnte nicht importiert werden"
+                        alert.informativeText = "\(url.lastPathComponent): \(error.localizedDescription)"
+                        alert.runModal()
+                    }
+                }
             }
         }
     }

@@ -470,6 +470,16 @@ else
     fail "preset import" "Exit $PRESET_IMPORT_EXIT: $PRESET_IMPORT"
 fi
 
+# preset import mit defektem Inhalt (#129)
+echo "kein json" > "$TMPDIR/defekt.iphotorecipe"
+PRESET_IMPORT_CORRUPT_EXIT=0
+"$BIN" preset import "$TMPDIR/defekt.iphotorecipe" > /dev/null 2>&1 || PRESET_IMPORT_CORRUPT_EXIT=$?
+if [ "$PRESET_IMPORT_CORRUPT_EXIT" -eq 1 ]; then
+    pass "preset import defekte Datei (Exitcode 1)"
+else
+    fail "preset import defekte Datei" "Exit $PRESET_IMPORT_CORRUPT_EXIT"
+fi
+
 # preset import mit ungültiger Datei: muss Fehler liefern
 PRESET_IMPORT_BAD_EXIT=0
 "$BIN" preset import /nonexistent/file.iphotorecipe > /dev/null 2>&1 || PRESET_IMPORT_BAD_EXIT=$?
