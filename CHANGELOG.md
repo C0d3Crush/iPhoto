@@ -2,6 +2,14 @@
 
 ---
 
+## 1.129.10
+**Schnelleres erstes Bild nach dem Start**
+
+- Die gespeicherten Dateizugriffsrechte werden schneller und bereits beim Start im Hintergrund geladen
+- Neue Messzeile im Log zeigt, wo beim Laden der Vorschau Zeit vergeht
+
+---
+
 ## 1.129.9
 **Weniger Arbeit auf dem Haupt-Thread**
 

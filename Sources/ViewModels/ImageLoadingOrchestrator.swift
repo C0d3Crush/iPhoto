@@ -228,7 +228,9 @@ final class ImageLoadingOrchestrator {
         previewLoadInFlight.insert(url)
 
         Log.info("Lade Bild: \(url.lastPathComponent)")
+        let requestedAt = Date()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let bgStartedAt = Date()
             defer {
                 DispatchQueue.main.async { self?.previewLoadInFlight.remove(url) }
             }
@@ -257,7 +259,13 @@ final class ImageLoadingOrchestrator {
                 previewLabel = "preview-decoded"
             }
             if let preview = preview {
+                let readyAt = Date()
                 DispatchQueue.main.async { [weak self] in
+                    // Trennt Warten auf BG-Queue / Laden / blockierten Main-Thread (#144).
+                    Log.perf(String(format: "PERF preview-phases queue %.0f ms, load %.0f ms, main-wait %.0f ms %@",
+                                    bgStartedAt.timeIntervalSince(requestedAt) * 1000,
+                                    readyAt.timeIntervalSince(bgStartedAt) * 1000,
+                                    -readyAt.timeIntervalSinceNow * 1000, url.lastPathComponent))
                     guard let self = self, let host = self.host, self.loadToken == token else { return }
                     guard let idx = host.collection.documentIndexByURL[url] else { return }
                     var previewDoc = host.collection.documents[idx]

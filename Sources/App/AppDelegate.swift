@@ -11,6 +11,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         CrashReporter.installCrashHandlers()
         Heartbeat.shared.start()
+        // Bookmarks vorab laden, damit der erste Bildwechsel nicht darauf wartet (#144).
+        DispatchQueue.global(qos: .userInitiated).async { _ = BookmarkStore.shared }
         // Stale ratings.json (keyed by non-stable Swift hashValue) — remove once on upgrade.
         let ratingsURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("iPhoto/ratings.json")
