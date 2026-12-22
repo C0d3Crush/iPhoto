@@ -32,6 +32,7 @@ extension ImageLoadingOrchestrator {
             }
             let scanStart = Date()
             var done = 0
+            var lastProgress = Date.distantPast
             for path in paths {
                 host.activity.waitWhilePaused(id: taskID)
                 autoreleasepool {
@@ -64,9 +65,14 @@ extension ImageLoadingOrchestrator {
                     let bkt = metadata.first(where: { $0.key == "exif.AutoBracketing" })?.value == "Ja"
                     CatalogStore.shared.upsertExif(path: path, focalLength: fl, iso: iso, aperture: ap, lensModel: lens, hdr: hdr, filmSimulation: filmSim, sequenceNumber: seq, autoBracketing: bkt)
                     done += 1
-                    let d = done, t = total
-                    DispatchQueue.main.async { [weak self] in
-                        self?.host?.activity.update(id: taskID, done: d, total: t)
+                    // Jedes Update invalidiert SwiftUI; das letzte muss für die Zusammenfassung ankommen.
+                    let now = Date()
+                    if done == total || now.timeIntervalSince(lastProgress) > 0.1 {
+                        lastProgress = now
+                        let d = done, t = total
+                        DispatchQueue.main.async { [weak self] in
+                            self?.host?.activity.update(id: taskID, done: d, total: t)
+                        }
                     }
                 }
             }

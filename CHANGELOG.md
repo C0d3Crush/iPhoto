@@ -2,6 +2,13 @@
 
 ---
 
+## 1.129.8
+**Flüssigere Oberfläche beim Metadaten-Scan**
+
+- Der Fortschrittsbalken wird beim Einlesen der Metadaten nur noch etwa zehnmal pro Sekunde statt nach jedem Bild aktualisiert
+
+---
+
 ## 1.129.7
 **Seitenleiste: Album-Ordner**
 
