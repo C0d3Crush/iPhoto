@@ -2,6 +2,14 @@
 
 ---
 
+## 1.130.0
+**Vergleichsmodus: jedes Bild nur einmal pro Tag**
+
+- Bereits verglichene Bilder kommen erst am nächsten Tag wieder dran; Rückgängig hebt das auf
+- Sind alle Bilder durch, erscheint „Alle Bilder wurden heute schon verglichen. Morgen wieder!“
+- Abschaltbar in den Einstellungen unter „Tageslimit“ (standardmäßig an)
+- CLI: neuer Befehl `iphoto-cli elo today`
+
 ## 1.129.18
 
 **Schnelleres Scrollen und Sortieren**

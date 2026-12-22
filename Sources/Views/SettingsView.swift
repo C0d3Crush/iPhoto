@@ -247,6 +247,11 @@ struct SettingsView: View {
             Divider().padding(.vertical, 4)
 
             Section(header: Text("Tageslimit").font(.headline)) {
+                Toggle(isOn: $viewModel.comparePerImageDailyLimit) {
+                    Text("Jedes Bild nur einmal pro Tag vergleichen")
+                }
+                .disabled(!pluginStore.isEnabled("com.iphoto.builtin.compare"))
+
                 Toggle(isOn: Binding(
                     get: { viewModel.compareDailyLimit > 0 },
                     set: { viewModel.compareDailyLimit = $0 ? 50 : 0 }

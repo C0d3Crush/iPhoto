@@ -19,7 +19,18 @@ extension ImageViewModel {
 
     func startCompareMode() {
         compare.active = true
-        nextComparePair()
+        compare.isPreparing = true
+        let day = CatalogStore.dayString()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let paths = CatalogStore.shared.pathsCompared(on: day)
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, self.compare.active else { return }
+                self.compare.comparedDay = day
+                self.compare.comparedToday = paths
+                self.compare.isPreparing = false
+                self.nextComparePair()
+            }
+        }
     }
 
     func stopCompareMode() {
@@ -80,8 +91,15 @@ extension ImageViewModel {
     ///    Duelle statt einseitiger Blowouts.
     func nextComparePair() {
         iphotoBreadcrumb("nextComparePair: start")
-        let candidates = visibleDocuments.filter {
+        guard !compare.isPreparing else { return }
+        var candidates = visibleDocuments.filter {
             !$0.isTrashed && !$0.isBackedUp && !compare.failedPreviewURLs.contains($0.url)
+        }
+        compare.allComparedToday = false
+        rollOverComparedDay()
+        if comparePerImageDailyLimit && !compare.comparedToday.isEmpty && candidates.count >= 2 {
+            candidates = candidates.filter { !compare.comparedToday.contains($0.url.path) }
+            compare.allComparedToday = candidates.count < 2
         }
         guard candidates.count >= 2 else {
             compare.leftID = nil
@@ -144,7 +162,8 @@ extension ImageViewModel {
         compareUndoEntry = CompareUndoEntry(
             leftID: left.id, rightID: right.id,
             leftElo: left.elo, rightElo: right.elo,
-            leftMatches: left.eloMatches, rightMatches: right.eloMatches
+            leftMatches: left.eloMatches, rightMatches: right.eloMatches,
+            newlyCompared: [left.url.path, right.url.path].filter { !compare.comparedToday.contains($0) }
         )
 
         let leftScore: Double
@@ -163,12 +182,22 @@ extension ImageViewModel {
         applyEloUpdate(newLeft, to: left.id)
         iphotoBreadcrumb("resolveCompare: applyEloUpdate right \(right.filename)")
         applyEloUpdate(newRight, to: right.id)
+        rollOverComparedDay()
+        compare.comparedToday.formUnion([left.url.path, right.url.path])
+        persistCompared(paths: [left.url.path, right.url.path], day: compare.comparedDay)
 
         if compareDailyLimit > 0 {
             compare.dailyCount += 1
             UserDefaults.standard.set(compare.dailyCount, forKey: "compare.dailyCount")
         }
         iphotoBreadcrumb("resolveCompare: done")
+    }
+
+    private func rollOverComparedDay() {
+        let today = CatalogStore.dayString()
+        guard compare.comparedDay != today else { return }
+        compare.comparedDay = today
+        compare.comparedToday = []
     }
 
     // MARK: Compare Undo
@@ -189,6 +218,8 @@ extension ImageViewModel {
         }
         collection.documents = docs
         invalidateVisibleOrder()
+        compare.comparedToday.subtract(entry.newlyCompared)
+        compare.allComparedToday = false
         if compare.active {
             compare.leftID = entry.leftID
             compare.rightID = entry.rightID
@@ -200,9 +231,10 @@ extension ImageViewModel {
             compare.dailyCount -= 1
             UserDefaults.standard.set(compare.dailyCount, forKey: "compare.dailyCount")
         }
-        DispatchQueue.global(qos: .userInitiated).async {
+        Self.compareWriteQueue.async {
             for op in ops { CatalogStore.shared.saveElo(path: op.path, elo: op.elo, eloMatches: op.matches) }
         }
+        persistCompared(paths: entry.newlyCompared, day: nil)
     }
 
     // MARK: ELO-Konvergenz
@@ -215,6 +247,12 @@ extension ImageViewModel {
         let target: Double = 20
         let sum = docs.reduce(0.0) { $0 + min(1.0, Double($1.eloMatches) / target) }
         return sum / Double(docs.count)
+    }
+
+    private static let compareWriteQueue = DispatchQueue(label: "iphoto.compare.write", qos: .userInitiated)
+
+    private func persistCompared(paths: [String], day: String?) {
+        Self.compareWriteQueue.async { CatalogStore.shared.setLastCompared(paths: paths, day: day) }
     }
 
     private func applyEloUpdate(_ newElo: Double, to id: UUID) {
@@ -230,7 +268,7 @@ extension ImageViewModel {
         let elo = doc.elo
         let matches = doc.eloMatches
         iphotoBreadcrumb("applyEloUpdate: persist \(doc.filename)")
-        DispatchQueue.global(qos: .userInitiated).async {
+        Self.compareWriteQueue.async {
             CatalogStore.shared.saveElo(path: url.path, elo: elo, eloMatches: matches)
         }
     }

@@ -130,6 +130,7 @@ private func printUsage() {
       iphoto-cli elo set <bildpfad> <wert> [--matches N] [--json]
       iphoto-cli elo match <links> <rechts> [--winner left|right|draw] [--json]
       iphoto-cli elo reset <bildpfad> [<bildpfad>...] | --all [--json]
+      iphoto-cli elo today [--json]
       iphoto-cli elo predict <links> <rechts> [--json]
       iphoto-cli elo stats [--bucket N] [--json]
       iphoto-cli elo suggest [--count N] [--include-trashed] [--json]
@@ -5110,6 +5111,7 @@ private func runElo(_ args: [String]) -> Int32 {
                                    leftScore: leftScore)
         catalog.saveElo(path: leftPath, elo: res.left, eloMatches: l.matches + 1)
         catalog.saveElo(path: rightPath, elo: res.right, eloMatches: r.matches + 1)
+        catalog.setLastCompared(paths: [leftPath, rightPath], day: CatalogStore.dayString())
         if jsonMode {
             let d: [String: Any] = [
                 "winner": winner,
@@ -5144,12 +5146,24 @@ private func runElo(_ args: [String]) -> Int32 {
             }
         }
         for p in targets { catalog.saveElo(path: p, elo: EloRating.initial, eloMatches: 0) }
+        catalog.setLastCompared(paths: targets, day: nil)
         if jsonMode {
             let d: [String: Any] = ["reset": targets.count, "paths": targets, "elo": EloRating.initial, "ok": true]
             if let dd = try? JSONSerialization.data(withJSONObject: d, options: []),
                let s = String(data: dd, encoding: .utf8) { print(s) }
         } else {
             print("\(targets.count) ELO-Eintrag/Einträge auf \(Int(EloRating.initial)) zurückgesetzt")
+        }
+        return 0
+
+    case "today":
+        // Heute bereits verglichene Bilder (Pro-Bild-Tageslimit).
+        let paths = catalog.pathsCompared(on: CatalogStore.dayString()).sorted()
+        if jsonMode {
+            if let d = try? JSONSerialization.data(withJSONObject: paths, options: .withoutEscapingSlashes),
+               let s = String(data: d, encoding: .utf8) { print(s) }
+        } else {
+            print(paths.isEmpty ? "(heute noch nichts verglichen)" : paths.joined(separator: "\n"))
         }
         return 0
 
@@ -5314,7 +5328,7 @@ private func runElo(_ args: [String]) -> Int32 {
         return 0
 
     default:
-        fputs("Verwendung: iphoto-cli elo get|list|set|match|reset|predict|stats|suggest [opts]\n", stderr)
+        fputs("Verwendung: iphoto-cli elo get|list|set|match|reset|today|predict|stats|suggest [opts]\n", stderr)
         return 1
     }
 }

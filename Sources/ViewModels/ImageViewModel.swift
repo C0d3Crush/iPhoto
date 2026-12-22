@@ -43,6 +43,13 @@ class ImageViewModel: ObservableObject {
         didSet { UserDefaults.standard.set(compareFeatureEnabled, forKey: "feature.compareEnabled") }
     }
     /// Maximale Duelle pro Tag. 0 = unbegrenzt. Erstes Starten: Default 50.
+    @Published var comparePerImageDailyLimit: Bool =
+        UserDefaults.standard.object(forKey: "compare.perImageDailyLimit") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(comparePerImageDailyLimit, forKey: "compare.perImageDailyLimit")
+            if compare.active { nextComparePair() }
+        }
+    }
     @Published var compareDailyLimit: Int = {
         if UserDefaults.standard.object(forKey: "compare.dailyLimit") == nil { return 50 }
         return UserDefaults.standard.integer(forKey: "compare.dailyLimit")
@@ -127,6 +134,7 @@ class ImageViewModel: ObservableObject {
         let leftID: UUID; let rightID: UUID
         let leftElo: Double; let rightElo: Double
         let leftMatches: Int; let rightMatches: Int
+        let newlyCompared: [String]
     }
     /// Last compare verdict, overwritten each round (single-step undo).
     var compareUndoEntry: CompareUndoEntry? = nil

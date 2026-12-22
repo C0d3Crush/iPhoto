@@ -169,6 +169,41 @@ extension CatalogStore {
         }
     }
 
+    // MARK: - Pro-Bild-Tageslimit
+
+    static func dayString(_ date: Date = Date()) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: date)
+    }
+
+    /// `day == nil` hebt die Markierung auf. Setzt eine vorhandene Zeile voraus (saveElo).
+    func setLastCompared(paths: [String], day: String?) {
+        queue.sync {
+            for path in paths {
+                let stmt = prepare(day == nil
+                    ? "UPDATE ratings SET last_compared=NULL WHERE image_path=?2"
+                    : "UPDATE ratings SET last_compared=?1 WHERE image_path=?2")
+                if let day = day { bind(stmt, 1, day) }
+                bind(stmt, 2, path)
+                step(stmt); sqlite3_finalize(stmt)
+            }
+        }
+    }
+
+    func pathsCompared(on day: String) -> Set<String> {
+        queue.sync {
+            let stmt = prepare("SELECT image_path FROM ratings WHERE last_compared=?")
+            bind(stmt, 1, day)
+            var out = Set<String>()
+            while step(stmt) == SQLITE_ROW {
+                out.insert(String(cString: sqlite3_column_text(stmt, 0)))
+            }
+            sqlite3_finalize(stmt); return out
+        }
+    }
+
     func removeRating(path: String) {
         queue.sync {
             let stmt = prepare("DELETE FROM ratings WHERE image_path=?")

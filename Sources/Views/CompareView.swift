@@ -57,7 +57,9 @@ struct CompareView: View {
                     Image(systemName: "photo.on.rectangle.angled")
                         .font(.system(size: 40))
                         .foregroundColor(.secondary)
-                    Text("Mindestens zwei Bilder nötig, um zu vergleichen.")
+                    Text(viewModel.compare.isPreparing ? "Vergleich wird vorbereitet …"
+                         : viewModel.compare.allComparedToday ? "Alle Bilder wurden heute schon verglichen. Morgen wieder!"
+                         : "Mindestens zwei Bilder nötig, um zu vergleichen.")
                         .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

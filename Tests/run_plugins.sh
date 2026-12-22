@@ -1501,7 +1501,12 @@ else
     fail "elo match --winner right" "$ELO_OUT"
 fi
 
+ELO_TODAY=$(IPHOTO_CATALOG_DB="$ELO_DB" "$BIN" elo today --json 2>/dev/null) || true
+if [[ "$ELO_TODAY" == *"$ELO_A"* && "$ELO_TODAY" == *"$ELO_B"* ]]; then pass "elo today (beide Duell-Bilder markiert)"; else fail "elo today nach match" "$ELO_TODAY"; fi
+
 ELO_OUT=$(IPHOTO_CATALOG_DB="$ELO_DB" "$BIN" elo reset "$ELO_A" --json 2>/dev/null) || true
+ELO_TODAY=$(IPHOTO_CATALOG_DB="$ELO_DB" "$BIN" elo today --json 2>/dev/null) || true
+if [[ "$ELO_TODAY" != *"$ELO_A"* && "$ELO_TODAY" == *"$ELO_B"* ]]; then pass "elo reset hebt Tagesmarkierung auf"; else fail "elo today nach reset" "$ELO_TODAY"; fi
 ELO_GET=$(IPHOTO_CATALOG_DB="$ELO_DB" "$BIN" elo get "$ELO_A" --json 2>/dev/null) || true
 if echo "$ELO_OUT" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['ok'] and d['reset']==1" 2>/dev/null \
    && echo "$ELO_GET" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['elo']==1500 and d['matches']==0" 2>/dev/null; then

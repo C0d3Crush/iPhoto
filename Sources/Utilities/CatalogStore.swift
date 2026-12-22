@@ -223,6 +223,7 @@ final class CatalogStore {
         exec("ALTER TABLE ratings ADD COLUMN elo REAL NOT NULL DEFAULT 1500")
         exec("ALTER TABLE ratings ADD COLUMN elo_matches INTEGER NOT NULL DEFAULT 0")
         exec("CREATE INDEX IF NOT EXISTS idx_ratings_elo ON ratings(elo)")
+        exec("ALTER TABLE ratings ADD COLUMN last_compared TEXT")
     }
 
     private func migrateExifColumns() {
