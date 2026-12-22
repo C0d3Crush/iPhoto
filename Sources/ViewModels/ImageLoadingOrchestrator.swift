@@ -731,8 +731,8 @@ final class ImageLoadingOrchestrator {
         let t0 = Date()
         let flush = metadataPendingFlush
         metadataPendingFlush.removeAll(keepingCapacity: true)
-        // Build URL→index map once; apply all mutations; write back in one assignment.
-        let indexByURL = Dictionary(uniqueKeysWithValues: host.collection.documents.enumerated().map { ($1.url, $0) })
+        // Apply all mutations via the collection's maintained URL→index map; write back in one assignment.
+        let indexByURL = host.collection.documentIndexByURL
         var docs = host.collection.documents
         var changed = false
         for (url, entries) in flush {

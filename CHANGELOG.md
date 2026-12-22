@@ -2,6 +2,12 @@
 
 ---
 
+## 1.129.1
+**Performance: Metadaten-Flush und Album-Suche**
+
+- Metadaten-Flush nutzt den bereits gepflegten URL→Index-Lookup der Bildsammlung statt ihn bei jedem Flush neu aufzubauen (#149)
+- Suchfilter `album:` baut die Menge passender Bild-URLs einmal auf, statt sie pro Bild neu zu durchsuchen (#150)
+
 ## 1.129.0
 **CLI: `catalog filesizes`**
 

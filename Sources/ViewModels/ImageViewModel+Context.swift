@@ -272,9 +272,11 @@ extension ImageViewModel {
             case "kamera":
                 result = result.filter { doc in doc.metadata.contains { $0.category == .camera && $0.value.lowercased().contains(val) } }
             case "album":
-                result = result.filter { doc in
-                    library.albums.contains { alb in alb.name.lowercased().contains(val) && alb.photoURLs.contains(doc.url) }
+                var albumURLs = Set<URL>()
+                for alb in library.albums where alb.name.lowercased().contains(val) {
+                    albumURLs.formUnion(alb.photoURLs)
                 }
+                result = result.filter { albumURLs.contains($0.url) }
             case "markiert":
                 switch val {
                 case "pick":   result = result.filter { $0.flagStatus == .pick }
