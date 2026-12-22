@@ -34,9 +34,7 @@ struct CropEditorView: View {
         ]
     }
 
-    enum HandleKind: Equatable, Hashable {
-        case tl, tc, tr, ml, mr, bl, bc, br, move
-    }
+    typealias HandleKind = CropGeometry.Handle
 
     init(image: CGImage, initialCrop: CGRect, initialRotation: Double) {
         self.sourceImage = image
@@ -223,73 +221,20 @@ struct CropEditorView: View {
     }
 
     private func applyDrag(_ kind: HandleKind, t: CGSize, imgSize: CGSize) {
-        let dx = t.width  / imgSize.width
-        let dy = t.height / imgSize.height
-        var r = dragStartCrop
-        let minS: CGFloat = 0.05
+        cropRect = CropGeometry.drag(kind, from: dragStartCrop,
+                                     dx: t.width / imgSize.width,
+                                     dy: t.height / imgSize.height,
+                                     aspect: lockedAspect.map(normalizedAspect))
+    }
 
-        switch kind {
-        case .tl:
-            r.origin.x    = min(r.maxX - minS, r.origin.x + dx)
-            r.size.width  = dragStartCrop.maxX - r.origin.x
-            r.origin.y    = min(r.maxY - minS, r.origin.y + dy)
-            r.size.height = dragStartCrop.maxY - r.origin.y
-        case .tc:
-            r.origin.y    = min(r.maxY - minS, r.origin.y + dy)
-            r.size.height = dragStartCrop.maxY - r.origin.y
-        case .tr:
-            r.size.width  = max(minS, dragStartCrop.width + dx)
-            r.origin.y    = min(r.maxY - minS, r.origin.y + dy)
-            r.size.height = dragStartCrop.maxY - r.origin.y
-        case .ml:
-            r.origin.x   = min(r.maxX - minS, r.origin.x + dx)
-            r.size.width = dragStartCrop.maxX - r.origin.x
-        case .mr:
-            r.size.width = max(minS, dragStartCrop.width + dx)
-        case .bl:
-            r.origin.x    = min(r.maxX - minS, r.origin.x + dx)
-            r.size.width  = dragStartCrop.maxX - r.origin.x
-            r.size.height = max(minS, dragStartCrop.height + dy)
-        case .bc:
-            r.size.height = max(minS, dragStartCrop.height + dy)
-        case .br:
-            r.size.width  = max(minS, dragStartCrop.width + dx)
-            r.size.height = max(minS, dragStartCrop.height + dy)
-        case .move:
-            r.origin.x += dx
-            r.origin.y += dy
-        }
-
-        r.origin.x    = max(0, min(1 - r.size.width,  r.origin.x))
-        r.origin.y    = max(0, min(1 - r.size.height, r.origin.y))
-        r.size.width  = min(1 - r.origin.x, max(minS, r.size.width))
-        r.size.height = min(1 - r.origin.y, max(minS, r.size.height))
-
-        if let aspect = lockedAspect, kind != .move {
-            switch kind {
-            case .tc, .bc:
-                let targetW = min(1, r.height * aspect)
-                let midX = r.midX
-                r.size.width  = targetW
-                r.origin.x    = max(0, min(1 - targetW, midX - targetW / 2))
-            default:
-                let targetH = min(1, r.width / aspect)
-                let anchorY: CGFloat = (kind == .tl || kind == .tr || kind == .tc) ? r.maxY : r.minY
-                r.size.height = targetH
-                r.origin.y    = (kind == .tl || kind == .tr || kind == .tc)
-                    ? max(0, anchorY - targetH)
-                    : max(0, min(1 - targetH, anchorY))
-            }
-            r.origin.x    = max(0, min(1 - r.size.width,  r.origin.x))
-            r.size.width  = min(1 - r.origin.x, max(minS, r.size.width))
-        }
-
-        cropRect = r
+    // Presets sind Pixel-Ratios, cropRect ist auf Bildbreite/-höhe normalisiert.
+    private func normalizedAspect(_ pixelAspect: CGFloat) -> CGFloat {
+        pixelAspect * CGFloat(sourceImage.height) / CGFloat(sourceImage.width)
     }
 
     private func applyAspectPreset(_ aspect: CGFloat?) {
         lockedAspect = aspect
-        guard let aspect = aspect else { return }
+        guard let aspect = aspect.map(normalizedAspect) else { return }
         let midX = cropRect.midX
         let midY = cropRect.midY
         var newW = cropRect.width

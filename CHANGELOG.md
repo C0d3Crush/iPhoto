@@ -2,6 +2,13 @@
 
 ---
 
+## 1.129.4
+**Zuschneiden: Bildrand und Seitenverhältnis**
+
+- Beim Vergrößern bis zum Bildrand verschiebt sich die gegenüberliegende Kante nicht mehr (#154)
+- Das gesperrte Seitenverhältnis bleibt auch am Bildrand erhalten (#156)
+- Seitenverhältnis-Vorgaben stimmen jetzt in Pixeln (z. B. ist „1:1“ wirklich quadratisch)
+
 ## 1.129.3
 **Performance: Thumbnail-Cache**
 

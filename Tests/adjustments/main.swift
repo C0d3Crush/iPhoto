@@ -141,6 +141,29 @@ test("Reset verwirft beide Stacks und setzt lastCommitted") {
     try assertEqual(h.lastCommitted, state(exposure: 9))
 }
 
+// ── 5. Crop-Geometrie ────────────────────────────────────────
+print("\n[5  Crop-Geometrie]")
+
+func near(_ a: CGFloat, _ b: CGFloat) -> Bool { abs(a - b) < 0.0001 }
+
+test("Resize am Bildrand begrenzt die Größe, Origin bleibt (#154)") {
+    let start = CGRect(x: 0.5, y: 0.5, width: 0.4, height: 0.4)
+    let r = CropGeometry.drag(.br, from: start, dx: 0.3, dy: 0.3, aspect: nil)
+    try assert(near(r.minX, 0.5) && near(r.minY, 0.5) && near(r.width, 0.5) && near(r.height, 0.5))
+}
+
+test("Aspect-Lock bleibt an allen Rändern erhalten (#156)") {
+    let start = CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.3)
+    let handles: [CropGeometry.Handle] = [.tl, .tc, .tr, .ml, .mr, .bl, .bc, .br]
+    for h in handles {
+        for d in [CGFloat(-2), 2] {
+            let r = CropGeometry.drag(h, from: start, dx: d, dy: d, aspect: 4.0 / 3.0)
+            try assert(near(r.width / r.height, 4.0 / 3.0))
+            try assert(r.minX >= -0.0001 && r.minY >= -0.0001 && r.maxX <= 1.0001 && r.maxY <= 1.0001)
+        }
+    }
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))
