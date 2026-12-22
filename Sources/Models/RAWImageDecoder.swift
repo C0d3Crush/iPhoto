@@ -171,9 +171,9 @@ struct RAWImageDecoder {
         // Guard: decodeEmbeddedJPEG must NEVER run on the main thread.
         // CGImageSourceCreateThumbnailAtIndex and CIContext.createCGImage SIGILL on macOS 11
         // when called from main (Bugs #43, #44). Fail fast here rather than in ImageIO internals.
+        // Erst nach dem RAF-Check: thumbnail() ruft diese Funktion für jedes Format auf.
+        guard url.pathExtension.lowercased() == "raf" else { return nil }
         dispatchPrecondition(condition: .notOnQueue(.main))
-        guard let ext = url.pathExtension.lowercased() as String?,
-              ext == "raf" else { return nil }
 
         let name = url.lastPathComponent
         iphotoBreadcrumb("decodeEmbeddedJPEG: FileHandle öffnen (\(name))")

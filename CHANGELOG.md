@@ -2,6 +2,15 @@
 
 ---
 
+## 1.129.15
+
+**CLI: Qualitätsanalyse stürzt nicht mehr ab**
+
+- `iphoto-cli quality scan` brach bei jedem Bild sofort ab und funktioniert jetzt wieder
+- RAF-Dateien werden in der Kommandozeile im Hintergrund dekodiert, sodass Export, Backup und Analyse daran nicht mehr abbrechen können
+
+---
+
 ## 1.129.14
 
 **Doppelklick öffnet die Galerie**

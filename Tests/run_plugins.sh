@@ -4580,6 +4580,49 @@ if [ "$CFS_RC" -ne 0 ]; then pass "catalog filesizes unbekanntes Flag → Exit !
 echo ""
 
 # ---------------------------------------------------------------------------
+# quality scan — Main-Thread-Regression (Exit 133 / SIGTRAP)
+# ---------------------------------------------------------------------------
+echo "--- quality scan (RAF / Main-Thread) ---"
+QS_EXIT=0
+QS_OUT=$("$BIN" quality scan "$INPUT_PNG" 2>&1) || QS_EXIT=$?
+if [ $QS_EXIT -eq 0 ] && echo "$QS_OUT" | grep -q "blur="; then
+    pass "quality scan PNG ohne Crash"
+else
+    fail "quality scan PNG" "Exit $QS_EXIT: $QS_OUT"
+fi
+
+# Minimales RAF (Fuji-Header + eingebettetes JPEG) → läuft durch decodeEmbeddedJPEG
+QS_JPG="$TMPDIR/qs_embedded.jpg"
+QS_RAF="$TMPDIR/qs_test.raf"
+"$BIN" export "$INPUT_PNG" --format jpeg --output "$QS_JPG" >/dev/null 2>&1 || true
+python3 - "$QS_JPG" "$QS_RAF" <<'EOF' || true
+import struct, sys
+jpg = open(sys.argv[1], 'rb').read()
+head = bytearray(148)
+head[0:16] = b'FUJIFILMCCD-RAW '
+head[0x54:0x5C] = struct.pack('>II', len(head), len(jpg))
+open(sys.argv[2], 'wb').write(bytes(head) + jpg)
+EOF
+QSR_EXIT=0
+QSR_OUT=$("$BIN" quality scan "$QS_RAF" 2>&1) || QSR_EXIT=$?
+if [ $QSR_EXIT -eq 0 ] && echo "$QSR_OUT" | grep -q "blur="; then
+    pass "quality scan RAF ohne Crash"
+else
+    fail "quality scan RAF" "Exit $QSR_EXIT: $QSR_OUT"
+fi
+
+# Fehlerpfad: kaputtes RAF darf nur warnen, nicht abstürzen
+echo "kein raf" > "$TMPDIR/qs_broken.raf"
+QSB_EXIT=0
+QSB_OUT=$("$BIN" quality scan "$TMPDIR/qs_broken.raf" 2>&1) || QSB_EXIT=$?
+if [ $QSB_EXIT -lt 128 ] && echo "$QSB_OUT" | grep -q "Konnte"; then
+    pass "quality scan kaputtes RAF → Warnung"
+else
+    fail "quality scan kaputtes RAF" "Exit $QSB_EXIT: $QSB_OUT"
+fi
+echo ""
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 echo ""

@@ -528,10 +528,28 @@ private func runExport(_ args: CLIArgs) -> Int32 {
     }
 }
 
+// RAWImageDecoder verbietet den RAF-Embedded-Decode auf dem Main-Thread (Bugs #43/#44,
+// dispatchPrecondition). Die CLI läuft komplett auf Main und muss dafür ausweichen.
+private func offMain<T>(_ work: () throws -> T) throws -> T {
+    try withoutActuallyEscaping(work) { work in
+        var result: Result<T, Error>?
+        let group = DispatchGroup()
+        DispatchQueue.global(qos: .userInitiated).async(group: group) {
+            result = Result(catching: work)
+        }
+        group.wait()
+        return try result!.get()
+    }
+}
+
+private func decodeOffMain(url: URL) throws -> CGImage {
+    try offMain { try RAWImageDecoder.decode(url: url) }
+}
+
 @discardableResult
 private func exportOne(input: URL, output: URL, format: ExportFormat, quality: Double, silent: Bool = false) -> Bool {
     do {
-        let image = try RAWImageDecoder.decode(url: input)
+        let image = try decodeOffMain(url: input)
         try ImageExporter.exportSingle(image: image, to: output, format: format, quality: quality, sourceURL: input)
         guard FileManager.default.fileExists(atPath: output.path),
               let attrs = try? FileManager.default.attributesOfItem(atPath: output.path),
@@ -618,13 +636,13 @@ private func runHotPixel(_ args: CLIArgs) -> Int32 {
         print("Hot-Pixel-Analyse: \(urls.count) Datei(en) in \(dir.lastPathComponent)")
     }
 
-    guard let result = HotPixelAnalyzer.analyze(urls: urls, progress: { status, pct in
+    guard let result = try? offMain({ HotPixelAnalyzer.analyze(urls: urls, progress: { status, pct in
         guard !args.jsonOutput else { return }
         let bar = String(repeating: "█", count: Int(pct * 30))
             + String(repeating: "░", count: 30 - Int(pct * 30))
         print("\r[\(bar)] \(Int(pct * 100))%  \(status)          ", terminator: "")
         fflush(stdout)
-    }) else {
+    }) }) else {
         fputs("Fehler: Analyse fehlgeschlagen (keine Frames dekodierbar)\n", stderr)
         return 1
     }
@@ -851,7 +869,7 @@ private func runAdjust(_ args: CLIArgs) -> Int32 {
     guard let state = buildAdjustmentState(args) else { return 1 }
 
     do {
-        let cg = try RAWImageDecoder.decode(url: input)
+        let cg = try decodeOffMain(url: input)
         let ci = CIImage(cgImage: cg)
         let adjusted = AdjustmentRenderer.pipeline(ci, snap: state, exposureApplied: false, wbApplied: false)
         guard let outCG = AdjustmentRenderer.context.createCGImage(adjusted, from: adjusted.extent) else {
@@ -981,7 +999,7 @@ private func runPreset(_ subArgs: [String]) -> Int32 {
 
         let jsonModeApply = subArgs.contains("--json")
         do {
-            let cg = try RAWImageDecoder.decode(url: input)
+            let cg = try decodeOffMain(url: input)
             let ci = CIImage(cgImage: cg)
             let adjusted = AdjustmentRenderer.pipeline(ci, snap: preset.adjustments, exposureApplied: false, wbApplied: false)
             guard let outCG = AdjustmentRenderer.context.createCGImage(adjusted, from: adjusted.extent) else {
@@ -1296,8 +1314,8 @@ private func runInpaint(_ args: CLIArgs) -> Int32 {
     let cg: CGImage
     let mask: CGImage
     do {
-        cg = try RAWImageDecoder.decode(url: input)
-        let raw = try RAWImageDecoder.decode(url: URL(fileURLWithPath: maskPath))
+        cg = try decodeOffMain(url: input)
+        let raw = try decodeOffMain(url: URL(fileURLWithPath: maskPath))
         guard raw.width == cg.width, raw.height == cg.height else {
             fputs("Fehler: Maske (\(raw.width)×\(raw.height)) passt nicht zur Bildgröße (\(cg.width)×\(cg.height))\n", stderr)
             return 1
@@ -1422,7 +1440,7 @@ private func runHDR(_ args: CLIArgs) -> Int32 {
     var cgImages: [CGImage] = []
     for url in inputURLs {
         do {
-            let img = try RAWImageDecoder.decode(url: url)
+            let img = try decodeOffMain(url: url)
             cgImages.append(img)
             print("  ✓ \(url.lastPathComponent)  \(img.width)×\(img.height)")
         } catch {
@@ -2470,8 +2488,10 @@ private func runBackupConfig(_ args: [String]) -> Int32 {
         var written = 0, skipped = 0, failed = 0
         var writtenInBatch = Set<String>()
         for src in sources {
-            let result = BackupService.backup(source: src, root: root,
-                                             settings: settings, writtenInBatch: &writtenInBatch)
+            let result = (try? offMain {
+                BackupService.backup(source: src, root: root,
+                                     settings: settings, writtenInBatch: &writtenInBatch)
+            }) ?? .failed(reason: "Backup fehlgeschlagen")
             switch result {
             case .written:   written += 1
             case .skipped:   skipped += 1
@@ -3830,7 +3850,7 @@ private func runQuality(_ args: [String]) -> Int32 {
         var results: [[String: Any]] = []
         for path in paths {
             let url = URL(fileURLWithPath: path)
-            guard let r = QualityAssessor.assess(url: url) else {
+            guard let r = try? offMain({ QualityAssessor.assess(url: url) }) else {
                 fputs("Warnung: Konnte \(path) nicht laden\n", stderr); continue
             }
             catalog.upsertImage(path: path, filename: url.lastPathComponent, isRAW: false)
@@ -6505,7 +6525,7 @@ private func runAutoEnhance(_ args: [String]) -> Int32 {
     var rows: [[String: Any]] = []
     var failed = 0
     for url in urls {
-        guard let cg = try? RAWImageDecoder.decode(url: url) else {
+        guard let cg = try? decodeOffMain(url: url) else {
             fputs("Warnung: '\(url.lastPathComponent)' nicht lesbar\n", stderr)
             failed += 1
             continue
