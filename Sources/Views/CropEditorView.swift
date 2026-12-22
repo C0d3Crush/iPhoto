@@ -5,6 +5,7 @@ struct CropEditorView: View {
     @EnvironmentObject var viewModel: ImageViewModel
     let sourceImage: CGImage
     private let displayImage: NSImage  // created once in init, never re-created on body calls
+    private let turns: Int
 
     @State private var cropRect: CGRect
     @State private var rotation: Double
@@ -23,7 +24,8 @@ struct CropEditorView: View {
     }
 
     private var aspectPresets: [AspectPreset] {
-        let orig = CGFloat(sourceImage.width) / CGFloat(sourceImage.height)
+        let turned = canvasSize(degrees: 0)
+        let orig = turned.width / turned.height
         return [
             AspectPreset(id: "free",     label: "Frei",  ratio: nil),
             AspectPreset(id: "original", label: "Orig.", ratio: orig),
@@ -36,7 +38,8 @@ struct CropEditorView: View {
 
     typealias HandleKind = CropGeometry.Handle
 
-    init(image: CGImage, initialCrop: CGRect, initialRotation: Double, initialAspect: Double?) {
+    init(image: CGImage, initialCrop: CGRect, initialRotation: Double, initialAspect: Double?, turns: Int) {
+        self.turns = turns
         self.sourceImage = image
         self.displayImage = NSImage(cgImage: image, size: .zero)
         _cropRect = State(initialValue: initialCrop)
@@ -52,17 +55,19 @@ struct CropEditorView: View {
             ZStack(alignment: .bottom) {
                 Color.black.ignoresSafeArea()
 
-                // Rotated crop editing area (image + overlay + handles rotate together)
+                // Nur das Bild dreht; Crop-Box bleibt achsparallel wie im Renderer (#155)
                 ZStack {
                     Image(nsImage: displayImage)
                         .resizable()
-                        .frame(width: imgSize.width, height: imgSize.height)
+                        .frame(width: CGFloat(sourceImage.width) * imgSize.width / canvasSize(degrees: rotation).width,
+                               height: CGFloat(sourceImage.height) * imgSize.width / canvasSize(degrees: rotation).width)
+                        // SwiftUI dreht im Uhrzeigersinn, CoreImage (Renderer) dagegen
+                        .rotationEffect(.degrees(Double(turns * 90) - rotation))
 
                     cropOverlay(imgSize: imgSize, containerSize: containerSize)
                     cropHandles(imgSize: imgSize, containerSize: containerSize)
                 }
                 .frame(width: containerSize.width, height: containerSize.height)
-                .rotationEffect(.degrees(rotation))
 
                 bottomBar
                     .frame(height: bottomBarH)
@@ -74,10 +79,16 @@ struct CropEditorView: View {
     // MARK: - Image sizing
 
     private func imageDisplaySize(in container: CGSize) -> CGSize {
-        let iw = CGFloat(sourceImage.width)
-        let ih = CGFloat(sourceImage.height)
+        let canvas = canvasSize(degrees: rotation)
+        let iw = canvas.width
+        let ih = canvas.height
         let scale = min(container.width * 0.88 / iw, container.height * 0.88 / ih)
         return CGSize(width: iw * scale, height: ih * scale)
+    }
+
+    private func canvasSize(degrees: Double) -> CGSize {
+        CropGeometry.canvasSize(of: CGSize(width: sourceImage.width, height: sourceImage.height),
+                                turns: turns, degrees: degrees)
     }
 
     // MARK: - Position helpers
@@ -230,7 +241,8 @@ struct CropEditorView: View {
 
     // Presets sind Pixel-Ratios, cropRect ist auf Bildbreite/-höhe normalisiert.
     private func normalizedAspect(_ pixelAspect: CGFloat) -> CGFloat {
-        pixelAspect * CGFloat(sourceImage.height) / CGFloat(sourceImage.width)
+        let canvas = canvasSize(degrees: rotation)
+        return pixelAspect * canvas.height / canvas.width
     }
 
     private func applyAspectPreset(_ aspect: CGFloat?) {
@@ -287,13 +299,15 @@ struct CropEditorView: View {
                 Image(systemName: "rotate.left")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                Slider(value: $rotation, in: -45...45)
+                // Erst beim Loslassen neu einpassen, sonst schrumpft die Box beim Ziehen
+                Slider(value: $rotation, in: -45...45,
+                       onEditingChanged: { editing in if !editing { applyAspectPreset(lockedAspect) } })
                     .frame(width: 160)
                 Text(String(format: "%.1f°", rotation))
                     .font(.caption.monospacedDigit())
                     .frame(width: 36, alignment: .leading)
                     .foregroundColor(.secondary)
-                Button(action: { rotation = 0 }) {
+                Button(action: { rotation = 0; applyAspectPreset(lockedAspect) }) {
                     Image(systemName: "arrow.counterclockwise")
                 }
                 .buttonStyle(PlainButtonStyle())

@@ -490,7 +490,8 @@ struct ContentView: View {
                 image: img,
                 initialCrop: viewModel.adj.adjustments.cropRect,
                 initialRotation: viewModel.adj.adjustments.rotation,
-                initialAspect: viewModel.adj.adjustments.cropAspect
+                initialAspect: viewModel.adj.adjustments.cropAspect,
+                turns: viewModel.adj.adjustments.turns
             )
             .environmentObject(viewModel)
         }

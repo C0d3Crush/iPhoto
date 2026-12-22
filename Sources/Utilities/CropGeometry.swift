@@ -8,6 +8,14 @@ enum CropGeometry {
 
     static let minSize: CGFloat = 0.05
 
+    /// Bounding-Box nach 90°-Turns und Begradigung — Bezugssystem von `cropRect` (wie im Renderer).
+    static func canvasSize(of size: CGSize, turns: Int, degrees: Double) -> CGSize {
+        let s = turns % 2 == 0 ? size : CGSize(width: size.height, height: size.width)
+        let a = CGFloat(degrees) * .pi / 180
+        let c = abs(cos(a)), n = abs(sin(a))
+        return CGSize(width: s.width * c + s.height * n, height: s.width * n + s.height * c)
+    }
+
     /// Die dem Handle gegenüberliegende Kante bleibt fix; am Bildrand wird die Größe begrenzt.
     /// `aspect` ist Breite/Höhe in normalisierten Einheiten (Pixel-Ratio ÷ Bild-Ratio).
     static func drag(_ handle: Handle, from start: CGRect, dx: CGFloat, dy: CGFloat,

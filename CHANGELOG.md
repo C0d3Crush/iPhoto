@@ -2,6 +2,15 @@
 
 ---
 
+## 1.129.12
+
+**Zuschneiden-Vorschau passt zum Ergebnis**
+
+- Beim Begradigen dreht sich nur noch das Bild, der Zuschneiderahmen bleibt gerade (#155)
+- Die Vorschau dreht in dieselbe Richtung wie das Ergebnis und berücksichtigt 90°-Drehungen
+
+---
+
 ## 1.129.11
 
 **Seitenverhältnis im Zuschneiden bleibt erhalten**

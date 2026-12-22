@@ -171,6 +171,15 @@ test("Seitenverhältnis-Lock übersteht Speichern/Laden (#157)") {
     try assertEqual(back.cropAspect, s.cropAspect)
 }
 
+test("Crop-Bezugsfläche folgt Turns und Begradigung (#155)") {
+    let s = CGSize(width: 400, height: 200)
+    let t = CropGeometry.canvasSize(of: s, turns: 1, degrees: 0)
+    try assert(near(t.width, 200) && near(t.height, 400))
+    let r = CropGeometry.canvasSize(of: s, turns: 0, degrees: -30)
+    let box = CGRect(origin: .zero, size: s).applying(CGAffineTransform(rotationAngle: .pi / 6))
+    try assert(near(r.width, box.width) && near(r.height, box.height))
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))
