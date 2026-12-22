@@ -4,6 +4,15 @@
 
 ## 1.129.15
 
+**Cmd+Z im Vergleichsmodus**
+
+- Cmd+Z macht die letzte Bewertung rückgängig und zeigt wieder dasselbe Bildpaar (#165)
+- Im Vergleichsmodus setzt Cmd+Z nicht mehr versehentlich eine gespeicherte Datei zurück
+
+---
+
+## 1.129.15
+
 **CLI: Qualitätsanalyse stürzt nicht mehr ab**
 
 - `iphoto-cli quality scan` brach bei jedem Bild sofort ab und funktioniert jetzt wieder

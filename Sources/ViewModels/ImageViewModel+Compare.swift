@@ -189,6 +189,17 @@ extension ImageViewModel {
         }
         collection.documents = docs
         invalidateVisibleOrder()
+        if compare.active {
+            compare.leftID = entry.leftID
+            compare.rightID = entry.rightID
+            compare.lastPair = [entry.leftID, entry.rightID]
+            ensureComparePreview(forID: entry.leftID)
+            ensureComparePreview(forID: entry.rightID)
+        }
+        if compareDailyLimit > 0 && compare.dailyCount > 0 {
+            compare.dailyCount -= 1
+            UserDefaults.standard.set(compare.dailyCount, forKey: "compare.dailyCount")
+        }
         DispatchQueue.global(qos: .userInitiated).async {
             for op in ops { CatalogStore.shared.saveElo(path: op.path, elo: op.elo, eloMatches: op.matches) }
         }

@@ -115,7 +115,12 @@ extension ImageViewModel {
 
     /// Context-aware undo: adjustments → compare verdict → trash batch.
     func performUndo() {
-        if adj.history.canUndo {
+        if compare.active {
+            if let entry = compareUndoEntry {
+                undoCompare(entry)
+                compareUndoEntry = nil
+            }
+        } else if adj.history.canUndo {
             undoAdjustments()
         } else if let entry = compareUndoEntry {
             undoCompare(entry)

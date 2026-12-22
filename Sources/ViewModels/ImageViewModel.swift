@@ -580,7 +580,8 @@ class ImageViewModel: ObservableObject {
             case 51 where onlyCmdDown: DispatchQueue.main.async { self.removeSelected() }; return nil
             case 6 where onlyCmdDown && !textFieldFocused:
                 DispatchQueue.main.async {
-                    if self.adj.history.canUndo { self.undoAdjustments() }
+                    // Im Vergleichsmodus nie ins Datei-Undo fallen (#165)
+                    if self.compare.active || self.adj.history.canUndo { self.performUndo() }
                     else { self.undoSave() }
                 }; return nil
             case 6 where cmdShiftDown && !textFieldFocused:
