@@ -302,7 +302,7 @@ private struct ListRow: View {
                         .frame(width: 7, height: 7)
                 }
                 let q = viewModel.qualityFlags(for: doc)
-                let isHDR = doc.metadata.first(where: { $0.key == "exif.HDR" })?.value == "Ja"
+                let isHDR = doc.exifHDR == true
                 if showBestInStack && viewModel.bestInStackIDs.contains(doc.id) {
                     listBadge("crown.fill", .yellow)
                 }

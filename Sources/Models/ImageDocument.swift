@@ -37,7 +37,19 @@ struct ImageDocument: Identifiable, Equatable {
     var imageSize: CGSize
     var isRAW: Bool
     var errorMessage: String?
-    var metadata: [MetadataEntry] = []
+    var metadata: [MetadataEntry] = [] {
+        didSet {
+            exifHDR = nil
+            exifSequence = nil
+            for entry in metadata {
+                if entry.key == "exif.HDR" { exifHDR = entry.value == "Ja" }
+                else if entry.key == "exif.SequenceNumber" { exifSequence = Int(entry.value) }
+            }
+        }
+    }
+    // Aus metadata abgeleitet, damit Zellen und Sortierung nicht linear suchen (#114, #151)
+    private(set) var exifHDR: Bool? = nil
+    private(set) var exifSequence: Int? = nil
     var rating: Int = 0
     var flagStatus: FlagStatus = .none
     var colorLabel: ColorLabel = .none

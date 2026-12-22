@@ -64,7 +64,7 @@ struct ThumbnailCell: View {
                     }.frame(width: thumbnailWidth, height: thumbH)
                 }
 
-                if showHDR && document.metadata.first(where: { $0.key == "exif.HDR" })?.value == "Ja" {
+                if showHDR && document.exifHDR == true {
                     VStack { Spacer()
                         HStack { Spacer()
                             Text("HDR").font(.system(size: 7, weight: .bold)).foregroundColor(.white)

@@ -323,8 +323,7 @@ extension ImageViewModel {
 
     // Fuji MakerNote 0x1101: 0 = Einzelbild, 1…n = Position in BKT-/CH-/CL-Serie.
     func sequenceNumber(for doc: ImageDocument) -> Int {
-        if let v = doc.metadata.first(where: { $0.key == "exif.SequenceNumber" })?.value,
-           let n = Int(v) { return n }
+        if let n = doc.exifSequence { return n }
         return CatalogStore.shared.exif(forPath: doc.url.path)?.sequenceNumber ?? 0
     }
 
@@ -589,13 +588,7 @@ extension ImageViewModel {
                 let isPortrait = size.height > size.width
                 return applyEnumOp(c.op, lhs: isPortrait, rhs: c.boolValue)
             case .hdr:
-                let inMemHDR = doc.metadata.first(where: { $0.key == "exif.HDR" })?.value
-                let isHDR: Bool
-                if let v = inMemHDR {
-                    isHDR = (v == "Ja")
-                } else {
-                    isHDR = CatalogStore.shared.exif(forPath: doc.url.path)?.hdr ?? false
-                }
+                let isHDR = doc.exifHDR ?? CatalogStore.shared.exif(forPath: doc.url.path)?.hdr ?? false
                 return applyEnumOp(c.op, lhs: isHDR, rhs: c.boolValue)
             case .rating:
                 return applyNumericOp(c.op, value: Double(doc.rating), lo: Double(c.ratingValue), hi: Double(c.ratingValue2))

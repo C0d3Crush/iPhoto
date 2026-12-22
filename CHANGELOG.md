@@ -2,6 +2,14 @@
 
 ---
 
+## 1.129.18
+
+**Schnelleres Scrollen und Sortieren**
+
+- HDR-Kennzeichen und Serienbild-Nummer werden einmal ermittelt statt bei jeder Darstellung neu gesucht (#114, #151)
+
+---
+
 ## 1.129.17
 
 **Schnellerer Bildwechsel beim Vorausladen**
