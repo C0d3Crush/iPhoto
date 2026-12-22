@@ -26,7 +26,7 @@ private func printUsage() {
       iphoto-cli preset import <datei.iphotorecipe> [--json]
       iphoto-cli preset delete <name>
       iphoto-cli analyse <datei|ordner> [--json] [--blur-threshold N] [--shadow N] [--highlight N]
-      iphoto-cli inpaint <datei> --output <ziel> [--python /usr/bin/python3] [--cmt ~/cmt] [--checkpoint ~/cmt/checkpoints]
+      iphoto-cli inpaint <datei> --mask <png> --output <ziel> [--python /usr/bin/python3] [--cmt ~/cmt] [--checkpoint ~/cmt/checkpoints]
       iphoto-cli plugins list [--json]
       iphoto-cli plugins dir
       iphoto-cli plugins status [--json]
@@ -277,6 +277,7 @@ private struct CLIArgs {
     var pythonPath: String = "/usr/bin/python3"
     var cmtPath: String = "~/cmt"
     var checkpointPath: String = "~/cmt/checkpoints"
+    var maskPath: String? = nil
 }
 
 private func parseArgs(_ args: [String]) -> CLIArgs? {
@@ -401,6 +402,10 @@ private func parseArgs(_ args: [String]) -> CLIArgs? {
             i += 1
             guard i < args.count else { fputs("Fehler: --cmt braucht einen Pfad\n", stderr); return nil }
             result.cmtPath = args[i]
+        case "--mask":
+            i += 1
+            guard i < args.count else { fputs("Fehler: --mask braucht einen Pfad\n", stderr); return nil }
+            result.maskPath = args[i]
         case "--checkpoint":
             i += 1
             guard i < args.count else { fputs("Fehler: --checkpoint braucht einen Pfad\n", stderr); return nil }
@@ -1284,6 +1289,29 @@ private func runInpaint(_ args: CLIArgs) -> Int32 {
         return 1
     }
 
+    guard let maskPath = args.maskPath else {
+        fputs("Fehler: --mask <png> ist erforderlich (weiß = Bereich inpainten)\n", stderr)
+        return 1
+    }
+    let cg: CGImage
+    let mask: CGImage
+    do {
+        cg = try RAWImageDecoder.decode(url: input)
+        let raw = try RAWImageDecoder.decode(url: URL(fileURLWithPath: maskPath))
+        guard raw.width == cg.width, raw.height == cg.height else {
+            fputs("Fehler: Maske (\(raw.width)×\(raw.height)) passt nicht zur Bildgröße (\(cg.width)×\(cg.height))\n", stderr)
+            return 1
+        }
+        guard let binary = InpaintProcessor.binaryMask(raw), !binary.isEmpty else {
+            fputs("Fehler: Maske ist leer oder unlesbar — nichts zu inpainten\n", stderr)
+            return 1
+        }
+        mask = binary.image
+    } catch {
+        fputs("Fehler: Bild oder Maske konnte nicht geladen werden — \(error.localizedDescription)\n", stderr)
+        return 1
+    }
+
     let config = InpaintProcessor.Config(
         cmtDirectory:   args.cmtPath,
         checkpointPath: args.checkpointPath,
@@ -1298,22 +1326,7 @@ private func runInpaint(_ args: CLIArgs) -> Int32 {
         return 1
     }
 
-    // Inpaint requires an image + mask; CLI mode uses the image itself decoded as both
-    // (for smoke-testing; production use is through the GUI InpaintPanel).
     do {
-        let cg = try RAWImageDecoder.decode(url: input)
-        // Create a trivial all-white mask (inpaint nothing — just tests the pipeline)
-        let w = cg.width, h = cg.height
-        var white = [UInt8](repeating: 255, count: w * h)
-        guard let maskCtx = CGContext(data: &white, width: w, height: h,
-                                      bitsPerComponent: 8, bytesPerRow: w,
-                                      space: CGColorSpaceCreateDeviceGray(),
-                                      bitmapInfo: CGImageAlphaInfo.none.rawValue),
-              let mask = maskCtx.makeImage() else {
-            fputs("Fehler: Maske konnte nicht erstellt werden\n", stderr)
-            return 1
-        }
-
         let result = try InpaintProcessor.run(image: cg, mask: mask, config: config)
         let outURL = outputDir.appendingPathExtension("png")
         try? FileManager.default.createDirectory(

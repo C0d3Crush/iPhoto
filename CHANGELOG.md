@@ -2,6 +2,13 @@
 
 ---
 
+## 1.129.5
+**Inpainting: Maske und Ergebnis**
+
+- `iphoto-cli inpaint` verlangt jetzt `--mask <png>` (weiß = Bereich inpainten) statt das ganze Bild neu zu erzeugen (#158)
+- Masken ohne Transparenz werden nach Helligkeit ausgewertet
+- Das Inpainting-Ergebnis wird vollständig geladen, bevor die temporären Dateien gelöscht werden
+
 ## 1.129.4
 **Zuschneiden: Bildrand und Seitenverhältnis**
 

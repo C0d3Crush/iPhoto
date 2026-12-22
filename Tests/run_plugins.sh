@@ -169,7 +169,42 @@ echo ""
 # ---------------------------------------------------------------------------
 echo "--- Inpaint ---"
 INPAINT_OUT="$TMPDIR/inpainted_result"
-INPAINT_STDERR=$("$BIN" inpaint "$INPUT_PNG" --output "$INPAINT_OUT" \
+python3 - "$TMPDIR" <<'EOF'
+import struct, zlib, sys
+def chunk(n, d):
+    return struct.pack('>I', len(d)) + n + d + struct.pack('>I', zlib.crc32(n + d) & 0xffffffff)
+for name, size, val in (("white", 4, 255), ("black", 4, 0), ("small", 2, 255)):
+    ihdr = struct.pack('>IIBBBBB', size, size, 8, 0, 0, 0, 0)
+    raw = (b'\x00' + bytes([val]) * size) * size
+    open("%s/mask_%s.png" % (sys.argv[1], name), "wb").write(
+        b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+EOF
+
+# Fake-CMT: reicht die übergebene Maske als Ergebnis durch
+FAKE_CMT="$TMPDIR/fake_cmt"
+mkdir -p "$FAKE_CMT/checkpoints"
+touch "$FAKE_CMT/demo.py"
+printf '#!/bin/sh\ncp "$6/inpaint.png" "$8/"\n' > "$FAKE_CMT/run_inpaint.sh"
+chmod +x "$FAKE_CMT/run_inpaint.sh"
+
+run_fake_inpaint() {
+    "$BIN" inpaint "$INPUT_PNG" --output "$INPAINT_OUT" --python /bin/sh \
+        --cmt "$FAKE_CMT" --checkpoint "$FAKE_CMT/checkpoints" "$@" 2>&1
+}
+
+if OUT=$(run_fake_inpaint); then fail "inpaint ohne --mask" "Exitcode 0: $OUT"
+else echo "$OUT" | grep -q -- "--mask" && pass "inpaint ohne --mask wird abgelehnt" || fail "inpaint ohne --mask" "$OUT"; fi
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_black.png"); then fail "inpaint leere Maske" "Exitcode 0: $OUT"
+else echo "$OUT" | grep -q "leer" && pass "inpaint schwarze Maske wird als leer erkannt" || fail "inpaint leere Maske" "$OUT"; fi
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_small.png"); then fail "inpaint Maskengröße" "Exitcode 0: $OUT"
+else echo "$OUT" | grep -q "Bildgröße" && pass "inpaint falsche Maskengröße wird abgelehnt" || fail "inpaint Maskengröße" "$OUT"; fi
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png") && [ -s "$INPAINT_OUT.png" ]; then
+    pass "inpaint mit Maske (Fake-CMT) schreibt Ergebnis"
+else
+    fail "inpaint mit Maske" "$OUT"
+fi
+
+INPAINT_STDERR=$("$BIN" inpaint "$INPUT_PNG" --output "$INPAINT_OUT" --mask "$TMPDIR/mask_white.png" \
     --python /nichtexistent/python99 \
     --cmt /nichtexistent/cmt \
     --checkpoint /nichtexistent/checkpoints 2>&1) || INPAINT_EXIT=$?

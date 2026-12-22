@@ -66,7 +66,7 @@ struct InpaintProcessor {
 
         guard savePNG(image, to: imgDir.appendingPathComponent("inpaint.png")) else { throw InpaintError.writeFailed }
 
-        let grayMask = toGrayscale(mask) ?? mask
+        let grayMask = binaryMask(mask)?.image ?? mask
         guard savePNG(grayMask, to: maskDir.appendingPathComponent("inpaint.png")) else { throw InpaintError.writeFailed }
 
         let cmtDir = expand(config.cmtDirectory)
@@ -107,7 +107,9 @@ struct InpaintProcessor {
         let files = (try? fm.contentsOfDirectory(at: outDir, includingPropertiesForKeys: nil)) ?? []
         guard let resultURL = files.first else { throw InpaintError.resultNotFound }
 
-        guard let src = CGImageSourceCreateWithURL(resultURL as CFURL, nil),
+        // Load into memory: CGImage decodes lazily, but `tmp` is deleted when we return.
+        guard let data = try? Data(contentsOf: resultURL),
+              let src = CGImageSourceCreateWithData(data as CFData, nil),
               let result = CGImageSourceCreateImageAtIndex(src, 0, nil)
         else { throw InpaintError.imageConversionFailed }
 
@@ -126,9 +128,9 @@ struct InpaintProcessor {
         return CGImageDestinationFinalize(dst)
     }
 
-    // Converts the brush-stroke mask (red on transparent) to a binary grayscale mask:
-    // any pixel with alpha > 0 → white (255), transparent → black (0).
-    private static func toGrayscale(_ image: CGImage) -> CGImage? {
+    // Binary grayscale mask (white = inpaint). Masks with alpha (GUI brush: red on transparent)
+    // use alpha > 0; opaque mask files use brightness > 50 %.
+    static func binaryMask(_ image: CGImage) -> (image: CGImage, isEmpty: Bool)? {
         let w = image.width, h = image.height
         let bytesPerRow = w * 4
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
@@ -139,19 +141,25 @@ struct InpaintProcessor {
         ctx.clear(CGRect(x: 0, y: 0, width: w, height: h))
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
 
-        // Build binary grayscale from alpha channel
         let rgba = ptr.bindMemory(to: UInt8.self, capacity: w * h * 4)
+        // Decoders add an alpha channel to opaque files, so inspect the pixels, not alphaInfo.
+        var opaque = true
+        for i in 0 ..< w * h where rgba[i * 4 + 3] != 255 { opaque = false; break }
         var gray = [UInt8](repeating: 0, count: w * h)
         for i in 0 ..< w * h {
-            gray[i] = rgba[i * 4 + 3] > 0 ? 255 : 0
+            let white = opaque
+                ? max(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]) > 127
+                : rgba[i * 4 + 3] > 0
+            gray[i] = white ? 255 : 0
         }
+        let isEmpty = !gray.contains(255)
         return gray.withUnsafeMutableBytes { buf in
             guard let grayCtx = CGContext(data: buf.baseAddress, width: w, height: h,
                                           bitsPerComponent: 8, bytesPerRow: w,
                                           space: CGColorSpaceCreateDeviceGray(),
                                           bitmapInfo: CGImageAlphaInfo.none.rawValue)
             else { return nil }
-            return grayCtx.makeImage()
+            return grayCtx.makeImage().map { ($0, isEmpty) }
         }
     }
 }
