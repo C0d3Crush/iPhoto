@@ -2,6 +2,15 @@
 
 ---
 
+## 1.131.12
+
+**Bild bleibt eingepasst**
+
+- Ein eingepasstes Bild passt sich jetzt an, wenn sich die Fenstergröße ändert; ein selbst gewählter Zoom bleibt erhalten
+- Beim Wechsel auf einen Bildschirm mit anderer Auflösung wird das Bild neu gezeichnet
+
+---
+
 ## 1.131.11
 
 **Flüssiger bei Import und Scans**

@@ -104,7 +104,7 @@ struct ZoomableScrollView: NSViewRepresentable {
                 coordinator.fitToWindow()
                 self.fitToWindow = false
             }
-        } else if !scrollView.isLiveMagnifying,
+        } else if !scrollView.isLiveMagnifying, !scrollView.inLiveResize, !scrollView.refitPending,
                   abs(scrollView.magnification - zoomFactor) > 0.001 {
             scrollView.magnification = zoomFactor
         }
@@ -124,15 +124,11 @@ struct ZoomableScrollView: NSViewRepresentable {
             guard let scrollView = scrollView,
                   let imageView = imageView,
                   let img = imageView.image else { return }
-            let viewSize = scrollView.contentSize
-            let imgSize = img.size
-            guard imgSize.width > 0, imgSize.height > 0 else { return }
-            guard viewSize.width > 0, viewSize.height > 0 else {
+            guard img.size.width > 0, img.size.height > 0 else { return }
+            guard let clamped = scrollView.fitScale else {
                 DispatchQueue.main.async { [weak self] in self?.fitToWindow() }
                 return
             }
-            let scale = min(viewSize.width / imgSize.width, viewSize.height / imgSize.height)
-            let clamped = min(max(scale, scrollView.minMagnification), scrollView.maxMagnification)
             scrollView.magnification = clamped
             zoomFactor.wrappedValue = clamped
         }
@@ -256,6 +252,49 @@ class PanScrollView: NSScrollView {
 
     private var dragStart: NSPoint?
     private var scrollOrigin: NSPoint?
+
+    // MARK: - Fit bei Größen-/Bildschirmwechsel (#163, #164)
+
+    var refitPending = false
+
+    var fitScale: CGFloat? {
+        guard let image = (documentView as? NSImageView)?.image else { return nil }
+        let view = contentSize, size = image.size
+        guard view.width > 0, view.height > 0, size.width > 0, size.height > 0 else { return nil }
+        let scale = min(view.width / size.width, view.height / size.height)
+        return min(max(scale, minMagnification), maxMagnification)
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        // Nur ein eingepasstes Bild bleibt eingepasst; manueller Zoom bleibt unangetastet.
+        let wasFitted = fitScale.map { abs(magnification - $0) < 0.001 } ?? false
+        super.setFrameSize(newSize)
+        guard wasFitted, let scale = fitScale, abs(scale - magnification) > 0.0001 else { return }
+        magnification = scale
+        if !inLiveResize { publishRefit() }
+    }
+
+    override func viewDidEndLiveResize() {
+        super.viewDidEndLiveResize()
+        publishRefit()
+    }
+
+    // Async: setFrameSize läuft während des SwiftUI-Layouts.
+    private func publishRefit() {
+        guard !refitPending else { return }
+        refitPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.refitPending = false
+            self.onMagnificationChange?(self.magnification)
+        }
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        documentView?.needsDisplay = true
+        maskOverlay?.needsDisplay = true
+    }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
