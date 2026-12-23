@@ -2,6 +2,14 @@
 
 ---
 
+## 1.131.12
+
+**Aufgeräumt**
+
+- Der CLI-Befehl `motif` liegt in einer eigenen Datei; das Verhalten bleibt gleich (#5)
+
+---
+
 ## 1.131.11
 
 **Flüssiger bei Import und Scans**

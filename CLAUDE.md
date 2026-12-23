@@ -40,7 +40,7 @@ Requires macOS Command Line Tools (`xcode-select --install`). No Xcode project �
 open build/iPhoto.app
 ```
 
-The build script auto-detects architecture (arm64/x86_64) and the best available macOS SDK ≥ 11. Produces two artifacts: the SwiftUI app and a headless CLI (`iphoto-cli`) built from `Sources/CLI/main.swift` — used for export regression tests and scripting.
+The build script auto-detects architecture (arm64/x86_64) and the best available macOS SDK ≥ 11. Produces two artifacts: the SwiftUI app and a headless CLI (`iphoto-cli`) built from `Sources/CLI/` (Dateiliste in `build.sh`) — used for export regression tests and scripting.
 
 ## Tests
 
