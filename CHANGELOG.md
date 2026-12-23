@@ -2,6 +2,14 @@
 
 ---
 
+## 1.131.6
+
+**Aufgeräumt**
+
+- Der CLI-Befehl `plugins` liegt in einer eigenen Datei; das Verhalten bleibt gleich (#5)
+
+---
+
 ## 1.131.5
 
 **Aufgeräumt**
