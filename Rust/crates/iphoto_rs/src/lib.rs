@@ -184,3 +184,81 @@ pub extern "C" fn iphoto_phash_groups_free(ptr: *mut u32, len: u32) {
     if ptr.is_null() { return; }
     unsafe { drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len as usize))); }
 }
+
+// Golden-Vektoren: Änderungen an diesen Werten entwerten gecachte Ergebnisse in SQLite.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dhash(set: &[usize]) -> (u64, u64) {
+        let mut px = [0u8; 81];
+        for &i in set { px[i] = 1; }
+        let (mut h, mut v) = (0, 0);
+        iphoto_dhash_pair(px.as_ptr(), &mut h, &mut v);
+        (h, v)
+    }
+
+    #[test]
+    fn dhash_bit_order() {
+        assert_eq!(dhash(&[]), (0, 0));
+        assert_eq!(dhash(&[0]), (1, 1));
+        assert_eq!(dhash(&[1]), (1 << 1, 1 << 8));
+        assert_eq!(dhash(&[9]), (1 << 8, 1 << 1));
+    }
+
+    fn groups(h: &[u64], v: &[u64], max: u32) -> Vec<u32> {
+        let mut len = 0;
+        let ptr = iphoto_phash_seed_pull_groups(h.as_ptr(), v.as_ptr(), h.len() as u32, max, &mut len);
+        if ptr.is_null() {
+            assert_eq!(len, 0);
+            return Vec::new();
+        }
+        let out = unsafe { std::slice::from_raw_parts(ptr, len as usize) }.to_vec();
+        iphoto_phash_groups_free(ptr, len);
+        out
+    }
+
+    #[test]
+    fn similarity_groups_with_separator() {
+        const SEP: u32 = u32::MAX;
+        let h = [0, 0b111, 0, u64::MAX, u64::MAX];
+        assert_eq!(groups(&h, &h, 3), [0, 1, 2, SEP, 3, 4, SEP]);
+    }
+
+    #[test]
+    fn similarity_needs_both_axes_and_is_not_transitive() {
+        assert!(groups(&[0, 0], &[0, u64::MAX], 3).is_empty());
+        let h = [0, 0b11, 0b1111];
+        assert_eq!(groups(&h, &h, 2), [0, 1, u32::MAX]);
+        assert!(groups(&[0], &[0], 3).is_empty());
+    }
+
+    #[test]
+    fn exposure_thresholds_are_exclusive() {
+        let px = [0u8, 9, 10, 245, 246, 255];
+        let (mut under, mut over) = (0.0, 0.0);
+        iphoto_exposure_analyze(px.as_ptr(), 6, 1, 10, 245, &mut under, &mut over);
+        assert_eq!((under, over), (2.0 / 6.0, 2.0 / 6.0));
+    }
+
+    #[test]
+    fn blur_laplacian_variance() {
+        let mut px = [0u8; 12];
+        px[5] = 10;
+        assert_eq!(iphoto_blur_score(px.as_ptr(), 4, 3), 625.0);
+        assert_eq!(iphoto_blur_score(px.as_ptr(), 2, 6), 0.0);
+    }
+
+    #[test]
+    fn hotpixel_find_free_roundtrip() {
+        let mean = [1.0f32, 200.0, 0.0, 250.0];
+        let mut count = 0;
+        let ptr = iphoto_hotpixel_find(mean.as_ptr(), 4, 2, 100.0, &mut count);
+        let found: Vec<_> = unsafe { std::slice::from_raw_parts(ptr, count as usize) }
+            .iter()
+            .map(|p| (p.x, p.y, p.value))
+            .collect();
+        iphoto_hotpixel_free(ptr, count);
+        assert_eq!(found, [(1, 1, 250.0), (1, 0, 200.0)]);
+    }
+}

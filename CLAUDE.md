@@ -54,6 +54,7 @@ No XCTest / SPM. Each test suite is its own `swiftc` compile + run, driven by sh
 ./Tests/run_librarystore.sh  # JSON-Persistenz für Alben/SmartFolders/WatchedFolders (<10 s)
 ./Tests/run_adjustments.sh   # Adjustment-Pipeline Roundtrips
 ./Tests/run_stacking.sh      # Bracketing-/Sequenz-Erkennung
+(cd Rust && cargo test --release)  # Rust-Core Golden-Vektoren + FFI (auch in CI)
 ./Tests/test_formats.sh      # CLI-Export Regression (setzt build/iphoto-cli voraus)
 ```
 

@@ -2,6 +2,12 @@
 
 ---
 
+## 1.130.11
+
+**Tests für den Rust-Core**
+
+- Golden-Vektoren für dHash, Ähnlichkeitsgruppen, Belichtung und Unschärfe sowie FFI-Roundtrips; laufen in der CI
+
 ## 1.130.10
 
 **PM-Scheduler: keine Issues ohne Direktive**
