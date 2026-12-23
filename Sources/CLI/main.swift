@@ -1537,6 +1537,12 @@ private func runHDR(_ args: CLIArgs) -> Int32 {
     return failed == 0 ? 0 : 1
 }
 
+// MARK: - Shared Formatters
+
+private enum CLIDate {
+    static let iso8601 = ISO8601DateFormatter()
+}
+
 // MARK: - Plugins Command
 
 private func runPlugins(_ subArgs: [String]) -> Int32 {
@@ -4217,10 +4223,9 @@ private func runVersion(_ args: [String]) -> Int32 {
         let url = URL(fileURLWithPath: path)
         let versions = store.loadVersions(for: url)
         if jsonMode {
-            let isoFormatter = ISO8601DateFormatter()
             let arr = versions.map { v -> [String: Any] in
                 var d: [String: Any] = ["id": v.id.uuidString,
-                                        "date": isoFormatter.string(from: v.date),
+                                        "date": CLIDate.iso8601.string(from: v.date),
                                         "ext": v.ext]
                 if let lbl = v.label { d["label"] = lbl }
                 return d
@@ -7201,7 +7206,7 @@ private func bugReportEntries(in dir: URL, fixed: Bool) -> [BugReportEntry] {
 
 private func bugReportJSON(_ e: BugReportEntry) -> [String: Any] {
     var obj: [String: Any] = ["name": e.name, "path": e.url.path, "fixed": e.fixed, "size": e.size]
-    if let m = e.modified { obj["modified"] = ISO8601DateFormatter().string(from: m) }
+    if let m = e.modified { obj["modified"] = CLIDate.iso8601.string(from: m) }
     return obj
 }
 
@@ -7837,16 +7842,15 @@ private func saveProjectsFile(_ projects: [Project], to url: URL) -> Bool {
 }
 
 private func projectJSON(_ p: Project) -> [String: Any] {
-    let iso = ISO8601DateFormatter()
     var d: [String: Any] = [
         "id": p.id.uuidString,
         "name": p.name,
         "folders": p.folderPaths,
         "folder_count": p.folderPaths.count,
         "missing_folders": p.folderPaths.filter { !FileManager.default.fileExists(atPath: $0) },
-        "created_at": iso.string(from: p.createdAt)
+        "created_at": CLIDate.iso8601.string(from: p.createdAt)
     ]
-    if let last = p.lastOpenedAt { d["last_opened_at"] = iso.string(from: last) }
+    if let last = p.lastOpenedAt { d["last_opened_at"] = CLIDate.iso8601.string(from: last) }
     return d
 }
 

@@ -2,6 +2,14 @@
 
 ---
 
+## 1.131.5
+
+**Aufgeräumt**
+
+- Die CLI legt den Datums-Formatter nur noch einmal an; die Ausgabe bleibt gleich (#170)
+
+---
+
 ## 1.131.4
 
 **Flüssigeres Hot-Pixel-Ergebnis**
