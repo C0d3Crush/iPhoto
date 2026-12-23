@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.8
+
+**UI-Forschung: Paarvergleich**
+
+- Studien zu Paarvergleich und Bewertungsverfahren unter `research/studien/paarvergleich.md` mit dem Duell-Modus abgeglichen.
+
+---
+
 ## 1.137.7
 
 **UI-Forschung: Foto-Culling**
