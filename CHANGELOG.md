@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.18
+
+**UI-Forschung: erste Forschungslücken notiert**
+
+- Zwei offene Fragen zu Paarvergleichen und unscharfen Vorschauen festgehalten.
+
+---
+
 ## 1.137.17
 
 **Schnellere „Nicht in Album“-Suche**

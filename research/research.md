@@ -15,7 +15,12 @@ Anleitung: [PROMPT.md](PROMPT.md) · Ist-Zustand: [ui-analyse.md](ui-analyse.md)
 | [Tastenkürzel](studien/tastenkuerzel.md): Lernen und Auffindbarkeit | abgeglichen | #228, #229, #230 |
 
 ## Forschungslücken
-Noch nicht untersucht (Phase 4).
+Details: [luecken.md](studien/luecken.md)
+
+| Lücke | Status |
+|---|---|
+| Verlässlichkeit persönlicher Paarvergleiche | in Suche nicht gefunden |
+| Urteil bei unscharfem Platzhalter | in Suche nicht gefunden |
 
 ## Verlauf
 1. 2026-12-23: Phase 1, UI-Analyse.
@@ -27,3 +32,4 @@ Noch nicht untersucht (Phase 4).
 7. 2026-12-23: Bildorganisation und Wiederfinden recherchiert und abgeglichen.
 8. 2026-12-23: Accessibility recherchiert und abgeglichen.
 9. 2026-12-23: Tastenkürzel recherchiert und abgeglichen. Alle Themen abgeglichen, ab jetzt Phase 4.
+10. 2026-12-23: Phase 4, erste Runde: zwei Lücken notiert.
