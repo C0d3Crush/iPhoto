@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.6
+
+**CLI-Dokumentation berichtigt**
+
+- Die Befehlsübersicht nennt jetzt das nötige `--mask` bei `inpaint` und führt `crashreport build` auf.
+
+---
+
 ## 1.137.5
 
 **Album-Export lässt keine Bilder mehr aus**
