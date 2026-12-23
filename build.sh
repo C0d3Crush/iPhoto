@@ -228,6 +228,10 @@ CLI_SOURCES="\
     $ROOT/Sources/CLI/CollectCommand.swift \
     $ROOT/Sources/CLI/ProjectCommand.swift \
     $ROOT/Sources/CLI/CardSyncCommand.swift \
+    $ROOT/Sources/CLI/PeopleCommand.swift \
+    $ROOT/Sources/CLI/WatchedFolderCommand.swift \
+    $ROOT/Sources/CLI/BackupConfigCommand.swift \
+    $ROOT/Sources/CLI/SmartFolderCommand.swift \
     $ROOT/Sources/CLI/main.swift"
 
 # Überspringen, wenn Binary aktueller als alle CLI-Quellen ist
