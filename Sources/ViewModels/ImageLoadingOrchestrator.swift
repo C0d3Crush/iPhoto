@@ -29,6 +29,15 @@ private let metadataQueue: OperationQueue = {
     return q
 }()
 
+// Ein Nachbar nach dem anderen, unabhängig vom Voll-Decode-Semaphore (#124).
+private let previewPrewarmQueue: OperationQueue = {
+    let q = OperationQueue()
+    q.name = "iphoto.preview.prewarm"
+    q.maxConcurrentOperationCount = 1
+    q.qualityOfService = .utility
+    return q
+}()
+
 // Serialisiert Voll-Decodes — nur ein RAF/JPEG gleichzeitig, sonst OOM → SIGSEGV.
 private let fullResDecodeSemaphore = DispatchSemaphore(value: 1)
 
@@ -68,6 +77,8 @@ final class ImageLoadingOrchestrator {
     var metaTotal: Int = 0
     let metaTaskID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
     var prefetchInFlight: Set<URL> = []
+    // Getrennt von previewLoadInFlight: das aktuelle Bild darf nie hinter einem Utility-Prewarm warten.
+    private var prewarmInFlight: Set<URL> = []
     // Von Main geschrieben, von Decode-Workern ohne Main-Hop gelesen (#128)
     private var wantedNeighbors: Set<URL> = []
     private let neighborLock = NSLock()
@@ -219,6 +230,7 @@ final class ImageLoadingOrchestrator {
         }
 
         if doc.previewImage != nil {
+            prefetchAdjacent()
             Log.trace("Dwell geplant (previewImage vorhanden): \(url.lastPathComponent) token=\(token)")
             let item = DispatchWorkItem { [weak self] in
                 guard let self = self, self.loadToken == token else { return }
@@ -282,6 +294,7 @@ final class ImageLoadingOrchestrator {
                     host.adj.displayImageVersion = UUID()
                     self.logSwitchDisplay(previewLabel, url: url)
                     if host.hasActiveAdjustments { host.applyAdjustments() }
+                    self.prefetchAdjacent()
                 }
             }
 
@@ -471,6 +484,11 @@ final class ImageLoadingOrchestrator {
         guard let host = host else { return }
         for colIdx in updateWantedNeighbors() where host.collection.documents[colIdx].cgImage == nil {
             let url = host.collection.documents[colIdx].url
+            // Teure Decodes: Nachbarn nur als Preview, Vollbild erst nach der Navigation.
+            guard RAWImageDecoder.fullDecodeIsCheap(url: url) else {
+                if host.collection.documents[colIdx].previewImage == nil { prewarmPreview(url: url) }
+                continue
+            }
             guard !prefetchInFlight.contains(url) else { continue }
             prefetchInFlight.insert(url)
             let idx = colIdx
@@ -519,6 +537,43 @@ final class ImageLoadingOrchestrator {
                         host.collection.documents[idx] = doc
                     }
                 }
+            }
+        }
+    }
+
+    private func prewarmPreview(url: URL) {
+        guard !prewarmInFlight.contains(url), !previewLoadInFlight.contains(url) else { return }
+        prewarmInFlight.insert(url)
+        previewPrewarmQueue.addOperation { [weak self] in
+            var preview: CGImage? = nil
+            let t0 = Date()
+            if self?.isWantedNeighbor(url) == true {
+                autoreleasepool {
+                    let (accessURL, stopAccess) = BookmarkStore.shared.access(url: url)
+                    defer { stopAccess() }
+                    if let cached = ThumbnailDiskCache.shared.load(for: accessURL, maxDimension: 1500) {
+                        preview = cached
+                    } else if let decoded = try? RAWImageDecoder.thumbnail(url: accessURL, maxDimension: 1500) {
+                        ThumbnailDiskCache.shared.save(decoded, for: accessURL, maxDimension: 1500)
+                        preview = decoded
+                    } else {
+                        Log.error("Preview-Prewarm fehlgeschlagen '\(url.lastPathComponent)'")
+                    }
+                }
+            }
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.prewarmInFlight.remove(url)
+                // Nachbarschaft kann sich während des Decodes geändert haben — nicht am Eviction-Radius vorbei füllen.
+                guard let preview = preview, let host = self.host, self.isWantedNeighbor(url),
+                      let idx = host.collection.documentIndexByURL[url],
+                      host.collection.documents[idx].previewImage == nil,
+                      host.collection.documents[idx].cgImage == nil else { return }
+                var doc = host.collection.documents[idx]
+                doc.previewImage = preview
+                host.collection.documents[idx] = doc
+                Log.perf(String(format: "PERF preview-prewarm %.0f ms %@",
+                                -t0.timeIntervalSinceNow * 1000, url.lastPathComponent))
             }
         }
     }

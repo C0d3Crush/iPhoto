@@ -2,11 +2,19 @@
 
 ---
 
-## 1.132.1
+## 1.132.2
 
 **Aufgeräumt**
 
 - Der CLI-Befehl `motif` liegt in einer eigenen Datei; das Verhalten bleibt gleich (#5)
+
+---
+
+## 1.132.1
+
+**Schnelleres Blättern**
+
+- Nachbarbilder werden nur noch als Vorschau vorgeladen und bremsen das aktuelle Bild nicht mehr aus; das Vollbild folgt nach dem Wechsel.
 
 ---
 
