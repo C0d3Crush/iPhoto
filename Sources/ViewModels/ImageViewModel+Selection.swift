@@ -96,7 +96,7 @@ extension ImageViewModel {
         Log.info("EVENT trash count=\(docs.count)")
         let prev = visibleDocuments
         let paths = docs.map { $0.url.path }
-        trashUndoStack.append(paths)
+        trashUndoStack.append((paths, Date()))
         if trashUndoStack.count > 20 { trashUndoStack.removeFirst() }
         let ids = Set(docs.map { $0.id })
         var docsCopy = collection.documents
@@ -113,11 +113,20 @@ extension ImageViewModel {
     }
 
     func undoTrash() {
-        guard let paths = trashUndoStack.popLast(), !paths.isEmpty else { return }
+        guard let paths = trashUndoStack.popLast()?.paths else { return }
         let pathSet = Set(paths)
         let docs = collection.documents.filter { pathSet.contains($0.url.path) && $0.isTrashed }
         guard !docs.isEmpty else { return }
         restoreFromTrash(docs)
+    }
+
+    /// Entfernt oben liegende Einträge, die schon wiederhergestellt oder gelöscht sind.
+    func pruneTrashUndoStack() {
+        guard !trashUndoStack.isEmpty else { return }
+        let trashed = Set(collection.documents.lazy.filter { $0.isTrashed }.map { $0.url.path })
+        while let top = trashUndoStack.last, trashed.isDisjoint(with: top.paths) {
+            trashUndoStack.removeLast()
+        }
     }
 
     func restoreFromTrash(_ docs: [ImageDocument]) {

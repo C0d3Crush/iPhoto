@@ -1,5 +1,16 @@
 import Foundation
 
+/// Reihenfolge für ⌘Z außerhalb der Anpassungen: die jüngste Aktion gewinnt.
+enum UndoOrder {
+    enum Kind { case compare, trash, save }
+
+    static func latest(compare: Date?, trash: Date?, save: Date?) -> Kind? {
+        let candidates: [(Kind, Date?)] = [(.compare, compare), (.trash, trash), (.save, save)]
+        return candidates.compactMap { kind, date in date.map { (kind, $0) } }
+            .max { $0.1 < $1.1 }?.0
+    }
+}
+
 /// Undo/Redo-Historie für Anpassungen — pure Wertlogik ohne UI-/Combine-Abhängigkeiten,
 /// dadurch isoliert testbar (Tests/run_adjustments.sh). Der Besitzer (ImageViewModel)
 /// hält den *aktuellen* Zustand selbst; die Historie verwaltet nur committete Stände.

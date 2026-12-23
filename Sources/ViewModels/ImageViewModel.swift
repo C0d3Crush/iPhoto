@@ -135,11 +135,12 @@ class ImageViewModel: ObservableObject {
         let leftElo: Double; let rightElo: Double
         let leftMatches: Int; let rightMatches: Int
         let newlyCompared: [String]
+        let date = Date()
     }
     /// Last compare verdict, overwritten each round (single-step undo).
     var compareUndoEntry: CompareUndoEntry? = nil
     /// Stack of path batches moved to trash — each entry is one moveToAppTrash call.
-    var trashUndoStack: [[String]] = []
+    var trashUndoStack: [(paths: [String], date: Date)] = []
 
     // MARK: - Internal state (accessible from extension files via internal access)
 
@@ -397,7 +398,7 @@ class ImageViewModel: ObservableObject {
 
         NotificationCenter.default.publisher(for: .redoRequested)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.redoAdjustments() }
+            .sink { [weak self] _ in self?.performRedo() }
             .store(in: &cancellables)
 
         NotificationCenter.default.publisher(for: .backupRequested)
@@ -622,16 +623,9 @@ class ImageViewModel: ObservableObject {
             case 0 where onlyCmdDown:  DispatchQueue.main.async { self.selectAll()     }; return nil
             case 51 where onlyCmdDown: DispatchQueue.main.async { self.removeSelected() }; return nil
             case 6 where onlyCmdDown && !textFieldFocused:
-                DispatchQueue.main.async {
-                    // Im Vergleichsmodus nie ins Datei-Undo fallen (#165)
-                    if self.compare.active || self.adj.history.canUndo { self.performUndo() }
-                    else { self.undoSave() }
-                }; return nil
+                DispatchQueue.main.async { self.performUndo() }; return nil
             case 6 where cmdShiftDown && !textFieldFocused:
-                DispatchQueue.main.async {
-                    if self.adj.history.canRedo { self.redoAdjustments() }
-                    else { self.redoSave() }
-                }; return nil
+                DispatchQueue.main.async { self.performRedo() }; return nil
             default:
                 guard mods.isEmpty, !textFieldFocused else { return event }
                 let char = event.characters ?? ""

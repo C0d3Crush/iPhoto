@@ -113,21 +113,32 @@ extension ImageViewModel {
 
     // MARK: - Unified Undo
 
-    /// Context-aware undo: adjustments → compare verdict → trash batch.
+    /// Gemeinsamer Weg für Menü und ⌘Z: Anpassungen, sonst die jüngste Aktion aus
+    /// Vergleichsurteil, Papierkorb und Datei-Speichern.
     func performUndo() {
-        if compare.active {
+        if !compare.active && adj.history.canUndo {
+            undoAdjustments()
+            return
+        }
+        pruneTrashUndoStack()
+        // Im Vergleichsmodus nie ins Datei-Undo fallen (#165)
+        switch UndoOrder.latest(compare: compareUndoEntry?.date,
+                                trash: trashUndoStack.last?.date,
+                                save: compare.active ? nil : versions.undoStack.last?.date) {
+        case .compare:
             if let entry = compareUndoEntry {
                 undoCompare(entry)
                 compareUndoEntry = nil
             }
-        } else if adj.history.canUndo {
-            undoAdjustments()
-        } else if let entry = compareUndoEntry {
-            undoCompare(entry)
-            compareUndoEntry = nil
-        } else {
-            undoTrash()
+        case .trash: undoTrash()
+        case .save:  undoSave()
+        case nil:    break
         }
+    }
+
+    func performRedo() {
+        if adj.history.canRedo { redoAdjustments() }
+        else { redoSave() }
     }
 
     // MARK: - Presets

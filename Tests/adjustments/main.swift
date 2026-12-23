@@ -180,6 +180,16 @@ test("Crop-Bezugsfläche folgt Turns und Begradigung (#155)") {
     try assert(near(r.width, box.width) && near(r.height, box.height))
 }
 
+test("⌘Z nimmt die jüngste Aktion zurück (#219)") {
+    let old = Date(timeIntervalSince1970: 100), new = Date(timeIntervalSince1970: 200)
+    try assert(UndoOrder.latest(compare: nil, trash: new, save: nil) == .trash)
+    try assert(UndoOrder.latest(compare: nil, trash: new, save: old) == .trash)
+    try assert(UndoOrder.latest(compare: nil, trash: old, save: new) == .save)
+    try assert(UndoOrder.latest(compare: old, trash: new, save: nil) == .trash)
+    try assert(UndoOrder.latest(compare: new, trash: old, save: nil) == .compare)
+    try assert(UndoOrder.latest(compare: nil, trash: nil, save: nil) == nil)
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

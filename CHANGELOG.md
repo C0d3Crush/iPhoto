@@ -2,6 +2,15 @@
 
 ---
 
+## 1.137.35
+
+**⌘Z holt Bilder aus dem Papierkorb zurück**
+
+- ⌘Z stellt in den iPhoto-Papierkorb verschobene Bilder wieder her; bisher ging das nur über das Menü.
+- Menü und Tastatur verhalten sich gleich und nehmen die jüngste Aktion zuerst zurück (Papierkorb, Vergleichsurteil, Speichern).
+
+---
+
 ## 1.137.34
 
 **Log-Sync findet wieder Messungen**
