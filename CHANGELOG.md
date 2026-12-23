@@ -2,6 +2,14 @@
 
 ---
 
+## 1.136.5
+
+**Test: Inpaint-Ergebnisinhalt**
+
+- Der Inpaint-Test prüft jetzt Größe und Pixelinhalt des Ergebnisses
+
+---
+
 ## 1.136.4
 
 **"Öffnen mit" beim Kaltstart**

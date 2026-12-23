@@ -204,6 +204,34 @@ else
     fail "inpaint mit Maske" "$OUT"
 fi
 
+# Eingabe ist orange, der Fake liefert die weiße Maske: Ergebnis muss 4×4 und weiß sein.
+if python3 - "$INPAINT_OUT.png" <<'EOF'
+import struct, sys, zlib
+d = open(sys.argv[1], 'rb').read()
+w, h, depth, ctype = struct.unpack_from('>IIBB', d, 16)
+idat, i = b'', 8
+while i < len(d):
+    n = struct.unpack_from('>I', d, i)[0]
+    if d[i+4:i+8] == b'IDAT': idat += d[i+8:i+8+n]
+    i += 12 + n
+bpp = {0: 1, 2: 3, 4: 2, 6: 4}[ctype]
+raw, prev, white = zlib.decompress(idat), bytearray(w * bpp), True
+for y in range(h):
+    f = raw[y * (w*bpp + 1)]
+    row = bytearray(raw[y * (w*bpp + 1) + 1:(y+1) * (w*bpp + 1)])
+    for x in range(len(row)):
+        a, b, c = row[x-bpp] if x >= bpp else 0, prev[x], prev[x-bpp] if x >= bpp else 0
+        pa, pb, pc = abs(b-c), abs(a-c), abs(a+b-2*c)
+        paeth = a if pa <= pb and pa <= pc else b if pb <= pc else c
+        row[x] = (row[x] + (0, a, b, (a+b)//2, paeth)[f]) & 255
+    # Alle Kanäle weiß (Alpha ist bei ctype 4/6 ebenfalls 255)
+    white = white and all(v == 255 for v in row)
+    prev = row
+sys.exit(0 if (w, h, depth) == (4, 4, 8) and white else 1)
+EOF
+then pass "inpaint Ergebnis hat Bildgröße und CMT-Pixelinhalt"
+else fail "inpaint Pixelinhalt" "Ergebnis ist nicht 4x4 weiß"; fi
+
 chmod -x "$FAKE_CMT/run_inpaint.sh"
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png"); then fail "inpaint ohne Startskript" "Exitcode 0: $OUT"
 else echo "$OUT" | grep -q "chmod +x run_inpaint.sh" && pass "inpaint nicht ausführbares Startskript wird erklärt" || fail "inpaint ohne Startskript" "$OUT"; fi
