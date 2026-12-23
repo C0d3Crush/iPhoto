@@ -2,6 +2,14 @@
 
 ---
 
+## 1.134.0
+
+**Pinch im Raster**
+
+- In der Rasteransicht ändert die Pinch-Geste auf dem Trackpad die Größe der Vorschaubilder, in denselben Stufen wie der Schieberegler.
+
+---
+
 ## 1.133.0
 
 **Wischen zur Rasteransicht**

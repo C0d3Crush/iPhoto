@@ -49,10 +49,8 @@ struct ContentView: View {
         return viewModel.libraryViewMode == .grid
     }
 
-    private static let gridSteps: [CGFloat] = [22, 50, 80, 120, 180, 280, 400]
-
     private func snapGridSize(_ raw: CGFloat) {
-        let snapped = Self.gridSteps.min(by: { abs($0 - raw) < abs($1 - raw) }) ?? raw
+        let snapped = GridZoom.snap(raw)
         if snapped != viewModel.gridThumbnailSize {
             viewModel.gridThumbnailSize = snapped
         }

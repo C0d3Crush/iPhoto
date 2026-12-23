@@ -293,6 +293,13 @@ test("dequeue verwirft ausstehenden Fortschritt") {
 
 // ── 9. SwipeDetector ─────────────────────────────────────────
 print("\n[9  SwipeDetector]")
+test("Raster-Zoom rastet auf feste Stufen ein") {
+    try assert(GridZoom.snap(120 * 1.1) == 120)
+    try assert(GridZoom.snap(120 * 1.4) == 180)
+    try assert(GridZoom.snap(120 * 0.5) == 50)
+    try assert(GridZoom.snap(5) == 22)
+    try assert(GridZoom.snap(2000) == 400)
+}
 test("Ein Treffer pro Geste, Richtung folgt den Fingern") {
     var swipe = SwipeDetector()
     try assert(swipe.add(dx: -100, dy: 0) == nil, "ohne begin kein Treffer")
