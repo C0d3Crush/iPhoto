@@ -303,7 +303,14 @@ test("Ein Treffer pro Geste, Richtung folgt den Fingern") {
     swipe.begin()
     try assert(swipe.add(dx: 70, dy: 0) == .previous)
 }
-test("Vertikales oder schräges Scrollen löst nicht aus") {
+test("Wischen nach oben braucht die höhere Schwelle") {
+    var swipe = SwipeDetector()
+    swipe.begin()
+    try assert(swipe.add(dx: 0, dy: -80) == nil)
+    try assert(swipe.add(dx: 5, dy: -30) == .up)
+    try assert(swipe.add(dx: 0, dy: -200) == nil, "nur ein Treffer pro Geste")
+}
+test("Abwärts- oder schräges Scrollen löst nicht aus") {
     var swipe = SwipeDetector()
     swipe.begin()
     try assert(swipe.add(dx: 5, dy: 200) == nil)

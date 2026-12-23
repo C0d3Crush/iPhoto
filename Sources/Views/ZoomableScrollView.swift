@@ -356,14 +356,16 @@ class PanScrollView: NSScrollView {
         }
     }
 
-    // Nur wenn horizontal nichts zu verschieben ist — sonst gehört die Geste dem Pan.
+    // Nur wenn in Wischrichtung nichts zu verschieben ist — sonst gehört die Geste dem Pan.
     private func detectSwipe(_ event: NSEvent) {
         guard let onSwipe = onSwipe, !maskModeEnabled, event.momentumPhase == [],
-              let width = documentView?.frame.width,
-              width * magnification <= contentSize.width + 1 else { return }
+              let size = documentView?.frame.size else { return }
         if event.phase.contains(.began) { swipe.begin() }
         if let direction = swipe.add(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY) {
-            onSwipe(direction)
+            let fits = direction == .up
+                ? size.height * magnification <= contentSize.height + 1
+                : size.width * magnification <= contentSize.width + 1
+            if fits { onSwipe(direction) }
         }
     }
 

@@ -2,11 +2,19 @@
 
 ---
 
-## 1.132.2
+## 1.133.1
 
 **Aufgeräumt**
 
 - Der CLI-Befehl `motif` liegt in einer eigenen Datei; das Verhalten bleibt gleich (#5)
+
+---
+
+## 1.133.0
+
+**Wischen zur Rasteransicht**
+
+- In der Einzelbildansicht führt eine Zwei-Finger-Wischgeste nach oben zur Rasteransicht, solange das Bild nicht vertikal verschoben werden kann.
 
 ---
 

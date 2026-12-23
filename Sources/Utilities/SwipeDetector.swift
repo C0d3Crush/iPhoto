@@ -1,9 +1,11 @@
 import CoreGraphics
 
-/// Erkennt eine horizontale Zwei-Finger-Wischgeste aus Scroll-Deltas — höchstens ein Treffer pro Geste.
+/// Erkennt eine Zwei-Finger-Wischgeste (seitwärts oder nach oben) aus Scroll-Deltas — höchstens ein Treffer pro Geste.
 struct SwipeDetector {
-    enum Direction { case next, previous }
+    enum Direction { case next, previous, up }
     static let threshold: CGFloat = 60
+    // Höher als seitwärts: ein versehentliches Scrollen soll die Ansicht nicht verlassen.
+    static let upThreshold: CGFloat = 100
 
     private var sum = CGPoint.zero
     private var armed = false
@@ -17,6 +19,10 @@ struct SwipeDetector {
         guard armed else { return nil }
         sum.x += dx
         sum.y += dy
+        if sum.y <= -Self.upThreshold, abs(sum.y) > 2 * abs(sum.x) {
+            armed = false
+            return .up
+        }
         guard abs(sum.x) >= Self.threshold, abs(sum.x) > 2 * abs(sum.y) else { return nil }
         armed = false
         // Inhalt folgt den Fingern: nach links wischen → nächstes Bild.
