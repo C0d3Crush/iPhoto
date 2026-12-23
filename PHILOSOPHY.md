@@ -160,9 +160,9 @@ Der `MetadataService` liest Film-Simulationen über drei Pfade: (a) RAF: FUJIFIL
 ---
 
 ### F: Welche Rolle spielen Plugins in der langfristigen Architektur?
-**Status:** offen
+**Status:** beantwortet
 
-*Zu untersuchen: `PluginStore`, `PluginPanelView`, `InspectorView`. Was können Plugins tun/nicht tun? Ist das ein Erweiterungspunkt für Community-Contributions?*
+Plugins sind JSON-Dateien. Eingebaute Plugins (`builtin`-Schlüssel) schalten native SwiftUI-Panels ein, eigene Plugins liegen in `~/Library/Application Support/iPhoto/Plugins/` und bestehen aus Info-Zeilen und Aktions-Buttons, die Shell-Befehle mit dem aktuellen Bildpfad (`{path}`) ausführen. Die Befehle laufen über `/bin/zsh` mit 5 s Timeout; angezeigt wird nur stdout. Eigene Oberflächen oder Eingriffe in die Bild-Pipeline sind nicht möglich. Es gibt keine Sandbox und keine Rückfrage — ein fremdes Plugin darf alles, was der Nutzer darf. Als lokaler Erweiterungspunkt taugt das; ob daraus Community-Contributions werden sollen, ist aus dem Code nicht ableitbar.
 
 ---
 

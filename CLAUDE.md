@@ -56,11 +56,13 @@ No XCTest / SPM. Each test suite is its own `swiftc` compile + run, driven by sh
 ./Tests/run_stacking.sh      # Bracketing-/Sequenz-Erkennung
 (cd Rust && cargo test --release)  # Rust-Core Golden-Vektoren + FFI (auch in CI)
 ./Tests/run_cli.sh           # Weitere CLI-Coverage (setzt build/iphoto-cli voraus)
+./Tests/run_plugins.sh       # CLI-Pfade mit temporärer Katalog-DB
+./Tests/run_viewsmoke.sh     # App-Start-Smoketest (setzt build.sh und Display-Server voraus)
 ./Tests/test_faces.sh        # Gesichtserkennung + Clustering (~5 s, in CI nicht blockierend)
 ./Tests/test_formats.sh      # CLI-Export Regression (setzt build/iphoto-cli voraus)
 ```
 
-CI (`.github/workflows/build.yml`) runs on macos-latest against every push/PR to `main`: `./build.sh` + stacking + catalog + adjustments + librarystore + test_formats. The heavy `run_library.sh`, `run_bench.sh` and `run_perf.sh` are **not** part of CI — run them locally when touching decoder/export/thumbnail paths.
+CI (`.github/workflows/build.yml`) runs on macos-latest against every push/PR to `main`: `cargo test --release` + `./build.sh` + stacking + catalog + adjustments + librarystore + test_formats + viewsmoke + plugins + cli, dazu test_faces (nicht blockierend). The heavy `run_library.sh`, `run_bench.sh` and `run_perf.sh` are **not** part of CI — run them locally when touching decoder/export/thumbnail paths.
 
 Deep context lives in `ARCHITECTURE.md` (module map, threading model) and `STRATEGY.md` (product direction). `Tests/README.md` documents each suite's thresholds and pass/fail semantics.
 

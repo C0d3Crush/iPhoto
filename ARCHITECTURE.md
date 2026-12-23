@@ -183,6 +183,8 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `PluginStore.swift` | Plugin-Verzeichnis einlesen, laden, auflisten |
 | `InpaintProcessor.swift` | Bridge zu Python/CMT-Inpainting-Skript |
 | `LensFilters.swift` | Vignette + Verzeichnung via CoreImage |
+| `CropGeometry.swift` | Crop-Box-Mathematik in normalisierten Bildkoordinaten (0…1) |
+| `LearnedThresholds.swift` | Merkt sich Schwellwert-Verschiebungen je Qualitäts-Override, damit An/Aus verlustfrei ist |
 | `TetherManager.swift` | Tethered-Shooting-Verbindung |
 | `Heartbeat.swift` | Laufzeitstatus (App-Aliveness-Signal für CLI-Skripte) |
 | `Log.swift` | File-Logger → `~/Library/Logs/iPhoto/iPhoto.log` |
