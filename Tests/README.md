@@ -169,6 +169,8 @@ Kein Snapshot-Test — es wird nur "startet ohne Crash" verifiziert, nicht Pixel
 
 ## run_inpaint.sh
 
+Setup (App und CLI nutzen dieselben Standardpfade): CMT (Ko & Kim, ICCV 2023) mit `demo.py` nach `~/.iPhoto/CMT`, Checkpoint als `checkpoints/places2.pth` darin, dazu ein ausführbares `run_inpaint.sh` (`#!/bin/sh` + `exec python3 demo.py "$@"`).
+
 Läuft mit dem echten CMT-Modell (nicht in CI, SKIP ohne Installation). Bekannte Pixel werden verdeckt und mit dem Original verglichen.
 
 - FAIL: Pixel außerhalb der Maske geändert, verdecktes Objekt zu ≥ 5 % noch sichtbar, oder mittleres Loch-PSNR unter Mean-Fill.

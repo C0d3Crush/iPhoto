@@ -2,6 +2,15 @@
 
 ---
 
+## 1.137.25
+
+**Inpaint in der Kommandozeile findet die Installation der App**
+
+- Die CLI nutzt dieselben Standardpfade wie die App.
+- `--output bild.png` erzeugt keine doppelte Endung mehr; `--format` wird beachtet und Foto-Metadaten bleiben erhalten (#185).
+
+---
+
 ## 1.137.24
 
 **Modulübersicht vervollständigt**

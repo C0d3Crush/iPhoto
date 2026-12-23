@@ -279,6 +279,21 @@ printf '#!/bin/sh\nfor i in 1 2 3 4 5; do echo "zeile$i" >&2; done\nexit 3\n' > 
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png"); then fail "inpaint CMT-Fehler" "Exitcode 0: $OUT"
 else { echo "$OUT" | grep -q "zeile5" && ! echo "$OUT" | grep -q "zeile1"; } && pass "inpaint Fehlermeldung zeigt das Ende der Ausgabe" || fail "inpaint CMT-Fehler" "$OUT"; fi
 
+printf '#!/bin/sh\ncp "$6/inpaint.png" "$8/"\n' > "$FAKE_CMT/run_inpaint.sh"
+NAMED="$TMPDIR/named"
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png" --output "$NAMED.png") && [ -s "$NAMED.png" ] && [ ! -e "$NAMED.png.png" ]; then
+    pass "inpaint --output x.png hängt keine zweite Endung an"
+else fail "inpaint Endung" "$OUT"; fi
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png" --output "$NAMED.jpg") && [ "$(head -c 2 "$NAMED.jpg" | xxd -p)" = "ffd8" ]; then
+    pass "inpaint --output x.jpg schreibt JPEG"
+else fail "inpaint JPEG-Endung" "$OUT"; fi
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png" --output "$TMPDIR/fmt" --format jpeg) && [ -s "$TMPDIR/fmt.jpg" ]; then
+    pass "inpaint --format jpeg wird beachtet"
+else fail "inpaint --format" "$OUT"; fi
+OUT=$("$BIN" inpaint "$INPUT_PNG" --output "$NAMED" --mask "$TMPDIR/mask_white.png" 2>&1) || true
+if echo "$OUT" | grep -qE "python3\.10|\.iPhoto/CMT"; then pass "inpaint Standardpfade wie in der App"
+else fail "inpaint Standardpfade" "$OUT"; fi
+
 chmod -x "$FAKE_CMT/run_inpaint.sh"
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png"); then fail "inpaint ohne Startskript" "Exitcode 0: $OUT"
 else echo "$OUT" | grep -q "chmod +x run_inpaint.sh" && pass "inpaint nicht ausführbares Startskript wird erklärt" || fail "inpaint ohne Startskript" "$OUT"; fi

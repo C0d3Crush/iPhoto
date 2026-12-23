@@ -5,6 +5,11 @@ import Accelerate
 
 struct InpaintProcessor {
 
+    // Shared by app and CLI so both find the same installation.
+    static let defaultCMTDirectory = "~/.iPhoto/CMT"
+    static let defaultCheckpointPath = "~/.iPhoto/CMT/checkpoints/places2.pth"
+    static let defaultPython3Path = "/usr/local/bin/python3.10"
+
     struct Config {
         var cmtDirectory: String
         var checkpointPath: String
