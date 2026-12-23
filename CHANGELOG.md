@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.19
+
+**Schnellerer Bildwechsel im Viewer**
+
+- Die Inpaint-Maske wird erst beim ersten Pinselstrich angelegt, nicht mehr bei jedem Bild. (#188)
+
+---
+
 ## 1.137.18
 
 **UI-Forschung: erste Forschungslücken notiert**
