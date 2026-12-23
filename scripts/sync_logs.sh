@@ -1,7 +1,7 @@
 #!/bin/bash
-# Synct die letzten 1000 Zeilen des iPhoto-Logs ins Repo für Remote-Agents.
+# Kopiert die letzten 1000 Zeilen des iPhoto-Logs nach logs/latest.log (nur lokal).
+# Logs enthalten private Pfade und Namen: nie committen, das Repo ist öffentlich (#205).
 # Aufruf: ./scripts/sync_logs.sh
-# Oder als launchd/cron: z.B. alle 2h automatisch
 
 set -euo pipefail
 
@@ -14,16 +14,6 @@ if [ ! -f "$LOG_SRC" ]; then
     exit 1
 fi
 
+mkdir -p "$REPO_ROOT/logs"
 tail -n 1000 "$LOG_SRC" > "$LOG_DEST"
-echo "$(date '+%Y-%m-%d %H:%M:%S') — Log synchronisiert ($(wc -l < "$LOG_DEST") Zeilen)" >> "$REPO_ROOT/logs/sync.log"
-
-cd "$REPO_ROOT"
-git add logs/latest.log logs/sync.log
-if git diff --cached --quiet; then
-    echo "Keine neuen Log-Einträge — nichts zu committen."
-    exit 0
-fi
-
-git commit -m "chore: logs/latest.log aktualisiert ($(date '+%Y-%m-%d %H:%M'))"
-git push origin main
-echo "Log gepusht."
+echo "Log lokal kopiert: $LOG_DEST (wird nicht committet)"

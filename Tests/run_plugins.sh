@@ -4960,6 +4960,22 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+echo "--- LOG-SYNC ---"
+LS_DIR="$TMPDIR/logsync"
+mkdir -p "$LS_DIR/repo/scripts" "$LS_DIR/home/Library/Logs/iPhoto"
+cp "$(dirname "$0")/../scripts/sync_logs.sh" "$LS_DIR/repo/scripts/"
+echo "privat" > "$LS_DIR/home/Library/Logs/iPhoto/iPhoto.log"
+git init -q "$LS_DIR/repo"
+LS_OUT=$(HOME="$LS_DIR/home" bash "$LS_DIR/repo/scripts/sync_logs.sh" 2>&1) || true
+if [ "$(cat "$LS_DIR/repo/logs/latest.log" 2>/dev/null)" = "privat" ] \
+    && [ -z "$(git -C "$LS_DIR/repo" diff --cached --name-only)" ] \
+    && ! git -C "$LS_DIR/repo" rev-parse -q --verify HEAD >/dev/null; then
+    pass "sync_logs.sh kopiert nur lokal, kein add/commit"
+else
+    fail "sync_logs.sh" "$LS_OUT"
+fi
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 echo ""

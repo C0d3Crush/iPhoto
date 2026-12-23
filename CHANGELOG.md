@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.32
+
+**App-Protokolle bleiben auf dem Rechner**
+
+- Das Log-Skript lädt Protokolle nicht mehr ins öffentliche Repository (#205).
+
+---
+
 ## 1.137.31
 
 **Flüssigeres Malen der Inpaint-Maske**
