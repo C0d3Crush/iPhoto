@@ -2,6 +2,16 @@
 
 ---
 
+## 1.137.30
+
+**Datumssuche ignoriert Bilder ohne Datum**
+
+- Fotos ohne Aufnahmedatum erscheinen nicht mehr bei „vor:“.
+- Fehlt das Datum in den Bilddaten, zählt das Datum aus dem Katalog.
+- Die Jahresvorschläge richten sich nach dem aktuellen Jahr (#223).
+
+---
+
 ## 1.137.29
 
 **Inpaint-Laufzeit wird messbar**

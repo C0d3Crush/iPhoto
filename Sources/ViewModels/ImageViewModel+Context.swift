@@ -246,6 +246,10 @@ extension ImageViewModel {
 
         let rawExts: Set<String> = ["cr2","cr3","nef","nrw","arw","srf","sr2","dng","orf","rw2","raf","pef","srw","erf","kdc","dcr","raw","rwl","mrw","3fr","mef","iiq","x3f"]
 
+        // One batch query, and only for date searches (#10).
+        let catalogDates = parsed.filters.contains { $0.key == "vor" || $0.key == "nach" }
+            ? CatalogStore.shared.dateTakenByPath() : [:]
+
         for filter in parsed.filters {
             let val = filter.value.lowercased()
             switch filter.key {
@@ -258,12 +262,12 @@ extension ImageViewModel {
                     result = result.filter { $0.url.pathExtension.lowercased() == val }
                 }
             case "vor":
-                if let date = searchDateParse(val) {
-                    result = result.filter { searchDateKey($0) < date }
+                if let date = SearchDate.bound(val) {
+                    result = result.filter { searchDateKey($0, catalogDates: catalogDates).map { $0 < date } ?? false }
                 }
             case "nach":
-                if let date = searchDateParse(val) {
-                    result = result.filter { searchDateKey($0) > date }
+                if let date = SearchDate.bound(val) {
+                    result = result.filter { searchDateKey($0, catalogDates: catalogDates).map { $0 > date } ?? false }
                 }
             case "kamera":
                 result = result.filter { doc in doc.metadata.contains { $0.category == .camera && $0.value.lowercased().contains(val) } }
@@ -446,22 +450,11 @@ extension ImageViewModel {
         }
     }
 
-    private static let _sdpYear: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy"; return f }()
-    private static let _sdpYearMonth: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM"; return f }()
-    private static let _sdpFull: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; return f }()
     private static let _sdkFmt: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy:MM:dd HH:mm:ss"; return f }()
 
-    private func searchDateParse(_ s: String) -> Date? {
-        switch s.count {
-        case 4:  return ImageViewModel._sdpYear.date(from: s)
-        case 7:  return ImageViewModel._sdpYearMonth.date(from: s)
-        default: return ImageViewModel._sdpFull.date(from: s)
-        }
-    }
-
-    private func searchDateKey(_ doc: ImageDocument) -> Date {
-        let raw = doc.metadata.first(where: { $0.key == "exif.DateTimeOriginal" })?.value ?? ""
-        return ImageViewModel._sdkFmt.date(from: raw) ?? Date.distantPast
+    private func searchDateKey(_ doc: ImageDocument, catalogDates: [String: String]) -> Date? {
+        let exif = doc.metadata.first(where: { $0.key == "exif.DateTimeOriginal" })?.value
+        return SearchDate.taken(exif) ?? SearchDate.taken(catalogDates[doc.url.path])
     }
 
     func applyRandomShuffle() {
