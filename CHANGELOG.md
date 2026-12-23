@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.33
+
+**⌘I importiert wieder eindeutig**
+
+- Der Inspector liegt jetzt auf ⌥⌘I, ⌘I bleibt für den Import. (#228)
+
+---
+
 ## 1.137.32
 
 **Keine privaten Daten im Log-Sync**
