@@ -4708,11 +4708,7 @@ private func runCatalog(_ args: [String]) -> Int32 {
         var unknown = 0
         let images = catalog.allImages()
         for img in images {
-            let cam = [img.cameraMake, img.cameraModel]
-                .compactMap { $0?.trimmingCharacters(in: .whitespaces) }
-                .filter { !$0.isEmpty }
-                .joined(separator: " ")
-            if cam.isEmpty { unknown += 1; continue }
+            guard let cam = cameraDisplayName(make: img.cameraMake, model: img.cameraModel) else { unknown += 1; continue }
             var b = buckets[cam] ?? (count: 0, raw: 0, bytes: 0)
             b.count += 1
             if img.isRAW { b.raw += 1 }
@@ -5922,6 +5918,9 @@ private func runMotif(_ args: [String]) -> Int32 {
         return 0
 
     case "list":
+        guard args.dropFirst().allSatisfy({ $0 == "--json" }) else {
+            fputs("Verwendung: iphoto-cli motif list [--json]\n", stderr); return 1
+        }
         let all = catalog.allMotifs()
         if jsonMode {
             let arr = all.map { ["path": $0.path, "motifs": $0.tags] as [String: Any] }
@@ -7295,6 +7294,15 @@ private func gearNumberLabel(_ v: Double) -> String {
     return String(format: "%.1f", v)
 }
 
+/// "Canon" + "Canon EOS R5" wird zu "Canon EOS R5"; nil, wenn beides fehlt.
+private func cameraDisplayName(make: String?, model: String?) -> String? {
+    let make = make?.trimmingCharacters(in: .whitespaces) ?? ""
+    let model = model?.trimmingCharacters(in: .whitespaces) ?? ""
+    if model.isEmpty { return make.isEmpty ? nil : make }
+    if make.isEmpty || model.lowercased().hasPrefix(make.lowercased()) { return model }
+    return "\(make) \(model)"
+}
+
 private func runGear(_ args: [String]) -> Int32 {
     let usage = "Verwendung: iphoto-cli gear summary|cameras|lenses|focal|iso|aperture [--limit N] [--json]\n"
     let jsonMode = args.contains("--json")
@@ -7335,12 +7343,7 @@ private func runGear(_ args: [String]) -> Int32 {
     var aperture: [Double: Int] = [:]
     var withExif = 0
     for img in images {
-        let make = img.cameraMake?.trimmingCharacters(in: .whitespaces) ?? ""
-        let model = img.cameraModel?.trimmingCharacters(in: .whitespaces) ?? ""
-        let cam: String
-        if model.isEmpty { cam = make.isEmpty ? unknown : make }
-        else if make.isEmpty || model.lowercased().hasPrefix(make.lowercased()) { cam = model }
-        else { cam = "\(make) \(model)" }
+        let cam = cameraDisplayName(make: img.cameraMake, model: img.cameraModel) ?? unknown
         cameras[cam, default: 0] += 1
 
         guard let e = catalog.exif(forPath: img.path) else {

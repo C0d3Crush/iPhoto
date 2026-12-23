@@ -2,6 +2,14 @@
 
 ---
 
+## 1.130.8
+
+**Einheitliche Kameranamen und Test für `motif list`**
+
+- `catalog cameras` zeigt den Herstellernamen nicht mehr doppelt (z. B. „Canon Canon EOS R5“)
+- `motif list` weist unbekannte Optionen ab
+- Neue Tests für `motif list`
+
 ## 1.130.7
 
 **Schutz vor externen Issues funktioniert**

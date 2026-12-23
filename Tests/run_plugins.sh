@@ -1412,6 +1412,16 @@ else
 fi
 
 # find
+MOT_LIST=$(IPHOTO_CATALOG_DB="$MOT_DB" "$BIN" motif list --json 2>&1) || true
+if echo "$MOT_LIST" | python3 -c "import sys,json; d={e['path']:e['motifs'] for e in json.load(sys.stdin)}; assert len(d)==2 and any(p.endswith('motif_a.png') and t==['sky','cloud'] for p,t in d.items())" 2>/dev/null; then
+    pass "motif list --json (Pfade und Tags)"
+else
+    fail "motif list --json" "$MOT_LIST"
+fi
+MOT_LIST_ERR=0
+IPHOTO_CATALOG_DB="$MOT_DB" "$BIN" motif list --bogus > /dev/null 2>&1 || MOT_LIST_ERR=$?
+if [ $MOT_LIST_ERR -ne 0 ]; then pass "motif list (unbekanntes Flag → Fehler)"; else fail "motif list --bogus" "Hätte fehlschlagen sollen"; fi
+
 MOT_FIND_EXIT=0
 MOT_FIND=$(IPHOTO_CATALOG_DB="$MOT_DB" "$BIN" motif find SKY --json 2>&1) || MOT_FIND_EXIT=$?
 if [ $MOT_FIND_EXIT -eq 0 ] && echo "$MOT_FIND" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['tag']=='sky' and d['count']==2" 2>/dev/null; then
