@@ -2490,13 +2490,20 @@ private func runBackupConfig(_ args: [String]) -> Int32 {
             settings.collisionMode = mode
         }
         var written = 0, skipped = 0, failed = 0
-        var writtenInBatch = Set<String>()
-        for src in sources {
-            let result = (try? offMain {
-                BackupService.backup(source: src, root: root,
-                                     settings: settings, writtenInBatch: &writtenInBatch)
-            }) ?? .failed(reason: "Backup fehlgeschlagen")
-            switch result {
+        let batch = BackupService.Batch()
+        var results = [BackupService.Result?](repeating: nil, count: sources.count)
+        let resultsLock = NSLock()
+        _ = try? offMain {
+            DispatchQueue.concurrentPerform(iterations: sources.count) { idx in
+                let result = BackupService.backup(source: sources[idx], root: root,
+                                                  settings: settings, batch: batch)
+                resultsLock.lock()
+                results[idx] = result
+                resultsLock.unlock()
+            }
+        }
+        for (src, result) in zip(sources, results) {
+            switch result ?? .failed(reason: "Backup fehlgeschlagen") {
             case .written:   written += 1
             case .skipped:   skipped += 1
             case .failed(let r):

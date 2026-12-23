@@ -41,11 +41,10 @@ extension ImageViewModel {
             let (root, stopRoot) = settings.resolveDestination()
             defer { stopRoot() }
 
-            // Parallelize backup with up to 4 concurrent ops; NSLock guards writtenInBatch (#66).
+            // Parallelize backup with up to 4 concurrent ops (#66).
             let queue = OperationQueue()
             queue.maxConcurrentOperationCount = 4
-            let batchLock = NSLock()
-            var writtenInBatch = Set<String>()
+            let batch = BackupService.Batch()
             let resultsLock = NSLock()
             var summary = BackupSummary()
             var succeededDocs: [ImageDocument] = []
@@ -55,15 +54,16 @@ extension ImageViewModel {
                 let doc = doc
                 queue.addOperation {
                     let (accessURL, stopAccess) = BookmarkStore.shared.access(url: doc.url)
-                    let result = BackupService.backup(source: accessURL, root: root, settings: settings,
-                                                      writtenInBatch: &writtenInBatch, batchLock: batchLock)
+                    let start = Date()
+                    let result = BackupService.backup(source: accessURL, root: root, settings: settings, batch: batch)
+                    let ms = Int(Date().timeIntervalSince(start) * 1000)
                     stopAccess()
                     resultsLock.lock()
                     switch result {
                     case .written(let url):
                         summary.written += 1
                         succeededDocs.append(doc)
-                        Log.info("BACKUP \(doc.filename) → \(url.path)")
+                        Log.info("BACKUP \(doc.filename) \(ms)ms → \(url.path)")
                     case .skipped(let url):
                         summary.skipped += 1
                         Log.info("BACKUP skip (existiert): \(doc.filename) → \(url.lastPathComponent)")

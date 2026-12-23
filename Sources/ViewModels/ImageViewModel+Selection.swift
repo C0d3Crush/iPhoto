@@ -170,22 +170,29 @@ extension ImageViewModel {
         let settings = backupSettings
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var trashedIDs: Set<UUID> = []
-            var writtenInBatch = Set<String>()
+            let batch = BackupService.Batch()
             let (backupRoot, stopBackup) = willBackup ? settings.resolveDestination() : (URL(fileURLWithPath: "/"), {})
             defer { if willBackup { stopBackup() } }
             for (i, doc) in docs.enumerated() {
                 let (accessURL, stop) = BookmarkStore.shared.access(url: doc.url)
-                if willBackup {
-                    _ = BackupService.backup(source: accessURL, root: backupRoot, settings: settings, writtenInBatch: &writtenInBatch)
+                var keepOriginal = false
+                if willBackup,
+                   case .failed(let reason) = BackupService.backup(source: accessURL, root: backupRoot,
+                                                                   settings: settings, batch: batch) {
+                    Log.error("BACKUP fail \(doc.filename), Original bleibt: \(reason)")
+                    keepOriginal = true
                 }
-                try? FileManager.default.trashItem(at: accessURL, resultingItemURL: nil)
+                if !keepOriginal {
+                    try? FileManager.default.trashItem(at: accessURL, resultingItemURL: nil)
+                    trashedIDs.insert(doc.id)
+                }
                 stop()
-                trashedIDs.insert(doc.id)
                 let done = i + 1
                 DispatchQueue.main.async { self?.activity.update(id: taskID, done: done, total: docs.count) }
             }
-            CatalogStore.shared.setTrashed(paths: docs.map { $0.url.path }, false)
-            let deletedURLs = Set(docs.map { $0.url })
+            let deleted = docs.filter { trashedIDs.contains($0.id) }
+            CatalogStore.shared.setTrashed(paths: deleted.map { $0.url.path }, false)
+            let deletedURLs = Set(deleted.map { $0.url })
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.collection.documents.removeAll { trashedIDs.contains($0.id) }

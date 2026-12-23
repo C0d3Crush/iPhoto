@@ -2,6 +2,15 @@
 
 ---
 
+## 1.131.2
+
+**Backups schneller und sicherer**
+
+- Verkleinerte Backups werden direkt in Zielgröße dekodiert, sofern möglich
+- Gleichnamige Bilder aus verschiedenen Ordnern können sich beim parallelen Backup nicht mehr überschreiben
+- „Sichern & löschen“ behält das Original, wenn das Backup fehlschlägt
+- Das Log zeigt die Dauer jedes Backups
+
 ## 1.131.1
 
 **Gesichter gruppieren deutlich schneller**

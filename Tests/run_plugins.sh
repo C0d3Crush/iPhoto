@@ -762,6 +762,40 @@ else
     fail "backup run --long-side 50" "Kein JPEG gefunden in $BACKUP_SCALE_DEST"
 fi
 
+# gleichnamige Dateien aus verschiedenen Ordnern, parallel → keine darf überschrieben werden
+BACKUP_PAR="$TMPDIR/backup_par"; BACKUP_PAR_SRC=()
+for i in 1 2 3 4 5 6 7 8; do
+    mkdir -p "$BACKUP_PAR/src$i"
+    cp "$INPUT_PNG" "$BACKUP_PAR/src$i/same.png"
+    BACKUP_PAR_SRC+=("$BACKUP_PAR/src$i/same.png")
+done
+"$BIN" backup run "${BACKUP_PAR_SRC[@]}" --dest "$BACKUP_PAR/out" --mode overwrite > /dev/null 2>&1 || true
+BACKUP_PAR_N=$(find "$BACKUP_PAR/out" -name "*.jpg" | wc -l | tr -d ' ')
+if [ "$BACKUP_PAR_N" -eq 8 ]; then
+    pass "backup run: 8 gleichnamige Dateien → 8 Backups"
+else
+    fail "backup run gleichnamige Dateien" "Erwartet 8 JPEGs, gefunden $BACKUP_PAR_N"
+fi
+
+# --long-side: exakte Zielgröße bei Querformat, nie hochskalieren
+BACKUP_BIG="$TMPDIR/backup_big.jpg"
+python3 - "$TMPDIR/backup_big.ppm" <<'PYEOF'
+import sys
+open(sys.argv[1], 'wb').write(b'P6 1200 800 255\n' + bytes([90, 120, 150]) * (1200 * 800))
+PYEOF
+sips -s format jpeg "$TMPDIR/backup_big.ppm" --out "$BACKUP_BIG" > /dev/null 2>&1
+for CASE in "300:300x200" "4000:1200x800"; do
+    OUT_DIR="$TMPDIR/backup_size_${CASE%%:*}"
+    "$BIN" backup run "$BACKUP_BIG" --dest "$OUT_DIR" --long-side "${CASE%%:*}" > /dev/null 2>&1 || true
+    OUT_FILE=$(find "$OUT_DIR" -name "*.jpg" | head -1)
+    SIZE=$(sips -g pixelWidth -g pixelHeight "$OUT_FILE" 2>/dev/null | awk '/pixelWidth/{w=$2}/pixelHeight/{h=$2}END{print w"x"h}')
+    if [ "$SIZE" = "${CASE##*:}" ]; then
+        pass "backup run --long-side ${CASE%%:*} → $SIZE"
+    else
+        fail "backup run --long-side ${CASE%%:*}" "Erwartet ${CASE##*:}, erhalten $SIZE"
+    fi
+done
+
 echo ""
 
 # ---------------------------------------------------------------------------

@@ -22,14 +22,17 @@ enum BackupService {
         }
     }
 
+    /// Zielpfade eines Laufs. Thread-sicher: Auswahl und Reservierung passieren atomar.
+    final class Batch {
+        fileprivate let lock = NSLock()
+        fileprivate var reserved = Set<String>()
+    }
+
     /// Führt ein Backup für ein einzelnes Bild durch. Blockiert bis fertig — Aufrufer
     /// muss auf einer Background-Queue laufen.
-    /// `writtenInBatch` verhindert, dass zwei Quelldateien mit gleichem Namen sich gegenseitig
+    /// `batch` verhindert, dass zwei Quelldateien mit gleichem Namen sich gegenseitig
     /// überschreiben — auch im `.overwrite`-Modus (der nur für *vorherige Runs* gilt).
-    /// `batchLock` serialisiert Zugriffe auf `writtenInBatch` bei paralleler Ausführung (#66).
-    static func backup(source: URL, root: URL, settings: BackupSettings,
-                       writtenInBatch: inout Set<String>,
-                       batchLock: NSLock? = nil) -> Result {
+    static func backup(source: URL, root: URL, settings: BackupSettings, batch: Batch) -> Result {
         // Open the image source ONCE — reused for date extraction AND metadata copy (#66).
         let sourceProps = readImageProperties(source: source)
 
@@ -48,29 +51,25 @@ enum BackupService {
         let stem = source.deletingPathExtension().lastPathComponent
         let baseTarget = targetDir.appendingPathComponent("\(stem).jpg")
         let target: URL
-        batchLock?.lock()
-        let alreadyWritten = writtenInBatch.contains(baseTarget.path)
-        batchLock?.unlock()
-        // If this exact path was already written in this batch, force rename to avoid
+        batch.lock.lock()
+        // If this exact path was already taken in this batch, force rename to avoid
         // silently overwriting a file we just created (same filename from two different dirs).
-        let effectiveMode: BackupSettings.CollisionMode = alreadyWritten ? .rename : settings.collisionMode
-        switch resolveCollision(baseTarget: baseTarget, mode: effectiveMode) {
+        let effectiveMode: BackupSettings.CollisionMode =
+            batch.reserved.contains(baseTarget.path) ? .rename : settings.collisionMode
+        let resolution = resolveCollision(baseTarget: baseTarget, mode: effectiveMode, reserved: batch.reserved)
+        if case .use(let url) = resolution { batch.reserved.insert(url.path) }
+        batch.lock.unlock()
+        switch resolution {
         case .use(let url):   target = url
         case .skip(let url):  return .skipped(existingURL: url)
         }
 
-        // Volle Auflösung dekodieren — Downscale danach optional per CoreImage.
-        // Fällt der Decode aus, ist das Bild in iPhoto ohnehin nicht darstellbar.
-        let cgImage: CGImage
+        let outImage: CGImage
         do {
-            cgImage = try RAWImageDecoder.decode(url: source)
+            outImage = try loadImage(source: source, props: sourceProps, settings: settings)
         } catch {
             return .failed(reason: "Bild konnte nicht dekodiert werden: \(error.localizedDescription)")
         }
-
-        let outImage = settings.downscaleEnabled
-            ? downscale(cgImage, longSide: settings.longSidePixels) ?? cgImage
-            : cgImage
 
         // sRGB — Adobe-RGB/DisplayP3 werden von Preview/älteren Viewern sonst falsch angezeigt
         // (identische Konvertierung wie ImageExporter).
@@ -96,9 +95,6 @@ enum BackupService {
         guard CGImageDestinationFinalize(dest) else {
             return .failed(reason: "Schreiben fehlgeschlagen: \(target.lastPathComponent)")
         }
-        batchLock?.lock()
-        writtenInBatch.insert(target.path)
-        batchLock?.unlock()
         return .written(target)
     }
 
@@ -110,9 +106,11 @@ enum BackupService {
     }
 
     private static func resolveCollision(baseTarget: URL,
-                                         mode: BackupSettings.CollisionMode) -> CollisionResolution {
+                                         mode: BackupSettings.CollisionMode,
+                                         reserved: Set<String>) -> CollisionResolution {
         let fm = FileManager.default
-        guard fm.fileExists(atPath: baseTarget.path) else { return .use(baseTarget) }
+        func taken(_ url: URL) -> Bool { reserved.contains(url.path) || fm.fileExists(atPath: url.path) }
+        guard taken(baseTarget) else { return .use(baseTarget) }
         switch mode {
         case .overwrite: return .use(baseTarget)
         case .skip:      return .skip(baseTarget)
@@ -122,7 +120,7 @@ enum BackupService {
             let ext = baseTarget.pathExtension
             for n in 2...9999 {
                 let candidate = dir.appendingPathComponent("\(stem)-\(n).\(ext)")
-                if !fm.fileExists(atPath: candidate.path) { return .use(candidate) }
+                if !taken(candidate) { return .use(candidate) }
             }
             return .skip(baseTarget) // 9999 Kollisionen → überspringen statt überschreiben
         }
@@ -176,6 +174,24 @@ enum BackupService {
     }
 
     // MARK: - Downscale + sRGB
+
+    /// Dekodiert beim Verkleinern direkt in Zielgröße; Vollbild nur, wenn das nicht reicht.
+    private static func loadImage(source: URL, props: [CFString: Any]?,
+                                  settings: BackupSettings) throws -> CGImage {
+        guard settings.downscaleEnabled, settings.longSidePixels > 0 else {
+            return try RAWImageDecoder.decode(url: source)
+        }
+        let longSide = settings.longSidePixels
+        if let w = props?[kCGImagePropertyPixelWidth] as? Int,
+           let h = props?[kCGImagePropertyPixelHeight] as? Int,
+           let small = try? RAWImageDecoder.thumbnail(url: source, maxDimension: longSide),
+           // Eingebettete Previews können kleiner als das Ziel sein.
+           max(small.width, small.height) >= min(longSide, max(w, h)) - 1 {
+            return downscale(small, longSide: longSide) ?? small
+        }
+        let full = try RAWImageDecoder.decode(url: source)
+        return downscale(full, longSide: longSide) ?? full
+    }
 
     private static func downscale(_ image: CGImage, longSide: Int) -> CGImage? {
         let w = image.width, h = image.height
