@@ -4,6 +4,7 @@ import AppKit
 struct ProjectPickerView: View {
     var onOpen: (Project) -> Void
     var onOpenWithoutProject: () -> Void
+    var onCancel: (() -> Void)? = nil
 
     @ObservedObject private var store = ProjectStore.shared
     @State private var selectedProjectID: UUID? = nil
@@ -104,12 +105,22 @@ struct ProjectPickerView: View {
                 .padding(.horizontal, 24)
 
                 Spacer()
+
+                if let onCancel = onCancel {
+                    HStack {
+                        Spacer()
+                        Button("Abbrechen") { onCancel() }
+                            .keyboardShortcut(.cancelAction)
+                    }
+                    .padding(16)
+                }
             }
             .frame(maxWidth: .infinity)
             .background(Color(NSColor.windowBackgroundColor))
         }
         .frame(width: 700, height: 480)
         .background(Color(NSColor.windowBackgroundColor))
+        .background(AllowTerminationInSheet())
     }
 
     // MARK: - Actions
@@ -267,4 +278,17 @@ private struct AccentButtonStyle: ButtonStyle {
             .foregroundColor(.white)
             .cornerRadius(6)
     }
+}
+
+// Sheets blockieren sonst ⌘Q — beim Start ohne Projekt muss Beenden möglich bleiben.
+private struct AllowTerminationInSheet: NSViewRepresentable {
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.preventsApplicationTerminationWhenModal = false
+        }
+    }
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ nsView: Probe, context: Context) {}
 }

@@ -5,60 +5,48 @@ struct iPhotoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var viewModel = ImageViewModel()
     @StateObject private var projectStore = ProjectStore.shared
-    @State private var showProjectPicker: Bool = ProjectStore.shared.lastProject == nil
+    @State private var showProjectPicker: Bool = false
     @State private var loadingInitiated: Bool = false
     @State private var showWhatsNew: Bool = false
     @State private var whatsNewData: WhatsNewData? = nil
 
     var body: some Scene {
         WindowGroup {
-            if showProjectPicker {
-                ProjectPickerView(
-                    onOpen: { project in
-                        ProjectStore.shared.setLastOpened(project)
-                        viewModel.openProject(project)
+            // Picker als Sheet: ein View-Tausch im Vollbildfenster hinterlässt schwarze Ränder (#130).
+            ContentView()
+                .environmentObject(viewModel)
+                .frame(minWidth: 600, minHeight: 400)
+                .onAppear {
+                    guard !loadingInitiated else { return }
+                    if let p = ProjectStore.shared.lastProject {
                         loadingInitiated = true
-                        showProjectPicker = false
-                    },
-                    onOpenWithoutProject: {
-                        ProjectStore.shared.lastProjectID = nil
-                        viewModel.openWithoutProject()
-                        loadingInitiated = true
-                        showProjectPicker = false
+                        viewModel.openProject(p)
+                        checkWhatsNew()
+                    } else {
+                        DispatchQueue.main.async {
+                            if !loadingInitiated { showProjectPicker = true }
+                        }
                     }
-                )
-                .frame(minWidth: 700, minHeight: 480)
+                }
                 .onReceive(NotificationCenter.default.publisher(for: .openURLs)) { _ in
-                    // "Open with iPhoto" arrived while the project picker was showing —
-                    // skip it and open without a project; pendingOpenURLs will be drained.
+                    // "Open with iPhoto" arrived before a project was chosen —
+                    // skip the picker; pendingOpenURLs will be drained.
+                    guard !loadingInitiated else { return }
                     ProjectStore.shared.lastProjectID = nil
                     viewModel.openWithoutProject()
                     loadingInitiated = true
                     showProjectPicker = false
                 }
-            } else {
-                ContentView()
-                    .environmentObject(viewModel)
-                    .frame(minWidth: 600, minHeight: 400)
-                    .onAppear {
-                        guard !loadingInitiated else { return }
-                        loadingInitiated = true
-                        if let p = ProjectStore.shared.lastProject {
-                            viewModel.openProject(p)
-                        } else {
-                            viewModel.openWithoutProject()
-                        }
-                        checkWhatsNew()
-                    }
-                    .sheet(isPresented: $showWhatsNew) {
-                        if let data = whatsNewData {
-                            WhatsNewView(data: data) {
-                                WhatsNewLoader.markSeen(data.version)
-                                showWhatsNew = false
-                            }
+                .sheet(isPresented: $showWhatsNew) {
+                    if let data = whatsNewData {
+                        WhatsNewView(data: data) {
+                            WhatsNewLoader.markSeen(data.version)
+                            showWhatsNew = false
                         }
                     }
-            }
+                }
+                // Eigene View-Ebene: macOS 11 bedient nur ein .sheet pro View.
+                .background(EmptyView().sheet(isPresented: $showProjectPicker) { projectPicker })
         }
         Settings {
             SettingsView().environmentObject(viewModel)
@@ -139,6 +127,24 @@ struct iPhotoApp: App {
                 .keyboardShortcut("d", modifiers: [.command, .shift])
             }
         }
+    }
+
+    private var projectPicker: some View {
+        ProjectPickerView(
+            onOpen: { project in
+                ProjectStore.shared.setLastOpened(project)
+                viewModel.openProject(project)
+                loadingInitiated = true
+                showProjectPicker = false
+            },
+            onOpenWithoutProject: {
+                ProjectStore.shared.lastProjectID = nil
+                viewModel.openWithoutProject()
+                loadingInitiated = true
+                showProjectPicker = false
+            },
+            onCancel: loadingInitiated ? { showProjectPicker = false } : nil
+        )
     }
 
     private func checkWhatsNew() {

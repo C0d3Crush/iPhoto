@@ -2,6 +2,15 @@
 
 ---
 
+## 1.131.10
+
+**Projekt-Auswahl ohne schwarze Ränder**
+
+- Die Projekt-Auswahl erscheint jetzt als Blatt über dem Fenster, auch im Vollbild
+- Wurde bereits etwas geladen, lässt sie sich mit „Abbrechen“ oder Esc schließen
+
+---
+
 ## 1.131.9
 
 **CLI zeigt Panels auch ohne App-Start**
