@@ -355,6 +355,15 @@ else fail "inpaint --stroke" "$OUT"; fi
 if OUT=$(run_fake_inpaint --stroke "kaputt" 2>&1); then fail "inpaint ungültiger Strich" "$OUT"
 else echo "$OUT" | grep -q "ungültiger Strich" && pass "inpaint lehnt ungültigen Strich ab" || fail "inpaint ungültiger Strich" "$OUT"; fi
 
+# sync_logs.sh — ins öffentliche Repo dürfen nur Datum, Ladepfad und ms (#205)
+mkdir -p "$TMPDIR/logs"
+printf '%s\n' \
+    '[2026-01-02 03:04:05.678] [INFO ] [ImageLoadingOrchestrator.logSwitchDisplay(_:url:)] SWITCH cache-hit 12.3 ms: geheim.jpg' \
+    '[2026-01-02 03:04:06.000] [INFO ] [ImageViewModel.importFiles()] Import /Users/x/Privat/geheim.jpg' > "$TMPDIR/logs/iPhoto.log"
+OUT=$(IPHOTO_LOG_DIR="$TMPDIR/logs" "$(dirname "$0")/../scripts/sync_logs.sh" --dry-run 2>&1) || true
+if [ "$OUT" = "2026-01-02 SWITCH cache-hit 12.3 ms" ]; then pass "sync_logs gibt nur anonymisierte SWITCH-Metriken aus"
+else fail "sync_logs Anonymisierung" "$OUT"; fi
+
 # ---------------------------------------------------------------------------
 # plugins list — at least 9 panels (builtins) are listed
 # ---------------------------------------------------------------------------

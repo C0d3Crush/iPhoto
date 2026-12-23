@@ -57,8 +57,8 @@ Alle Cloud-Agenten die auf dem iPhoto-Repo laufen. Verwaltung: https://claude.ai
 ### iPhoto-Performance-Doktor
 **Trigger-ID:** `trig_01NH1cWXdjFgxrwjqgqwB3sF`
 **Takt:** Jeden Mittwoch 9 Uhr (Berlin)
-**Aufgabe:** Analysiert Hot-Path-Code und `logs/latest.log` auf Performance-Probleme (Main-Thread-I/O, O(N²)-Loops, per-frame Observer, fehlende Debounces). Erstellt GitHub Issues mit Datei+Zeile, Beweis und Fix-Vorschlag.
-**Liest:** `logs/latest.log` (wird lokal per `scripts/sync_logs.sh` aktualisiert)
+**Aufgabe:** Analysiert Hot-Path-Code und `logs/switch_metrics.txt` auf Performance-Probleme (Main-Thread-I/O, O(N²)-Loops, per-frame Observer, fehlende Debounces). Erstellt GitHub Issues mit Datei+Zeile, Beweis und Fix-Vorschlag.
+**Liest:** `logs/switch_metrics.txt` (wird lokal per `scripts/sync_logs.sh` aktualisiert)
 **Schreibt:** GitHub Issues (`perf: X`)
 
 ---
@@ -73,7 +73,7 @@ Alle Cloud-Agenten die auf dem iPhoto-Repo laufen. Verwaltung: https://claude.ai
 
 ## Log-Sync (lokal)
 
-Damit der Performance-Doktor auf echte Laufzeit-Daten zugreifen kann, müssen Logs regelmäßig ins Repo gepusht werden:
+Damit der Performance-Doktor echte Laufzeit-Daten sieht, werden Bildwechsel-Latenzen ins Repo gepusht. Das Repo ist öffentlich, deshalb nur Datum, Ladepfad und Millisekunden – keine Logzeilen, Pfade oder Dateinamen. Vorher ansehen mit `--dry-run`:
 
 ```bash
 ./scripts/sync_logs.sh

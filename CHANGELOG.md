@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.32
+
+**Keine privaten Daten im Log-Sync**
+
+- `scripts/sync_logs.sh` überträgt nur noch Datum, Ladepfad und Millisekunden, keine Logzeilen mit Pfaden oder Dateinamen (#205).
+
+---
+
 ## 1.137.31
 
 **Flüssigeres Malen der Inpaint-Maske**
