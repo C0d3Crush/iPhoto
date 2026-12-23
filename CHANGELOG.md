@@ -2,12 +2,68 @@
 
 ---
 
-## 1.137.16
+## 1.137.23
 
 **Inpaint hängt nicht mehr**
 
 - Viel Ausgabe von CMT blockiert den Lauf nicht mehr, und ein hängender Lauf wird nach 300 s abgebrochen (`--timeout` in der CLI).
 - Abbrechen wirkt auch, wenn der Prozess gerade erst startet; Fehlermeldungen zeigen das Ende der Ausgabe (#182).
+
+---
+
+## 1.137.22
+
+**UI-Forschung abgeschlossen**
+
+- Acht Themen mit der App verglichen und offene Forschungsfragen festgehalten.
+
+---
+
+## 1.137.21
+
+**CLI-Hilfe vervollständigt**
+
+- `iphoto-cli --help` nennt jetzt auch `crashreport build`.
+
+---
+
+## 1.137.20
+
+**UI-Forschung: weitere Forschungslücken notiert**
+
+- Offene Fragen zu Qualitäts-Badges und parallelen Bewertungssystemen festgehalten.
+
+---
+
+## 1.137.19
+
+**Schnellerer Bildwechsel im Viewer**
+
+- Die Inpaint-Maske wird erst beim ersten Pinselstrich angelegt, nicht mehr bei jedem Bild. (#188)
+
+---
+
+## 1.137.18
+
+**UI-Forschung: erste Forschungslücken notiert**
+
+- Zwei offene Fragen zu Paarvergleichen und unscharfen Vorschauen festgehalten.
+
+---
+
+## 1.137.17
+
+**Schnellere „Nicht in Album“-Suche**
+
+- Intelligente Ordner mit der Regel „nicht in Album“ filtern große Bibliotheken rund doppelt so schnell. (#192)
+
+---
+
+## 1.137.16
+
+**UI-Forschung: Tastenkürzel abgeglichen**
+
+- Studie mit der App verglichen; Verbesserungen als #228, #229 und #230 erfasst.
 
 ---
 

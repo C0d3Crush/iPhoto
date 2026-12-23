@@ -196,6 +196,7 @@ final class CatalogStore {
         )
         """)
         exec("CREATE INDEX IF NOT EXISTS idx_album_images_id ON album_images(album_id)")
+        exec("CREATE INDEX IF NOT EXISTS idx_album_images_path ON album_images(image_path)")
 
         exec("""
         CREATE TABLE IF NOT EXISTS adjustments (

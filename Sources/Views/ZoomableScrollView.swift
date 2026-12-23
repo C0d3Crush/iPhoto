@@ -88,8 +88,7 @@ struct ZoomableScrollView: NSViewRepresentable {
             coordinator.imageView?.image = nsImage
             coordinator.imageView?.frame = NSRect(origin: .zero, size: newSize)
 
-            // Reset mask for new image
-            scrollView.resetMask(imageSize: newSize)
+            scrollView.resetMask()
 
             if fitToWindow || alwaysFitOnImageChange {
                 coordinator.fitToWindow()
@@ -306,6 +305,7 @@ class PanScrollView: NSScrollView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        guard clearObserver == nil else { return }
         clearObserver = NotificationCenter.default.addObserver(
             forName: .inpaintClearMask, object: nil, queue: .main
         ) { [weak self] _ in
@@ -319,15 +319,21 @@ class PanScrollView: NSScrollView {
     }
 
     // Called by ZoomableScrollView.updateNSView when a new image is set.
-    func resetMask(imageSize: NSSize) {
+    func resetMask() {
         maskOverlay?.removeFromSuperview()
+        maskOverlay = nil
+        onMaskUpdate?(nil)
+    }
 
-        guard let docView = documentView else { return }
-        let overlay = MaskOverlayView(frame: NSRect(origin: .zero, size: imageSize))
-        overlay.initialize(size: imageSize)
+    // Erst beim ersten Pinselstrich: Puffer in Bildgröße kostet Zeit beim Bildwechsel und Zeichnen (#188).
+    private func paintingOverlay() -> MaskOverlayView? {
+        if let overlay = maskOverlay { return overlay }
+        guard let docView = documentView else { return nil }
+        let overlay = MaskOverlayView(frame: NSRect(origin: .zero, size: docView.frame.size))
+        overlay.initialize(size: docView.frame.size)
         docView.addSubview(overlay)
         maskOverlay = overlay
-        onMaskUpdate?(nil)
+        return overlay
     }
 
     // MARK: - Cursor
@@ -403,10 +409,10 @@ class PanScrollView: NSScrollView {
                     let t = CGFloat(i) / CGFloat(steps)
                     let p = NSPoint(x: last.x + (current.x - last.x) * t,
                                    y: last.y + (current.y - last.y) * t)
-                    maskOverlay?.paint(at: p, radius: brushRadius)
+                    paintingOverlay()?.paint(at: p, radius: brushRadius)
                 }
             } else {
-                maskOverlay?.paint(at: current, radius: brushRadius)
+                paintingOverlay()?.paint(at: current, radius: brushRadius)
             }
             lastDrawPoint = current
         } else {
@@ -440,6 +446,6 @@ class PanScrollView: NSScrollView {
 
     private func paintAt(event: NSEvent) {
         let p = docPoint(for: event)
-        maskOverlay?.paint(at: p, radius: brushRadius)
+        paintingOverlay()?.paint(at: p, radius: brushRadius)
     }
 }
