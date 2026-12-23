@@ -350,7 +350,7 @@ struct ExportSheet: View {
                 }
 
                 do {
-                    try ImageExporter.exportSingle(image: image, to: url, format: fmt, quality: q)
+                    try ImageExporter.exportSingle(image: image, to: url, format: fmt, quality: q, sourceURL: doc.url)
                     Log.info("EVENT export format=\(fmt.fileExtension) count=1")
                     DispatchQueue.main.async {
                         state.completedCount = 1

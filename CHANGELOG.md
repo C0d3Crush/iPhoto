@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.28
+
+**Einzel-Export behält die Foto-Metadaten**
+
+- Beim Export eines einzelnen Bildes bleiben Aufnahmedatum, GPS und Kameradaten erhalten (#234).
+
+---
+
 ## 1.137.27
 
 **16-Bit-Fotos behalten beim Export ihre Tiefe**
