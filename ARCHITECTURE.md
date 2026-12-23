@@ -345,7 +345,7 @@ people       (id PK, name, created_at)
 
 ## CLI (`Sources/CLI/`)
 
-Dispatch und die meisten Befehle liegen in `main.swift`; `plugins`, `motif`, `bookmarks`, `bugreport`, `gear` und `perf` haben eigene Dateien. Neue CLI-Dateien müssen in `build.sh` eingetragen werden.
+Dispatch und die meisten Befehle liegen in `main.swift`; `plugins`, `motif`, `bookmarks`, `bugreport`, `gear`, `perf`, `collect`, `project` und der Speicherkarten-Sync haben eigene Dateien. Neue CLI-Dateien müssen in `build.sh` eingetragen werden.
 
 `build/iphoto-cli` ist ein eigenständiges Kommandozeilen-Tool. Kompiliert **ohne AppKit**.
 
