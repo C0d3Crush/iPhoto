@@ -204,7 +204,7 @@ extension ImageViewModel {
                 self?.people.isScanning   = false
                 self?.people.scanProgress = 1.0
             }
-            self.activity.dequeue(id: taskID)
+            DispatchQueue.main.async { self.activity.dequeue(id: taskID) }
             self.loadPeople()
         }
     }
@@ -288,7 +288,7 @@ extension ImageViewModel {
                 self?.people.isScanning   = false
                 self?.people.scanProgress = 1.0
             }
-            self.activity.dequeue(id: taskID)
+            DispatchQueue.main.async { self.activity.dequeue(id: taskID) }
             self.loadPeople()
         }
     }

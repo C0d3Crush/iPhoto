@@ -146,6 +146,23 @@ class ImageViewModel: ObservableObject {
     private(set) var lastClickModifiers: NSEvent.ModifierFlags = []
     let metadataService = MetadataService()
     private var cancellables = Set<AnyCancellable>()
+    private var publishCounts: [String: Int] = [:]
+
+    // Messung für #113: Publishes je Quelle, höchstens eine Log-Zeile pro Sekunde.
+    private func countPublish(_ source: String) {
+        guard Thread.isMainThread else { return }
+        if publishCounts.isEmpty {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self = self else { return }
+                let counts = self.publishCounts
+                self.publishCounts = [:]
+                guard counts.values.reduce(0, +) >= 10 else { return }
+                let parts = counts.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)/s" }
+                Log.perf("publish " + parts.joined(separator: ", "))
+            }
+        }
+        publishCounts[source, default: 0] += 1
+    }
     // Lade-Pipeline (Bild, Thumbnails, Metadaten) — kompletter State + Queues lebt
     // im Orchestrator; VM ruft nur noch die passenden Methoden auf.
     lazy var loader: ImageLoadingOrchestrator = {
@@ -264,21 +281,26 @@ class ImageViewModel: ObservableObject {
 
         collection.objectWillChange
             .sink { [weak self] _ in
+                self?.countPublish("collection")
                 self?.objectWillChange.send()
                 self?.scheduleSmartFolderCountRefresh()
             }
             .store(in: &cancellables)
 
         // Kind-ViewModels: Änderungen an Views weiterleiten, die nur ImageViewModel beobachten
-        for child in [activity.objectWillChange, hdr.objectWillChange, versions.objectWillChange, adj.objectWillChange, inpaint.objectWillChange, compare.objectWillChange, quality.objectWillChange, backupSettings.objectWillChange, people.objectWillChange] {
+        for (name, child) in [("activity", activity.objectWillChange), ("hdr", hdr.objectWillChange), ("versions", versions.objectWillChange), ("adj", adj.objectWillChange), ("inpaint", inpaint.objectWillChange), ("compare", compare.objectWillChange), ("quality", quality.objectWillChange), ("backup", backupSettings.objectWillChange), ("people", people.objectWillChange)] {
             child
-                .sink { [weak self] _ in self?.objectWillChange.send() }
+                .sink { [weak self] _ in
+                    self?.countPublish(name)
+                    self?.objectWillChange.send()
+                }
                 .store(in: &cancellables)
         }
 
         library.objectWillChange
             .sink { [weak self] _ in
                 // Alben/Ordner beeinflussen die Filterung in visibleDocuments
+                self?.countPublish("library")
                 self?.invalidateVisibleOrder()
                 self?.objectWillChange.send()
                 self?.scheduleSmartFolderCountRefresh()

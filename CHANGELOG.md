@@ -2,6 +2,15 @@
 
 ---
 
+## 1.136.6
+
+**Publish-Messung und Thread-Fix bei der Gesichtsgruppierung**
+
+- Log-Zeile `PERF publish` zeigt, welche Quelle wie oft die Oberfläche invalidiert
+- Fortschrittsanzeige der Gesichtsgruppierung wird nur noch auf dem Main-Thread geändert
+
+---
+
 ## 1.136.5
 
 **Test: Inpaint-Ergebnisinhalt**
