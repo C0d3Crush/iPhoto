@@ -491,6 +491,20 @@ struct ContentView: View {
 struct DetailView: View {
     @EnvironmentObject var viewModel: ImageViewModel
 
+    private func handleSwipe(_ direction: SwipeDetector.Direction) {
+        switch direction {
+        case .next: viewModel.next()
+        case .previous: viewModel.previous()
+        case .up:
+            // Der Papierkorb hat seinen eigenen Raster-Schalter.
+            if viewModel.navSelection == .trash {
+                viewModel.showFullGrid = true
+            } else {
+                viewModel.libraryViewMode = .grid
+            }
+        }
+    }
+
     var body: some View {
         ZStack {
             Color(NSColor.windowBackgroundColor)
@@ -519,7 +533,7 @@ struct DetailView: View {
                     maskModeEnabled: viewModel.inpaint.isMaskingMode,
                     brushRadius: viewModel.inpaint.brushRadius,
                     onMaskUpdate: { bmp in viewModel.inpaint.pendingMaskBitmap = bmp },
-                    onSwipe: { $0 == .next ? viewModel.next() : viewModel.previous() }
+                    onSwipe: handleSwipe
                 )
 
             } else if let err = viewModel.errorMessage {

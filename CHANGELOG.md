@@ -2,6 +2,14 @@
 
 ---
 
+## 1.133.0
+
+**Wischen zur Rasteransicht**
+
+- In der Einzelbildansicht führt eine Zwei-Finger-Wischgeste nach oben zur Rasteransicht, solange das Bild nicht vertikal verschoben werden kann.
+
+---
+
 ## 1.132.1
 
 **Schnelleres Blättern**
