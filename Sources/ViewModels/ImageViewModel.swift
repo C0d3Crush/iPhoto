@@ -334,6 +334,7 @@ class ImageViewModel: ObservableObject {
                 }
             }
             .store(in: &cancellables)
+        pendingOpenURLs.append(contentsOf: AppDelegate.claimLaunchURLs())
 
         NotificationCenter.default.publisher(for: .clearCollection)
             .receive(on: DispatchQueue.main)

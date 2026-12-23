@@ -2,6 +2,17 @@ import AppKit
 
 class AppDelegate: NSObject, NSApplicationDelegate {
 
+    // Beim Kaltstart kann das Open-Event vor dem Abonnieren durch ImageViewModel ankommen (#86).
+    private static var launchURLs: [URL] = []
+    private static var hasURLSubscriber = false
+
+    /// Ab jetzt per Notification zustellen; liefert die bis dahin gepufferten URLs.
+    static func claimLaunchURLs() -> [URL] {
+        hasURLSubscriber = true
+        defer { launchURLs = [] }
+        return launchURLs
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Read the crash log BEFORE installCrashHandlers() — because installCrashHandlers()
         // accesses Log.shared which triggers Log.init() which may rotate (delete) the log
@@ -41,6 +52,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
+        guard Self.hasURLSubscriber else { Self.launchURLs.append(contentsOf: urls); return }
         NotificationCenter.default.post(name: .openURLs, object: urls)
     }
 

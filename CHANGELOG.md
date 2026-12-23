@@ -2,6 +2,15 @@
 
 ---
 
+## 1.136.4
+
+**"Öffnen mit" beim Kaltstart**
+
+- Eine per Finder geöffnete Datei wird gepuffert, falls die App noch nicht bereit ist
+- Ohne zuletzt geöffnetes Projekt erscheint dann keine Projektauswahl
+
+---
+
 ## 1.136.3
 
 **Miniaturansichten: weniger Neuzeichnen**

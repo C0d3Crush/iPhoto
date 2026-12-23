@@ -24,7 +24,13 @@ struct iPhotoApp: App {
                         checkWhatsNew()
                     } else {
                         DispatchQueue.main.async {
-                            if !loadingInitiated { showProjectPicker = true }
+                            guard !loadingInitiated else { return }
+                            if viewModel.pendingOpenURLs.isEmpty {
+                                showProjectPicker = true
+                            } else {
+                                loadingInitiated = true
+                                viewModel.openWithoutProject()
+                            }
                         }
                     }
                 }
