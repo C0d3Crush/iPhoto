@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.4
+
+**Qualitätstests für Inpaint**
+
+- Neue Testsuite misst mit dem echten Modell, wie nah das Ergebnis am Original liegt (PSNR, SSIM, KL).
+
+---
+
 ## 1.137.3
 
 **Inpaint macht das Bild nicht mehr unscharf**

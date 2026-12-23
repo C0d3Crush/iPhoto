@@ -166,3 +166,11 @@ Kein Snapshot-Test — es wird nur "startet ohne Crash" verifiziert, nicht Pixel
 - Temporäre Testbilder und Verzeichnisse werden ebenfalls bereinigt
 - Test-Ausgaben gehen auf stdout; Fehlermeldungen auf stderr
 - Exit-Code 0 = alle Tests bestanden, Exit-Code 1 = mindestens ein FAIL
+
+## run_inpaint.sh
+
+Läuft mit dem echten CMT-Modell (nicht in CI, SKIP ohne Installation). Bekannte Pixel werden verdeckt und mit dem Original verglichen.
+
+- FAIL: Pixel außerhalb der Maske geändert, verdecktes Objekt zu ≥ 5 % noch sichtbar, oder mittleres Loch-PSNR unter Mean-Fill.
+- Nur Bericht: PSNR (Loch und gesamt) gegen Mean-Fill und Navier-Stokes, SSIM, KL (Helligkeit Loch gegen Umgebung).
+- Eigene Bilder: `INPAINT_IMAGES=<ordner> ./Tests/run_inpaint.sh`
