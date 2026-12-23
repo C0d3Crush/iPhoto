@@ -119,10 +119,28 @@ struct InpaintProcessor {
               let result = CGImageSourceCreateImageAtIndex(src, 0, nil)
         else { throw InpaintError.imageConversionFailed }
 
-        return result
+        // CMT works at 256×256, so only its masked pixels may replace the original.
+        guard let composed = composite(result, onto: image, mask: grayMask)
+        else { throw InpaintError.imageConversionFailed }
+        return composed
     }
 
     // MARK: - Helpers
+
+    private static func composite(_ fill: CGImage, onto original: CGImage, mask: CGImage) -> CGImage? {
+        let rect = CGRect(x: 0, y: 0, width: original.width, height: original.height)
+        let space = original.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
+            ?? CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: original.width, height: original.height,
+                                  bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        ctx.draw(original, in: rect)
+        ctx.clip(to: rect, mask: mask)
+        // demo.py ignores color profiles: its values are still in the original's space.
+        ctx.draw(fill.copy(colorSpace: space) ?? fill, in: rect)
+        return ctx.makeImage()
+    }
 
     private static func expand(_ path: String) -> String {
         NSString(string: path).expandingTildeInPath

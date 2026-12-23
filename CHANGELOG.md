@@ -2,11 +2,29 @@
 
 ---
 
-## 1.137.3
+## 1.137.5
 
 **Album-Export lässt keine Bilder mehr aus**
 
 - `album export`: Bilder mit gleichem Dateinamen aus verschiedenen Ordnern werden jetzt alle kopiert (`Name-2.jpg`), statt als „übersprungen“ zu fehlen. (#180)
+
+---
+
+## 1.137.4
+
+**Qualitätstests für Inpaint**
+
+- Neue Testsuite misst mit dem echten Modell, wie nah das Ergebnis am Original liegt (PSNR, SSIM, KL).
+
+---
+
+## 1.137.3
+
+**Inpaint macht das Bild nicht mehr unscharf**
+
+- Nur noch der bemalte Bereich wird ersetzt; der Rest des Fotos bleibt in voller Auflösung erhalten.
+
+---
 
 ## 1.137.2
 

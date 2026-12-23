@@ -49,6 +49,7 @@ No XCTest / SPM. Each test suite is its own `swiftc` compile + run, driven by sh
 ```bash
 ./Tests/run_library.sh       # Skalierungstest 10/100/500/1000 Bilder (5–7 min)
 ./Tests/run_bench.sh         # Absolute Perf-Benchmarks 2/12/24 MP (1–3 min)
+./Tests/run_inpaint.sh       # Inpaint-Qualität mit echtem CMT (PSNR/SSIM/KL, ~3 min; SKIP ohne CMT)
 ./Tests/run_perf.sh          # CLI-Latenztests mit Schwellwerten (setzt build/iphoto-cli voraus)
 ./Tests/run_catalog.sh       # SQLite-Katalog-Korrektheit (<30 s)
 ./Tests/run_librarystore.sh  # JSON-Persistenz für Alben/SmartFolders/WatchedFolders (<10 s)
