@@ -2,6 +2,14 @@
 
 ---
 
+## 1.132.1
+
+**Schnelleres Blättern**
+
+- Nachbarbilder werden nur noch als Vorschau vorgeladen und bremsen das aktuelle Bild nicht mehr aus; das Vollbild folgt nach dem Wechsel.
+
+---
+
 ## 1.132.0
 
 **Wischen zum Blättern**
