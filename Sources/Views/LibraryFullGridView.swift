@@ -16,6 +16,19 @@ struct LibraryFullGridView: View {
     }
     private var cellWidth: CGFloat { viewModel.gridThumbnailSize }
     @StateObject private var scroller = AppKitScroller()
+    @State private var pinchBaseSize: CGFloat? = nil
+
+    // Publiziert nur beim Stufenwechsel, nicht pro Pinch-Frame.
+    private var pinchToResize: some Gesture {
+        MagnificationGesture()
+            .onChanged { scale in
+                let base = pinchBaseSize ?? viewModel.gridThumbnailSize
+                pinchBaseSize = base
+                let size = GridZoom.snap(base * scale)
+                if size != viewModel.gridThumbnailSize { viewModel.gridThumbnailSize = size }
+            }
+            .onEnded { _ in pinchBaseSize = nil }
+    }
 
     private var yearGroups: [YearGroup] {
         viewModel.yearGroups.map { YearGroup(year: $0.year, documents: $0.documents) }
@@ -100,6 +113,7 @@ struct LibraryFullGridView: View {
                             .background(ScrollViewGrabber(scroller: scroller))
                         }
                         .background(Color(NSColor.windowBackgroundColor))
+                        .simultaneousGesture(pinchToResize)
                         .onChange(of: viewModel.collection.currentIndex) { _ in
                             scrollToCurrent()
                         }

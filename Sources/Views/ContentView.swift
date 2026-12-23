@@ -49,10 +49,8 @@ struct ContentView: View {
         return viewModel.libraryViewMode == .grid
     }
 
-    private static let gridSteps: [CGFloat] = [22, 50, 80, 120, 180, 280, 400]
-
     private func snapGridSize(_ raw: CGFloat) {
-        let snapped = Self.gridSteps.min(by: { abs($0 - raw) < abs($1 - raw) }) ?? raw
+        let snapped = GridZoom.snap(raw)
         if snapped != viewModel.gridThumbnailSize {
             viewModel.gridThumbnailSize = snapped
         }
@@ -533,7 +531,8 @@ struct DetailView: View {
                     maskModeEnabled: viewModel.inpaint.isMaskingMode,
                     brushRadius: viewModel.inpaint.brushRadius,
                     onMaskUpdate: { bmp in viewModel.inpaint.pendingMaskBitmap = bmp },
-                    onSwipe: handleSwipe
+                    onSwipe: handleSwipe,
+                    onRotate: { $0 == .left ? viewModel.rotateLeft() : viewModel.rotateRight() }
                 )
 
             } else if let err = viewModel.errorMessage {

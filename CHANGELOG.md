@@ -2,11 +2,19 @@
 
 ---
 
-## 1.133.1
+## 1.135.0
 
-**Aufgeräumt**
+**Drehen per Trackpad**
 
-- Der CLI-Befehl `motif` liegt in einer eigenen Datei; das Verhalten bleibt gleich (#5)
+- In der Einzelbildansicht dreht eine Zwei-Finger-Drehgeste das Bild um 90° nach links oder rechts.
+
+---
+
+## 1.134.0
+
+**Pinch im Raster**
+
+- In der Rasteransicht ändert die Pinch-Geste auf dem Trackpad die Größe der Vorschaubilder, in denselben Stufen wie der Schieberegler.
 
 ---
 
