@@ -65,6 +65,14 @@ struct InpaintProcessor {
                     taskStarted: ((Process) -> Void)? = nil) throws -> CGImage {
         try validateSetup(config: config)
 
+        var phaseStart = DispatchTime.now()
+        func logPhase(_ name: String) {
+            let now = DispatchTime.now()
+            let ms = Double(now.uptimeNanoseconds - phaseStart.uptimeNanoseconds) / 1_000_000
+            Log.info(String(format: "INPAINT %@ %.1f ms: %d×%d", name, ms, image.width, image.height))
+            phaseStart = now
+        }
+
         let fm = FileManager.default
         let tmp = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("iPhoto_inpaint_\(UUID().uuidString)")
@@ -114,15 +122,18 @@ struct InpaintProcessor {
 
         let exited = DispatchSemaphore(value: 0)
         task.terminationHandler = { _ in exited.signal() }
+        logPhase("prepare")
         try task.run()
         taskStarted?(task)
         if exited.wait(timeout: .now() + config.timeout) == .timedOut {
             task.terminate()
             if exited.wait(timeout: .now() + 5) == .timedOut { kill(task.processIdentifier, SIGKILL) }
             task.waitUntilExit()
+            logPhase("process")
             throw InpaintError.timedOut(config.timeout)
         }
         task.waitUntilExit()
+        logPhase("process")
         guard task.terminationStatus == 0 else {
             let output = String(decoding: (try? Data(contentsOf: logURL)) ?? Data(), as: UTF8.self)
             throw InpaintError.processExited(task.terminationStatus, tail(output))
@@ -140,6 +151,7 @@ struct InpaintProcessor {
         // CMT works at 256×256, so only its masked pixels may replace the original.
         guard let composed = composite(result, at: crop, onto: image, mask: prepared.mask)
         else { throw InpaintError.imageConversionFailed }
+        logPhase("composite")
         return composed
     }
 

@@ -54,6 +54,7 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
         return 1
     }
 
+    defer { Log.flush() }
     do {
         let result = try InpaintProcessor.run(image: cg, mask: mask, config: config)
         // Without --output the result is saved like in the app.

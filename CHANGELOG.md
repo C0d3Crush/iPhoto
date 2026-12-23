@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.29
+
+**Inpaint-Laufzeit wird messbar**
+
+- Das Protokoll nennt je Lauf die Dauer für Vorbereiten, Modell-Lauf und Zusammenfügen (#187).
+
+---
+
 ## 1.137.28
 
 **Einzel-Export behält die Foto-Metadaten**

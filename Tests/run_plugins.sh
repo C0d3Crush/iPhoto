@@ -272,6 +272,11 @@ else fail "inpaint Teilmaske" "unmaskierte Pixel verändert: $OUT"; fi
 printf '#!/bin/sh\nhead -c 300000 /dev/zero | tr "\\000" x >&2\nhead -c 300000 /dev/zero | tr "\\000" y\ncp "$6/inpaint.png" "$8/"\n' > "$FAKE_CMT/run_inpaint.sh"
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png" --timeout 20); then pass "inpaint viel Ausgabe auf stdout und stderr blockiert nicht"
 else fail "inpaint viel Ausgabe" "${OUT:0:300}"; fi
+LOGHOME="$TMPDIR/loghome"
+OUT=$(CFFIXED_USER_HOME="$LOGHOME" run_fake_inpaint --mask "$TMPDIR/mask_white.png") || true
+PHASES=$(cat "$LOGHOME"/Library/Logs/iPhoto/iPhoto-2*.log 2>/dev/null | grep -oE "INPAINT [a-z]+ [0-9.]+ ms" | awk '{print $2}' | tr '\n' ' ')
+if [ "$PHASES" = "prepare process composite " ]; then pass "inpaint protokolliert die Dauer je Phase"
+else fail "inpaint Phasenzeiten" "'$PHASES' $OUT"; fi
 printf '#!/bin/sh\nexec sleep 30\n' > "$FAKE_CMT/run_inpaint.sh"
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png" --timeout 1); then fail "inpaint Timeout" "Exitcode 0: $OUT"
 else echo "$OUT" | grep -q "abgebrochen" && pass "inpaint hängendes CMT wird nach --timeout abgebrochen" || fail "inpaint Timeout" "$OUT"; fi
