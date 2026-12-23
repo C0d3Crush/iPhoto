@@ -531,7 +531,8 @@ struct DetailView: View {
                     maskModeEnabled: viewModel.inpaint.isMaskingMode,
                     brushRadius: viewModel.inpaint.brushRadius,
                     onMaskUpdate: { bmp in viewModel.inpaint.pendingMaskBitmap = bmp },
-                    onSwipe: handleSwipe
+                    onSwipe: handleSwipe,
+                    onRotate: { $0 == .left ? viewModel.rotateLeft() : viewModel.rotateRight() }
                 )
 
             } else if let err = viewModel.errorMessage {

@@ -293,6 +293,16 @@ test("dequeue verwirft ausstehenden Fortschritt") {
 
 // ── 9. SwipeDetector ─────────────────────────────────────────
 print("\n[9  SwipeDetector]")
+test("Drehgeste liefert eine 90°-Drehung pro Geste") {
+    var rotation = RotationDetector()
+    try assert(rotation.add(degrees: 90) == nil, "ohne begin kein Treffer")
+    rotation.begin()
+    try assert(rotation.add(degrees: 10) == nil)
+    try assert(rotation.add(degrees: 20) == .left)
+    try assert(rotation.add(degrees: 90) == nil)
+    rotation.begin()
+    try assert(rotation.add(degrees: -30) == .right)
+}
 test("Raster-Zoom rastet auf feste Stufen ein") {
     try assert(GridZoom.snap(120 * 1.1) == 120)
     try assert(GridZoom.snap(120 * 1.4) == 180)

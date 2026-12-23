@@ -29,3 +29,26 @@ struct SwipeDetector {
         return sum.x < 0 ? .next : .previous
     }
 }
+
+/// Zwei-Finger-Drehung → höchstens eine 90°-Drehung pro Geste.
+struct RotationDetector {
+    enum Direction { case left, right }
+    static let threshold: CGFloat = 25
+
+    private var sum: CGFloat = 0
+    private var armed = false
+
+    mutating func begin() {
+        sum = 0
+        armed = true
+    }
+
+    // NSEvent.rotation: positive Grad = gegen den Uhrzeigersinn.
+    mutating func add(degrees: CGFloat) -> Direction? {
+        guard armed else { return nil }
+        sum += degrees
+        guard abs(sum) >= Self.threshold else { return nil }
+        armed = false
+        return sum > 0 ? .left : .right
+    }
+}

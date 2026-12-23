@@ -2,6 +2,14 @@
 
 ---
 
+## 1.135.0
+
+**Drehen per Trackpad**
+
+- In der Einzelbildansicht dreht eine Zwei-Finger-Drehgeste das Bild um 90° nach links oder rechts.
+
+---
+
 ## 1.134.0
 
 **Pinch im Raster**
