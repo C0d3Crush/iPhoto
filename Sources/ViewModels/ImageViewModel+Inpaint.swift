@@ -22,15 +22,15 @@ final class InpaintState: ObservableObject {
     var cancelProcess: (() -> Void)? = nil
 
     var cmtDirectory: String {
-        get { UserDefaults.standard.string(forKey: "inpaint.cmtDirectory") ?? "~/.iPhoto/CMT" }
+        get { UserDefaults.standard.string(forKey: "inpaint.cmtDirectory") ?? InpaintProcessor.defaultCMTDirectory }
         set { UserDefaults.standard.set(newValue, forKey: "inpaint.cmtDirectory") }
     }
     var checkpointPath: String {
-        get { UserDefaults.standard.string(forKey: "inpaint.checkpointPath") ?? "~/.iPhoto/CMT/checkpoints/places2.pth" }
+        get { UserDefaults.standard.string(forKey: "inpaint.checkpointPath") ?? InpaintProcessor.defaultCheckpointPath }
         set { UserDefaults.standard.set(newValue, forKey: "inpaint.checkpointPath") }
     }
     var python3Path: String {
-        get { UserDefaults.standard.string(forKey: "inpaint.python3Path") ?? "/usr/local/bin/python3.10" }
+        get { UserDefaults.standard.string(forKey: "inpaint.python3Path") ?? InpaintProcessor.defaultPython3Path }
         set { UserDefaults.standard.set(newValue, forKey: "inpaint.python3Path") }
     }
 }

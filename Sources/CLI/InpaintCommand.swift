@@ -54,26 +54,19 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
         try InpaintProcessor.validateSetup(config: config)
     } catch {
         fputs("Fehler: Inpaint-Setup ungültig — \(error.localizedDescription)\n", stderr)
-        fputs("Tipp: CMT installieren unter https://github.com/vt-vl-lab/3d-photo-inpainting\n", stderr)
+        fputs("Tipp: CMT (Ko & Kim, ICCV 2023) mit demo.py, run_inpaint.sh und checkpoints/places2.pth nach ~/.iPhoto/CMT legen\n", stderr)
         return 1
     }
 
     do {
         let result = try InpaintProcessor.run(image: cg, mask: mask, config: config)
-        let outURL = outputDir.appendingPathExtension("png")
-        try? FileManager.default.createDirectory(
-            at: outputDir.deletingLastPathComponent(),
+        let (outURL, format) = inpaintTarget(outputDir, requested: args.formatGiven ? args.format : nil)
+        try FileManager.default.createDirectory(
+            at: outURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        guard let dest = CGImageDestinationCreateWithURL(outURL as CFURL, "public.png" as CFString, 1, nil) else {
-            fputs("Fehler: Ausgabedatei konnte nicht erstellt werden\n", stderr)
-            return 1
-        }
-        CGImageDestinationAddImage(dest, result, nil)
-        guard CGImageDestinationFinalize(dest) else {
-            fputs("Fehler: Schreiben fehlgeschlagen\n", stderr)
-            return 1
-        }
+        try ImageExporter.exportSingle(image: result, to: outURL, format: format,
+                                       quality: args.quality, sourceURL: input)
         if args.jsonOutput {
             let obj: [String: Any] = ["input": input.lastPathComponent, "output": outURL.path, "ok": true]
             if let d = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]),
@@ -86,4 +79,14 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
         fputs("FAIL \(input.lastPathComponent): \(error.localizedDescription)\n", stderr)
         return 1
     }
+}
+
+// --format wins over the extension; without either the result is a PNG.
+private func inpaintTarget(_ url: URL, requested: ExportFormat?) -> (URL, ExportFormat) {
+    let extensions: [String: ExportFormat] = [
+        "png": .png, "jpg": .jpeg, "jpeg": .jpeg, "tif": .tiff, "tiff": .tiff, "heic": .heif, "heif": .heif
+    ]
+    let named = extensions[url.pathExtension.lowercased()]
+    let format = requested ?? named ?? .png
+    return (named == format ? url : url.appendingPathExtension(format.fileExtension), format)
 }

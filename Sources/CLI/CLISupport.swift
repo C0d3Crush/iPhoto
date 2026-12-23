@@ -9,6 +9,7 @@ import AppKit
 struct CLIArgs {
     var inputs: [URL] = []
     var format: ExportFormat = .jpeg
+    var formatGiven = false
     var outputURL: URL? = nil
     var outputDir: URL? = nil
     var quality: Double = 0.9
@@ -44,9 +45,9 @@ struct CLIArgs {
     var highlightThreshold: Double = 0.08
 
     // inpaint flags
-    var pythonPath: String = "/usr/bin/python3"
-    var cmtPath: String = "~/cmt"
-    var checkpointPath: String = "~/cmt/checkpoints"
+    var pythonPath: String = InpaintProcessor.defaultPython3Path
+    var cmtPath: String = InpaintProcessor.defaultCMTDirectory
+    var checkpointPath: String = InpaintProcessor.defaultCheckpointPath
     var maskPath: String? = nil
     var inpaintTimeout: Double = 300
 }
@@ -68,6 +69,7 @@ func parseArgs(_ args: [String]) -> CLIArgs? {
                 return nil
             }
             result.format = fmt
+            result.formatGiven = true
         case "--output":
             i += 1
             guard i < args.count else { fputs("Fehler: --output braucht einen Pfad\n", stderr); return nil }
