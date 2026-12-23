@@ -269,6 +269,16 @@ EOF
 then pass "inpaint ersetzt nur maskierte Pixel"
 else fail "inpaint Teilmaske" "unmaskierte Pixel verändert: $OUT"; fi
 
+printf '#!/bin/sh\nhead -c 300000 /dev/zero | tr "\\000" x >&2\nhead -c 300000 /dev/zero | tr "\\000" y\ncp "$6/inpaint.png" "$8/"\n' > "$FAKE_CMT/run_inpaint.sh"
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png" --timeout 20); then pass "inpaint viel Ausgabe auf stdout und stderr blockiert nicht"
+else fail "inpaint viel Ausgabe" "${OUT:0:300}"; fi
+printf '#!/bin/sh\nexec sleep 30\n' > "$FAKE_CMT/run_inpaint.sh"
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png" --timeout 1); then fail "inpaint Timeout" "Exitcode 0: $OUT"
+else echo "$OUT" | grep -q "abgebrochen" && pass "inpaint hängendes CMT wird nach --timeout abgebrochen" || fail "inpaint Timeout" "$OUT"; fi
+printf '#!/bin/sh\nfor i in 1 2 3 4 5; do echo "zeile$i" >&2; done\nexit 3\n' > "$FAKE_CMT/run_inpaint.sh"
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png"); then fail "inpaint CMT-Fehler" "Exitcode 0: $OUT"
+else { echo "$OUT" | grep -q "zeile5" && ! echo "$OUT" | grep -q "zeile1"; } && pass "inpaint Fehlermeldung zeigt das Ende der Ausgabe" || fail "inpaint CMT-Fehler" "$OUT"; fi
+
 chmod -x "$FAKE_CMT/run_inpaint.sh"
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png"); then fail "inpaint ohne Startskript" "Exitcode 0: $OUT"
 else echo "$OUT" | grep -q "chmod +x run_inpaint.sh" && pass "inpaint nicht ausführbares Startskript wird erklärt" || fail "inpaint ohne Startskript" "$OUT"; fi

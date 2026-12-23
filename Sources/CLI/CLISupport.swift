@@ -48,6 +48,7 @@ struct CLIArgs {
     var cmtPath: String = "~/cmt"
     var checkpointPath: String = "~/cmt/checkpoints"
     var maskPath: String? = nil
+    var inpaintTimeout: Double = 300
 }
 
 func parseArgs(_ args: [String]) -> CLIArgs? {
@@ -176,6 +177,12 @@ func parseArgs(_ args: [String]) -> CLIArgs? {
             i += 1
             guard i < args.count else { fputs("Fehler: --mask braucht einen Pfad\n", stderr); return nil }
             result.maskPath = args[i]
+        case "--timeout":
+            i += 1
+            guard i < args.count, let v = Double(args[i]), v > 0, v <= 86_400 else {
+                fputs("Fehler: --timeout braucht Sekunden (1–86400)\n", stderr); return nil
+            }
+            result.inpaintTimeout = v
         case "--checkpoint":
             i += 1
             guard i < args.count else { fputs("Fehler: --checkpoint braucht einen Pfad\n", stderr); return nil }
