@@ -59,7 +59,8 @@ struct RAWImageDecoder {
         return true
     }
 
-    static func decode(url: URL) throws -> CGImage {
+    // keepDepth is for export only: the display stays at 8 bit to save memory.
+    static func decode(url: URL, keepDepth: Bool = false) throws -> CGImage {
         // macOS 11: Der System-RAW-Decoder für RAF crasht mit SIGSEGV — ImageIO überspringen.
         if url.pathExtension.lowercased() == "raf" {
             if #available(macOS 12.0, *) {
@@ -72,7 +73,7 @@ struct RAWImageDecoder {
         }
 
         // Versuch 1: ImageIO (funktioniert für alle Standard-Formate + RAW auf macOS 12+)
-        if let image = decodeViaImageIO(url: url) {
+        if let image = decodeViaImageIO(url: url, keepDepth: keepDepth) {
             return image
         }
 
@@ -136,7 +137,7 @@ struct RAWImageDecoder {
 
     // MARK: - Private
 
-    private static func decodeViaImageIO(url: URL) -> CGImage? {
+    private static func decodeViaImageIO(url: URL, keepDepth: Bool) -> CGImage? {
         let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
         guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions as CFDictionary) else {
             Log.error("ERROR decoder imageio-source-failed ext=\(url.pathExtension.lowercased()) detail=\(url.lastPathComponent)")
@@ -152,8 +153,8 @@ struct RAWImageDecoder {
         // → SIGILL bei SwiftUI-Render (Bug #40/#41, Vollbild-Pfad).
         // materialize erzwingt eigenständigen Buffer — kein ?? oriented Fallback,
         // da oriented auch das dangling lazy CGImage sein kann.
-        let oriented = applyExifOrientation(image, source: source)
-        return materialize(oriented)
+        let oriented = applyExifOrientation(image, source: source, keepDepth: keepDepth)
+        return materialize(oriented, keepDepth: keepDepth)
     }
 
     // Liest den JPEG-Preview der im RAF-Dateiheader referenziert ist.
@@ -287,13 +288,13 @@ struct RAWImageDecoder {
     // Puffer freigegeben wird bevor SwiftUI das Bild rendert (Bug #40, #41).
     // Gibt nil zurück wenn der Kontext nicht erstellt werden kann — Caller DARF
     // NICHT auf das Original-CGImage als Fallback zurückfallen, da es dangling ist.
-    private static func materialize(_ image: CGImage) -> CGImage? {
+    private static func materialize(_ image: CGImage, keepDepth: Bool = false) -> CGImage? {
         let w = image.width, h = image.height
         guard w > 0, h > 0 else { return image }
         let space = CGColorSpaceCreateDeviceRGB()
         let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
         guard let ctx = CGContext(data: nil, width: w, height: h,
-                                  bitsPerComponent: 8, bytesPerRow: 0,
+                                  bitsPerComponent: keepDepth && image.bitsPerComponent > 8 ? 16 : 8, bytesPerRow: 0,
                                   space: space, bitmapInfo: bitmapInfo) else {
             Log.error("ERROR decoder materialize-ctx-failed size=\(w)x\(h)")
             return nil
@@ -302,14 +303,14 @@ struct RAWImageDecoder {
         return ctx.makeImage()
     }
 
-    private static func applyExifOrientation(_ image: CGImage, source: CGImageSource) -> CGImage {
+    private static func applyExifOrientation(_ image: CGImage, source: CGImageSource, keepDepth: Bool = false) -> CGImage {
         guard let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let raw = props[kCGImagePropertyOrientation] as? UInt32,
               let orientation = CGImagePropertyOrientation(rawValue: raw),
               orientation != .up else {
             // .up rotation: return image as-is, but materialize first so the caller gets an
             // independent CGImage that survives after jpegData/source are freed (Bug #43).
-            return materialize(image) ?? image
+            return materialize(image, keepDepth: keepDepth) ?? image
         }
         ciSemaphore.wait()
         defer { ciSemaphore.signal() }
@@ -318,12 +319,14 @@ struct RAWImageDecoder {
         let ci = CIImage(cgImage: image).oriented(orientation)
         iphotoBreadcrumb("applyExifOrientation: CIContext.createCGImage")
         Log.trace("CIContext.createCGImage: \(Int(ci.extent.width))×\(Int(ci.extent.height))")
-        let result = sharedSRGBCIContext.createCGImage(ci, from: ci.extent)
+        let deep = keepDepth && image.bitsPerComponent > 8
+        let result = sharedSRGBCIContext.createCGImage(ci, from: ci.extent, format: deep ? .RGBA16 : .RGBA8,
+                                                       colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
         iphotoBreadcrumb("applyExifOrientation: done")
         // CIContext can return nil on macOS 11 under memory pressure. Fall back to materializing
         // the lazy CGImage (source still alive here) rather than returning the dangling original
         // (Bug #43: dangling lazy CGImage → SIGILL on main thread when SwiftUI renders).
-        return result ?? materialize(image) ?? image
+        return result ?? materialize(image, keepDepth: keepDepth) ?? image
     }
 
     private static func scaledDown(_ image: CGImage, maxDimension: Int) -> CGImage {

@@ -329,6 +329,20 @@ else
     fail "inpaint graceful failure" "Hätte fehlschlagen sollen (Exitcode 0 zurückgegeben)"
 fi
 
+echo "--- Export Bittiefe ---"
+python3 - "$TMPDIR/tief.png" <<'PY'
+import struct, zlib, sys
+def chunk(n, d):
+    return struct.pack('>I', len(d)) + n + d + struct.pack('>I', zlib.crc32(n + d) & 0xffffffff)
+ihdr = struct.pack('>IIBBBBB', 4, 4, 16, 2, 0, 0, 0)
+raw = (b'\x00' + b'\x12\x34' * 12) * 4
+open(sys.argv[1], 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+PY
+# Byte 24 einer PNG-Datei ist die Bittiefe
+if OUT=$("$BIN" export "$TMPDIR/tief.png" --format png --output "$TMPDIR/tief_out.png" 2>&1) && [ "$(xxd -s 24 -l 1 -p "$TMPDIR/tief_out.png")" = "10" ]; then
+    pass "export PNG behält 16 Bit"
+else fail "export 16 Bit" "$OUT"; fi
+
 # ---------------------------------------------------------------------------
 # plugins list — at least 9 panels (builtins) are listed
 # ---------------------------------------------------------------------------

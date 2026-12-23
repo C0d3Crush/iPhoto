@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.27
+
+**16-Bit-Fotos behalten beim Export ihre Tiefe**
+
+- Export als TIFF oder PNG reduziert 16-Bit-Quellen nicht mehr auf 8 Bit (#232).
+
+---
+
 ## 1.137.26
 
 **Retuschen werden nicht mehr überschrieben**

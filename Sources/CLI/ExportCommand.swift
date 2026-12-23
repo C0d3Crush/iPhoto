@@ -67,14 +67,14 @@ func offMain<T>(_ work: () throws -> T) throws -> T {
     }
 }
 
-func decodeOffMain(url: URL) throws -> CGImage {
-    try offMain { try RAWImageDecoder.decode(url: url) }
+func decodeOffMain(url: URL, keepDepth: Bool = false) throws -> CGImage {
+    try offMain { try RAWImageDecoder.decode(url: url, keepDepth: keepDepth) }
 }
 
 @discardableResult
 private func exportOne(input: URL, output: URL, format: ExportFormat, quality: Double, silent: Bool = false) -> Bool {
     do {
-        let image = try decodeOffMain(url: input)
+        let image = try decodeOffMain(url: input, keepDepth: !format.supportsQuality)
         try ImageExporter.exportSingle(image: image, to: output, format: format, quality: quality, sourceURL: input)
         guard FileManager.default.fileExists(atPath: output.path),
               let attrs = try? FileManager.default.attributesOfItem(atPath: output.path),

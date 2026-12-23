@@ -338,10 +338,10 @@ struct ExportSheet: View {
                 do {
                     if let adj = adjustments {
                         image = try AdjustmentRenderer.renderForExport(document: doc, adjustments: adj)
-                    } else if let cached = doc.cgImage {
+                    } else if fmt.supportsQuality, let cached = doc.cgImage {
                         image = cached
                     } else {
-                        image = try RAWImageDecoder.decode(url: doc.url)
+                        image = try RAWImageDecoder.decode(url: doc.url, keepDepth: !fmt.supportsQuality)
                     }
                 } catch {
                     Log.error("ERROR export format=\(fmt.fileExtension) detail=decode-failed: \(error.localizedDescription)")
