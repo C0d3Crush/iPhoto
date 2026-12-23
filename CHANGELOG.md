@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.17
+
+**Schnellere „Nicht in Album“-Suche**
+
+- Intelligente Ordner mit der Regel „nicht in Album“ filtern große Bibliotheken rund doppelt so schnell. (#192)
+
+---
+
 ## 1.137.16
 
 **UI-Forschung: Tastenkürzel abgeglichen**
