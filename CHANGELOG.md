@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.12
+
+**UI-Forschung: Latenz beim Bildwechsel**
+
+- Abgleich mit der Anwendung unter `research/studien/latenz.md`, neuer Vorschlag in #222.
+
+---
+
 ## 1.137.11
 
 **Schnellere Vorschau bei Dynamik und Farbton**
