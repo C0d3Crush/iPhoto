@@ -1,6 +1,7 @@
 import Foundation
 import CoreGraphics
 import ImageIO
+import Accelerate
 
 struct InpaintProcessor {
 
@@ -73,10 +74,15 @@ struct InpaintProcessor {
         try fm.createDirectory(at: maskDir, withIntermediateDirectories: true)
         try fm.createDirectory(at: outDir,  withIntermediateDirectories: true)
 
-        guard savePNG(image, to: imgDir.appendingPathComponent("inpaint.png")) else { throw InpaintError.writeFailed }
-
         let grayMask = binaryMask(mask)?.image ?? mask
-        guard savePNG(grayMask, to: maskDir.appendingPathComponent("inpaint.png")) else { throw InpaintError.writeFailed }
+        guard let prepared = prepare(mask: grayMask, width: image.width, height: image.height)
+        else { throw InpaintError.imageConversionFailed }
+        guard let crop = prepared.crop else { return image }   // nothing painted
+        guard let imageCrop = image.cropping(to: crop),
+              let maskCrop = prepared.modelMask.cropping(to: crop),
+              savePNG(imageCrop, to: imgDir.appendingPathComponent("inpaint.png")),
+              savePNG(maskCrop, to: maskDir.appendingPathComponent("inpaint.png"))
+        else { throw InpaintError.writeFailed }
 
         let cmtDir = expand(config.cmtDirectory)
         let python = expand(config.python3Path)
@@ -127,14 +133,56 @@ struct InpaintProcessor {
         else { throw InpaintError.imageConversionFailed }
 
         // CMT works at 256×256, so only its masked pixels may replace the original.
-        guard let composed = composite(result, onto: image, mask: grayMask)
+        guard let composed = composite(result, at: crop, onto: image, mask: prepared.mask)
         else { throw InpaintError.imageConversionFailed }
         return composed
     }
 
     // MARK: - Helpers
 
-    private static func composite(_ fill: CGImage, onto original: CGImage, mask: CGImage) -> CGImage? {
+    /// Mask at image size, the widened mask for the model, and the square region CMT gets to see.
+    private static func prepare(mask: CGImage, width w: Int, height h: Int)
+        -> (mask: CGImage, modelMask: CGImage, crop: CGRect?)? {
+        let gray = CGColorSpaceCreateDeviceGray()
+        func context() -> CGContext? {
+            CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                      space: gray, bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        }
+        guard let full = context(), let wide = context() else { return nil }
+        full.interpolationQuality = .none
+        full.draw(mask, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let src = full.data, let dst = wide.data, let fullImage = full.makeImage() else { return nil }
+
+        let pixels = src.bindMemory(to: UInt8.self, capacity: w * h)
+        var minX = w, minY = h, maxX = -1, maxY = -1
+        for y in 0 ..< h {
+            for x in 0 ..< w where pixels[y * w + x] > 127 {
+                minX = min(minX, x); maxX = max(maxX, x)
+                minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        guard maxX >= 0 else { return (fullImage, fullImage, nil) }
+
+        // At least twice the painted area as context; small spots keep native resolution.
+        let side = max(2 * max(maxX - minX + 1, maxY - minY + 1), 256)
+        let cw = min(side, w), ch = min(side, h)
+        let x = min(max((minX + maxX + 1 - cw) / 2, 0), w - cw)
+        let y = min(max((minY + maxY + 1 - ch) / 2, 0), h - ch)
+
+        // demo.py shrinks by nearest neighbour; without widening, thin strokes lose pixels.
+        let longest = max(cw, ch)
+        let radius: Int = longest > 256 ? (2 * longest + 255) / 256 : 0
+        let kernel = vImagePixelCount(2 * radius + 1)
+        var inBuf = vImage_Buffer(data: src, height: vImagePixelCount(h), width: vImagePixelCount(w), rowBytes: w)
+        var outBuf = vImage_Buffer(data: dst, height: vImagePixelCount(h), width: vImagePixelCount(w), rowBytes: w)
+        guard vImageMax_Planar8(&inBuf, &outBuf, nil, 0, 0, kernel, kernel,
+                                vImage_Flags(kvImageNoFlags)) == kvImageNoError,
+              let wideImage = wide.makeImage() else { return nil }
+        return (fullImage, wideImage, CGRect(x: x, y: y, width: cw, height: ch))
+    }
+
+    private static func composite(_ fill: CGImage, at crop: CGRect, onto original: CGImage,
+                                  mask: CGImage) -> CGImage? {
         let rect = CGRect(x: 0, y: 0, width: original.width, height: original.height)
         let space = original.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
             ?? CGColorSpaceCreateDeviceRGB()
@@ -145,7 +193,10 @@ struct InpaintProcessor {
         ctx.draw(original, in: rect)
         ctx.clip(to: rect, mask: mask)
         // demo.py ignores color profiles: its values are still in the original's space.
-        ctx.draw(fill.copy(colorSpace: space) ?? fill, in: rect)
+        // cropping(to:) counts from the top, the context from the bottom.
+        let target = CGRect(x: crop.minX, y: rect.height - crop.maxY,
+                            width: crop.width, height: crop.height)
+        ctx.draw(fill.copy(colorSpace: space) ?? fill, in: target)
         return ctx.makeImage()
     }
 

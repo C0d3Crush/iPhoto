@@ -2,12 +2,77 @@
 
 ---
 
-## 1.137.8
+## 1.137.16
 
 **Inpaint hängt nicht mehr**
 
 - Viel Ausgabe von CMT blockiert den Lauf nicht mehr, und ein hängender Lauf wird nach 300 s abgebrochen (`--timeout` in der CLI).
 - Abbrechen wirkt auch, wenn der Prozess gerade erst startet; Fehlermeldungen zeigen das Ende der Ausgabe (#182).
+
+---
+
+## 1.137.15
+
+**UI-Forschung: Accessibility abgeglichen**
+
+- Studie und WCAG-Kriterien mit der App verglichen; Verbesserungen als #225, #226 und #227 erfasst.
+
+---
+
+## 1.137.14
+
+**Inpaint entfernt auch dünne Striche und liefert mehr Details**
+
+- Das Modell bekommt nur noch den Ausschnitt um die Maske, statt das ganze Foto zu verkleinern.
+- Dünne Masken auf großen Bildern lassen keine Reste mehr stehen.
+
+---
+
+## 1.137.13
+
+**UI-Forschung: Bildorganisation und Wiederfinden**
+
+- Abgleich mit der Anwendung unter `research/studien/organisation.md`, neue Vorschläge in #223 und #224.
+
+---
+
+## 1.137.12
+
+**UI-Forschung: Latenz beim Bildwechsel**
+
+- Abgleich mit der Anwendung unter `research/studien/latenz.md`, neuer Vorschlag in #222.
+
+---
+
+## 1.137.11
+
+**Schnellere Vorschau bei Dynamik und Farbton**
+
+- Die Farbtabelle wird nur noch neu berechnet, wenn sich Dynamik oder Farbton ändern. Das spart knapp 9 ms pro Vorschaubild beim Ziehen anderer Regler. (#191)
+
+---
+
+## 1.137.10
+
+**UI-Forschung: Undo und Bestätigungsdialoge**
+
+- Abgleich mit der Anwendung unter `research/studien/undo-bestaetigung.md`, neue Vorschläge in #219, #220 und #221.
+
+---
+
+## 1.137.9
+
+**UI-Forschung: Fehlerrückmeldung und Status**
+
+- Studien zu Fehlermeldungen und Fortschrittsanzeigen unter `research/studien/fehler-status.md` mit der Anwendung abgeglichen.
+
+---
+
+## 1.137.8
+
+**UI-Forschung: Paarvergleich**
+
+- Studien zu Paarvergleich und Bewertungsverfahren unter `research/studien/paarvergleich.md` mit dem Duell-Modus abgeglichen.
 
 ---
 

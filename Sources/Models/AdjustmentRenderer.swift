@@ -262,15 +262,30 @@ enum AdjustmentRenderer {
         return out
     }
 
+    // Building a cube costs ~9 ms and every slider tick renders, so keep the recent ones (512 KB each).
+    private static let okLabCubes: NSCache<NSString, NSData> = {
+        let cache = NSCache<NSString, NSData>()
+        cache.countLimit = 8
+        return cache
+    }()
+
+    private static func okLabCube(vibrance: Float, hue: Float, size: Int) -> NSData {
+        let key = "\(vibrance.bitPattern):\(hue.bitPattern)" as NSString
+        if let cached = okLabCubes.object(forKey: key) { return cached }
+        var values = [Float](repeating: 0, count: size * size * size * 4)
+        iphoto_oklab_lut(vibrance, hue, &values, UInt32(size))
+        let cube = values.withUnsafeBufferPointer { Data(buffer: $0) } as NSData
+        okLabCubes.setObject(cube, forKey: key)
+        return cube
+    }
+
     static func applyOkLabAdjustments(_ ci: CIImage, snap: AdjustmentState) -> CIImage {
         guard snap.vibrance != 0.0 || snap.hue != 0.0 else { return ci }
         let size = 32
-        var cubeData = [Float](repeating: 0, count: size * size * size * 4)
-        iphoto_oklab_lut(Float(snap.vibrance), Float(snap.hue), &cubeData, UInt32(size))
+        let cube = okLabCube(vibrance: Float(snap.vibrance), hue: Float(snap.hue), size: size)
         guard let f = CIFilter(name: "CIColorCube") else { return ci }
         f.setValue(size, forKey: "inputCubeDimension")
-        f.setValue(Data(bytes: cubeData, count: cubeData.count * MemoryLayout<Float>.size) as NSData,
-                   forKey: "inputCubeData")
+        f.setValue(cube, forKey: "inputCubeData")
         f.setValue(ci, forKey: kCIInputImageKey)
         return f.outputImage ?? ci
     }

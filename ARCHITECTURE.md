@@ -347,7 +347,7 @@ people       (id PK, name, created_at)
 
 `main.swift` enthält nur `printUsage()` und den Dispatch; jeder Befehl hat eine eigene `*Command.swift`, Argument-Parsing und gemeinsame Helfer liegen in `CLISupport.swift`. Neue CLI-Dateien müssen in `build.sh` eingetragen werden.
 
-`build/iphoto-cli` ist ein eigenständiges Kommandozeilen-Tool. Kompiliert **ohne AppKit**.
+`build/iphoto-cli` ist ein eigenständiges Kommandozeilen-Tool. Es läuft ohne Oberfläche, linkt aber wie die App gegen AppKit.
 
 Für Skripte und Tests (`Tests/run_plugins.sh`) lassen sich die Datenquellen umleiten, ohne die echte Bibliothek anzufassen: `IPHOTO_CATALOG_DB`, `IPHOTO_ALBUMS_JSON`, `IPHOTO_ALBUMFOLDERS_FILE`, `IPHOTO_WATCHED_FILE`, `IPHOTO_PROJECTS_FILE`, `IPHOTO_BOOKMARKS_FILE`, `IPHOTO_BUGREPORT_DIR`, `IPHOTO_LOG_FILE`.
 
@@ -468,6 +468,7 @@ iphoto-cli plugins enable|disable <plugin-id> [--json]
 iphoto-cli plugin run --command <befehl> --path <bildpfad>
 iphoto-cli bugreport list|show|fix|reopen|path [--fixed|--all] [--json]
 iphoto-cli viewmode get|set <grid|list|columns|gallery> [--json]
+iphoto-cli crashreport build [--log <datei>] [--json]
 ```
 
 ---

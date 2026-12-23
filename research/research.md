@@ -6,12 +6,12 @@ Anleitung: [PROMPT.md](PROMPT.md) · Ist-Zustand: [ui-analyse.md](ui-analyse.md)
 | Thema | Status | Issues |
 |---|---|---|
 | [Foto-Culling](studien/culling.md): Bewerten, Auto-Advance, Mehrfachauswahl | abgeglichen | #208, #209 |
-| Paarvergleich und Rating-Verfahren (ELO, Ermüdung) | offen | – |
-| Fehlerrückmeldung und Systemstatus | offen | – |
-| Undo vs. Bestätigungsdialoge | offen | – |
-| Wahrgenommene Latenz beim Bildwechsel | offen | – |
-| Bildorganisation und Wiederfinden | offen | – |
-| Accessibility (VoiceOver, Zielgrößen, Kontrast) | offen | – |
+| [Paarvergleich und Rating-Verfahren](studien/paarvergleich.md) (ELO, Ermüdung) | abgeglichen | #213, #214, #215 |
+| [Fehlerrückmeldung und Systemstatus](studien/fehler-status.md) | abgeglichen | #216, #217 (#189) |
+| [Undo vs. Bestätigungsdialoge](studien/undo-bestaetigung.md) | abgeglichen | #219, #220, #221 |
+| [Wahrgenommene Latenz beim Bildwechsel](studien/latenz.md) | abgeglichen | #222 (#144) |
+| [Bildorganisation und Wiederfinden](studien/organisation.md) | abgeglichen | #223, #224 |
+| [Accessibility](studien/accessibility.md) (VoiceOver, Zielgrößen, Kontrast) | abgeglichen | #225, #226, #227 |
 | Tastenkürzel: Lernen und Auffindbarkeit | offen | – |
 
 ## Forschungslücken
@@ -20,3 +20,9 @@ Noch nicht untersucht (Phase 4).
 ## Verlauf
 1. 2026-12-23: Phase 1, UI-Analyse.
 2. 2026-12-23: Culling recherchiert und abgeglichen. Vormerken für Bildorganisation: Huynh et al. 2005, *Time Quilt*, CHI.
+3. 2026-12-23: Paarvergleich recherchiert und abgeglichen.
+4. 2026-12-23: Fehlerrückmeldung und Status recherchiert und abgeglichen.
+5. 2026-12-23: Undo vs. Bestätigung recherchiert und abgeglichen.
+6. 2026-12-23: Latenz beim Bildwechsel recherchiert und abgeglichen.
+7. 2026-12-23: Bildorganisation und Wiederfinden recherchiert und abgeglichen.
+8. 2026-12-23: Accessibility recherchiert und abgeglichen.
