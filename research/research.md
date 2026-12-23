@@ -6,7 +6,7 @@ Anleitung: [PROMPT.md](PROMPT.md) · Ist-Zustand: [ui-analyse.md](ui-analyse.md)
 | Thema | Status | Issues |
 |---|---|---|
 | [Foto-Culling](studien/culling.md): Bewerten, Auto-Advance, Mehrfachauswahl | abgeglichen | #208, #209 |
-| Paarvergleich und Rating-Verfahren (ELO, Ermüdung) | offen | – |
+| [Paarvergleich und Rating-Verfahren](studien/paarvergleich.md) (ELO, Ermüdung) | abgeglichen | #213, #214, #215 |
 | Fehlerrückmeldung und Systemstatus | offen | – |
 | Undo vs. Bestätigungsdialoge | offen | – |
 | Wahrgenommene Latenz beim Bildwechsel | offen | – |
@@ -20,3 +20,4 @@ Noch nicht untersucht (Phase 4).
 ## Verlauf
 1. 2026-12-23: Phase 1, UI-Analyse.
 2. 2026-12-23: Culling recherchiert und abgeglichen. Vormerken für Bildorganisation: Huynh et al. 2005, *Time Quilt*, CHI.
+3. 2026-12-23: Paarvergleich recherchiert und abgeglichen.
