@@ -2,6 +2,15 @@
 
 ---
 
+## 1.137.26
+
+**Retuschen werden nicht mehr überschrieben**
+
+- „Als Datei sichern“ wählt einen freien Namen (`_inpaint`, `_inpaint_2`, …).
+- TIFF- und PNG-Fotos bleiben in ihrem Format (#184).
+
+---
+
 ## 1.137.25
 
 **Inpaint in der Kommandozeile findet die Installation der App**

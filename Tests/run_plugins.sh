@@ -294,6 +294,22 @@ OUT=$("$BIN" inpaint "$INPUT_PNG" --output "$NAMED" --mask "$TMPDIR/mask_white.p
 if echo "$OUT" | grep -qE "python3\.10|\.iPhoto/CMT"; then pass "inpaint Standardpfade wie in der App"
 else fail "inpaint Standardpfade" "$OUT"; fi
 
+SAVE="$TMPDIR/save"
+mkdir -p "$SAVE"
+cp "$INPUT_PNG" "$SAVE/foto.png"
+sips -s format tiff "$INPUT_PNG" --out "$SAVE/scan.tif" >/dev/null
+sips -s format jpeg "$INPUT_PNG" --out "$SAVE/bild.jpg" >/dev/null
+save_inpaint() {
+    "$BIN" inpaint "$SAVE/$1" --mask "$TMPDIR/mask_white.png" --python /bin/sh \
+        --cmt "$FAKE_CMT" --checkpoint "$FAKE_CMT/checkpoints" 2>&1
+}
+if OUT=$(save_inpaint foto.png && save_inpaint foto.png) && [ -s "$SAVE/foto_inpaint.png" ] && [ -s "$SAVE/foto_inpaint_2.png" ]; then
+    pass "inpaint zweimal sichern erzeugt zwei Dateien"
+else fail "inpaint zweimal sichern" "$OUT"; fi
+if OUT=$(save_inpaint scan.tif && save_inpaint bild.jpg) && [ -s "$SAVE/scan_inpaint.tiff" ] && [ -s "$SAVE/bild_inpaint.jpg" ]; then
+    pass "inpaint sichern behält TIFF, sonst JPEG"
+else fail "inpaint sichern Format" "$OUT"; fi
+
 chmod -x "$FAKE_CMT/run_inpaint.sh"
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png"); then fail "inpaint ohne Startskript" "Exitcode 0: $OUT"
 else echo "$OUT" | grep -q "chmod +x run_inpaint.sh" && pass "inpaint nicht ausführbares Startskript wird erklärt" || fail "inpaint ohne Startskript" "$OUT"; fi

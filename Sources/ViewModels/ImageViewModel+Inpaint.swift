@@ -112,12 +112,10 @@ extension ImageViewModel {
     func saveInpaintResult() {
         guard let result = inpaint.resultImage,
               let sourceURL = inpaint.runURL ?? collection.currentDocument?.url else { return }
-        let stem = (sourceURL.deletingPathExtension().lastPathComponent)
-        let name = "\(stem)_inpaint.jpg"
-        let destURL = sourceURL.deletingLastPathComponent().appendingPathComponent(name)
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             do {
-                try ImageExporter.exportSingle(image: result, to: destURL, format: .jpeg, quality: 0.95, sourceURL: sourceURL)
+                let (destURL, format) = InpaintProcessor.saveTarget(for: sourceURL)
+                try ImageExporter.exportSingle(image: result, to: destURL, format: format, quality: 0.95, sourceURL: sourceURL)
                 DispatchQueue.main.async { [weak self] in
                     guard let self = self else { return }
                     self.clearInpaint()

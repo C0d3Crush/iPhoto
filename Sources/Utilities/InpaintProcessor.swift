@@ -145,6 +145,25 @@ struct InpaintProcessor {
 
     // MARK: - Helpers
 
+    /// Next free `<name>_inpaint[_n]` beside the source. TIFF and PNG keep their format, the rest becomes JPEG.
+    static func saveTarget(for source: URL) -> (url: URL, format: ExportFormat) {
+        let format: ExportFormat
+        switch source.pathExtension.lowercased() {
+        case "tif", "tiff": format = .tiff
+        case "png":         format = .png
+        default:            format = .jpeg
+        }
+        let folder = source.deletingLastPathComponent()
+        let stem = source.deletingPathExtension().lastPathComponent + "_inpaint"
+        var url = folder.appendingPathComponent("\(stem).\(format.fileExtension)")
+        var n = 2
+        while FileManager.default.fileExists(atPath: url.path) {
+            url = folder.appendingPathComponent("\(stem)_\(n).\(format.fileExtension)")
+            n += 1
+        }
+        return (url, format)
+    }
+
     /// Mask at image size, the widened mask for the model, and the square region CMT gets to see.
     private static func prepare(mask: CGImage, width w: Int, height h: Int)
         -> (mask: CGImage, modelMask: CGImage, crop: CGRect?)? {
