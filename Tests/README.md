@@ -5,6 +5,7 @@
 ```bash
 ./Tests/run_library.sh   # Bibliotheks-Skalierungstest
 ./Tests/run_bench.sh     # Performance-Benchmarks
+./Tests/run_perf.sh      # CLI-Latenztests (setzt build/iphoto-cli voraus)
 ./Tests/run_catalog.sh      # SQLite-Katalog-Tests
 ./Tests/run_librarystore.sh # LibraryStore-JSON-Persistenz-Tests
 ./Tests/test_formats.sh     # Export-Format-Regression
@@ -56,6 +57,17 @@ Laufzeit: ~5–7 Minuten (dominiert von Sektion 7: 1000 Export-Operationen paral
 Ausgabe: Min / Avg / Median / p95 / Max pro Benchmark.  
 **FAIL bedeutet:** Avg-Wert überschreitet die Schwelle (alle anderen Statistiken sind informativ).  
 Laufzeit: ~1–3 Minuten.
+
+---
+
+## run_perf.sh — CLI-Latenztests
+
+**Was wird getestet:** Laufzeit von `iphoto-cli`-Befehlen (Katalog, Scan, Export, Clustering) gegen feste Schwellwerte, mit temporärer Katalog-DB.
+
+Voraussetzung: `./build.sh` muss vorher ausgeführt worden sein.
+
+**FAIL bedeutet:** Schwellwert überschritten, ein gemessener oder vorbereitender Befehl endet mit Exit-Code ≠ 0, oder eine benötigte ID (Album) fehlt.  
+Nicht Teil der CI. Die Ausgabe wird zusätzlich nach `Tests/results/` geschrieben.
 
 ---
 

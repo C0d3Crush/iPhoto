@@ -2,6 +2,13 @@
 
 ---
 
+## 1.130.9
+
+**Latenztests erkennen fehlgeschlagene Befehle**
+
+- `run_perf.sh` meldet FAIL, wenn ein gemessener oder vorbereitender Befehl abbricht oder eine Album-ID fehlt
+- `run_perf.sh` in README und CLAUDE.md dokumentiert
+
 ## 1.130.8
 
 **Einheitliche Kameranamen und Test für `motif list`**

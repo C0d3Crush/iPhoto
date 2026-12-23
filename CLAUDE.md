@@ -49,6 +49,7 @@ No XCTest / SPM. Each test suite is its own `swiftc` compile + run, driven by sh
 ```bash
 ./Tests/run_library.sh       # Skalierungstest 10/100/500/1000 Bilder (5–7 min)
 ./Tests/run_bench.sh         # Absolute Perf-Benchmarks 2/12/24 MP (1–3 min)
+./Tests/run_perf.sh          # CLI-Latenztests mit Schwellwerten (setzt build/iphoto-cli voraus)
 ./Tests/run_catalog.sh       # SQLite-Katalog-Korrektheit (<30 s)
 ./Tests/run_librarystore.sh  # JSON-Persistenz für Alben/SmartFolders/WatchedFolders (<10 s)
 ./Tests/run_adjustments.sh   # Adjustment-Pipeline Roundtrips
@@ -56,7 +57,7 @@ No XCTest / SPM. Each test suite is its own `swiftc` compile + run, driven by sh
 ./Tests/test_formats.sh      # CLI-Export Regression (setzt build/iphoto-cli voraus)
 ```
 
-CI (`.github/workflows/build.yml`) runs on macos-latest against every push/PR to `main`: `./build.sh` + stacking + catalog + adjustments + librarystore + test_formats. The heavy `run_library.sh` and `run_bench.sh` are **not** part of CI — run them locally when touching decoder/export/thumbnail paths.
+CI (`.github/workflows/build.yml`) runs on macos-latest against every push/PR to `main`: `./build.sh` + stacking + catalog + adjustments + librarystore + test_formats. The heavy `run_library.sh`, `run_bench.sh` and `run_perf.sh` are **not** part of CI — run them locally when touching decoder/export/thumbnail paths.
 
 Deep context lives in `ARCHITECTURE.md` (module map, threading model) and `STRATEGY.md` (product direction). `Tests/README.md` documents each suite's thresholds and pass/fail semantics.
 
