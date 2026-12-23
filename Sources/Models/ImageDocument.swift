@@ -41,15 +41,20 @@ struct ImageDocument: Identifiable, Equatable {
         didSet {
             exifHDR = nil
             exifSequence = nil
+            captureYear = nil
             for entry in metadata {
                 if entry.key == "exif.HDR" { exifHDR = entry.value == "Ja" }
                 else if entry.key == "exif.SequenceNumber" { exifSequence = Int(entry.value) }
+                else if entry.key == "exif.DateTimeOriginal", entry.value.count >= 4,
+                        let y = Int(entry.value.prefix(4)), y > 1800 { captureYear = y }
             }
         }
     }
     // Aus metadata abgeleitet, damit Zellen und Sortierung nicht linear suchen (#114, #151)
     private(set) var exifHDR: Bool? = nil
     private(set) var exifSequence: Int? = nil
+    private(set) var captureYear: Int? = nil
+    let isVideo: Bool
     var rating: Int = 0
     var flagStatus: FlagStatus = .none
     var colorLabel: ColorLabel = .none
@@ -107,6 +112,8 @@ struct ImageDocument: Identifiable, Equatable {
         "iiq", "x3f"
     ]
 
+    static let videoExtensions: Set<String> = ["mp4", "mov", "m4v", "avi", "mkv"]
+
     static let supportedExtensions: Set<String> = rawExtensions.union([
         "png", "jpg", "jpeg", "tiff", "tif", "gif", "bmp",
         "heic", "heif", "webp", "pdf"
@@ -120,6 +127,7 @@ struct ImageDocument: Identifiable, Equatable {
         self.thumbnail = nil
         self.imageSize = .zero
         self.isRAW = Self.rawExtensions.contains(url.pathExtension.lowercased())
+        self.isVideo = Self.videoExtensions.contains(url.pathExtension.lowercased())
         self.errorMessage = nil
     }
 

@@ -104,15 +104,10 @@ extension ImageViewModel {
             return cached
         }
         let docs = visibleDocuments
+        let start = CFAbsoluteTimeGetCurrent()
         var grouped: [String: [ImageDocument]] = [:]
         for doc in docs {
-            let year: String
-            if let val = doc.metadata.first(where: { $0.key == "exif.DateTimeOriginal" })?.value,
-               val.count >= 4, let y = Int(val.prefix(4)), y > 1800 {
-                year = String(y)
-            } else {
-                year = "Ohne Datum"
-            }
+            let year = doc.captureYear.map(String.init) ?? "Ohne Datum"
             grouped[year, default: []].append(doc)
         }
         let sorted = grouped.keys.sorted { a, b in
@@ -124,6 +119,7 @@ extension ImageViewModel {
         yearGroupsCache = result
         yearGroupsCacheKey = key
         yearGroupsCacheRevision = collection.documentsRevision
+        Log.perf(String(format: "GRID-GROUP %d %.1fms", docs.count, (CFAbsoluteTimeGetCurrent() - start) * 1000))
         return result
     }
 

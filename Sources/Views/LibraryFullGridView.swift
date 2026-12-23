@@ -21,15 +21,13 @@ struct LibraryFullGridView: View {
         viewModel.yearGroups.map { YearGroup(year: $0.year, documents: $0.documents) }
     }
 
-    private static let videoExtensions: Set<String> = ["mp4", "mov", "m4v", "avi", "mkv"]
-
     private static let countFormatter: NumberFormatter = {
         let f = NumberFormatter(); f.numberStyle = .decimal; f.groupingSeparator = "."; return f
     }()
 
     private var statusText: String {
         let docs = viewModel.visibleDocuments
-        let vidCount = docs.filter { Self.videoExtensions.contains($0.url.pathExtension.lowercased()) }.count
+        let vidCount = docs.reduce(0) { $1.isVideo ? $0 + 1 : $0 }
         let photoCount = docs.count - vidCount
         let fmt = Self.countFormatter
         let ps = fmt.string(from: NSNumber(value: photoCount)) ?? "\(photoCount)"
@@ -74,10 +72,11 @@ struct LibraryFullGridView: View {
                                 eloRangeBanner(lo: lo, hi: hi)
                             }
                             let pad: CGFloat = cellWidth < 50 ? 0 : 8
-                            let useYears = yearGroups.count > 1 || (yearGroups.count == 1 && yearGroups[0].year != "Ohne Datum")
+                            let groups = yearGroups
+                            let useYears = groups.count > 1 || (groups.count == 1 && groups[0].year != "Ohne Datum")
                             VStack(alignment: .leading, spacing: 0) {
                                 if useYears {
-                                    ForEach(yearGroups) { group in
+                                    ForEach(groups) { group in
                                         yearSectionHeader(group.year)
                                             .padding(.horizontal, pad)
                                             .padding(.top, pad > 0 ? pad : 4)

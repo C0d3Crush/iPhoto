@@ -559,6 +559,16 @@ test("Schwellwert-Lernen: An/Aus driftet nicht (#52)") {
     try assert(abs(l.revert(key: "under|b", threshold: t) - 0.29) < 1e-9, "Deckel wird falsch zurückgerechnet")
 }
 
+test("ImageDocument: Aufnahmejahr und Video-Flag") {
+    var doc = ImageDocument(url: URL(fileURLWithPath: "/tmp/a.MOV"))
+    try assert(doc.isVideo, "MOV ist Video")
+    doc.metadata = [MetadataEntry(displayName: "Datum", key: "exif.DateTimeOriginal",
+                                  category: .quality, value: "2019:05:01 10:00:00", isEditable: false)]
+    try assert(doc.captureYear == 2019, "Jahr 2019")
+    doc.metadata = []
+    try assert(doc.captureYear == nil, "Jahr zurückgesetzt")
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

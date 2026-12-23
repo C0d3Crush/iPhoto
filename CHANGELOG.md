@@ -2,6 +2,14 @@
 
 ---
 
+## 1.130.4
+
+**Flüssigere Rasteransicht bei großen Bibliotheken**
+
+- Die Jahresgruppen werden pro Bildaufbau nur noch einmal aufbereitet
+- Aufnahmejahr und Video-Kennzeichen werden je Bild gespeichert statt jedes Mal neu gesucht
+- Neue Messzeile `GRID-GROUP <Anzahl> <ms>` im Log
+
 ## 1.130.3
 **Qualitäts-Overrides verschieben Schwellwerte nicht mehr dauerhaft**
 
