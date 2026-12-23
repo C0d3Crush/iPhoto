@@ -74,6 +74,7 @@ private func printUsage() {
       iphoto-cli duplicate clear [--exact|--similar|--all] [--json]
       iphoto-cli config show|get <key>|set <key> <wert>|export [--path <pfad>]|import <pfad>
       iphoto-cli config set thumbnail.quality low|medium|high
+      iphoto-cli config set prefetch.quality preview|full
       iphoto-cli metadata get <bildpfad> [--json]
       iphoto-cli metadata set <bildpfad> [--title X] [--caption X] [--keywords X]
                               [--copyright X] [--creator X] [--date "YYYY:MM:DD HH:MM:SS"]
@@ -4858,6 +4859,9 @@ private func runConfig(_ args: [String]) -> Int32 {
         }
         if key == ThumbnailQuality.key, ThumbnailQuality(rawValue: rawValue) == nil {
             fputs("Fehler: \(key) erwartet low, medium oder high\n", stderr); return 1
+        }
+        if key == PrefetchQuality.key, PrefetchQuality(rawValue: rawValue) == nil {
+            fputs("Fehler: \(key) erwartet preview oder full\n", stderr); return 1
         }
         if rawValue.lowercased() == "true" {
             AppConfig.defaults.set(true, forKey: key)

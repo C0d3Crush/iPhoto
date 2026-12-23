@@ -4787,6 +4787,16 @@ if ! tq set thumbnail.quality riesig > /dev/null 2>&1 && [ "$(tq get thumbnail.q
 else
     fail "config set thumbnail.quality ungültig" "Hätte fehlschlagen sollen"
 fi
+if tq set prefetch.quality full > /dev/null 2>&1 && [ "$(tq get prefetch.quality)" = "full" ]; then
+    pass "config set prefetch.quality full"
+else
+    fail "config set prefetch.quality" "Wert nicht gespeichert"
+fi
+if ! tq set prefetch.quality turbo > /dev/null 2>&1 && [ "$(tq get prefetch.quality)" = "full" ]; then
+    pass "config set prefetch.quality (ungültig → Fehler)"
+else
+    fail "config set prefetch.quality ungültig" "Hätte fehlschlagen sollen"
+fi
 defaults delete "$TQ_SUITE" > /dev/null 2>&1 || true
 
 if PM_OUT=$(python3 "$ROOT/Tests/test_pm_scheduler.py" 2>&1); then

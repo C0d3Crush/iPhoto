@@ -482,10 +482,11 @@ final class ImageLoadingOrchestrator {
 
     func prefetchAdjacent() {
         guard let host = host else { return }
+        let forceFull = PrefetchQuality.current == .full
         for colIdx in updateWantedNeighbors() where host.collection.documents[colIdx].cgImage == nil {
             let url = host.collection.documents[colIdx].url
             // Teure Decodes: Nachbarn nur als Preview, Vollbild erst nach der Navigation.
-            guard RAWImageDecoder.fullDecodeIsCheap(url: url) else {
+            guard forceFull || RAWImageDecoder.fullDecodeIsCheap(url: url) else {
                 if host.collection.documents[colIdx].previewImage == nil { prewarmPreview(url: url) }
                 continue
             }

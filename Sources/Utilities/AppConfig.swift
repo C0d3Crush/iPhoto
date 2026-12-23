@@ -18,6 +18,17 @@ enum ThumbnailQuality: String, CaseIterable {
     }
 }
 
+// Stufe, auf die Nachbarbilder vorgeladen werden (#124).
+enum PrefetchQuality: String, CaseIterable {
+    case preview, full
+
+    static let key = "prefetch.quality"
+
+    static var current: PrefetchQuality {
+        AppConfig.defaults.string(forKey: key).flatMap(PrefetchQuality.init) ?? .preview
+    }
+}
+
 struct AppConfig {
 
     static let appBundleID = "com.c0d3cru5h.iPhoto12"
@@ -48,6 +59,7 @@ struct AppConfig {
         "navtoolbar.showShare", "navtoolbar.showTag", "navtoolbar.showMore",
         "navtoolbar.showSearch",
         ThumbnailQuality.key,
+        PrefetchQuality.key,
         // Entwickler
         "settings.geekMode",
     ]

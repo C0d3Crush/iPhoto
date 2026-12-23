@@ -2,6 +2,15 @@
 
 ---
 
+## 1.137.0
+
+**Vorlade-Qualität für Nachbarbilder einstellbar**
+
+- `iphoto-cli config set prefetch.quality preview|full`
+- Standard ist `preview`; `full` lädt Nachbarbilder wieder in voller Auflösung vor
+
+---
+
 ## 1.136.6
 
 **Publish-Messung und Thread-Fix bei der Gesichtsgruppierung**
