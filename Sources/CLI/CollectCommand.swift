@@ -79,18 +79,7 @@ func runCollect(_ args: [String]) -> Int32 {
     var usedNames = Set<String>()   // Namenskollisionen innerhalb dieses Laufs (gleicher Dateiname, anderer Ordner)
     for p in matches {
         guard fm.fileExists(atPath: p) else { missing.append(p); continue }
-        let base = (p as NSString).lastPathComponent
-        var name = base
-        if usedNames.contains(name.lowercased()) {
-            let stem = (base as NSString).deletingPathExtension
-            let ext = (base as NSString).pathExtension
-            var n = 2
-            repeat {
-                name = ext.isEmpty ? "\(stem)-\(n)" : "\(stem)-\(n).\(ext)"
-                n += 1
-            } while usedNames.contains(name.lowercased())
-        }
-        usedNames.insert(name.lowercased())
+        let name = uniqueExportName((p as NSString).lastPathComponent, used: &usedNames)
         let target = destURL.appendingPathComponent(name)
         if fm.fileExists(atPath: target.path) {
             if !overwrite { skipped.append(p); continue }

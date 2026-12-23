@@ -1870,6 +1870,17 @@ else
     fail "album export erneut" "$AL_OUT"
 fi
 
+# gleicher Dateiname aus zwei Ordnern → beide exportiert
+mkdir -p "$AL_SRC/sub"
+printf 'zweite' > "$AL_SRC/sub/al_a.jpg"
+IPHOTO_CATALOG_DB="$AL_DB" "$BIN" album add "$AL_ID" "$AL_SRC/sub/al_a.jpg" > /dev/null 2>&1 || true
+IPHOTO_CATALOG_DB="$AL_DB" "$BIN" album export "$AL_ID" --output-dir "$AL_DST-dup" > /dev/null 2>&1 || true
+if [ "$(cat "$AL_DST-dup/al_a.jpg" 2>/dev/null)" = "a" ] && [ "$(cat "$AL_DST-dup/al_a-2.jpg" 2>/dev/null)" = "zweite" ]; then
+    pass "album export Namenskollision (al_a-2.jpg)"
+else
+    fail "album export Namenskollision" "$(ls "$AL_DST-dup" 2>&1)"
+fi
+
 # export ohne --output-dir → Fehler
 AL_ERR=0
 IPHOTO_CATALOG_DB="$AL_DB" "$BIN" album export "$AL_ID" > /dev/null 2>&1 || AL_ERR=$?

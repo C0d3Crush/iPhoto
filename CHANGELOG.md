@@ -2,6 +2,12 @@
 
 ---
 
+## 1.137.3
+
+**Album-Export lässt keine Bilder mehr aus**
+
+- `album export`: Bilder mit gleichem Dateinamen aus verschiedenen Ordnern werden jetzt alle kopiert (`Name-2.jpg`), statt als „übersprungen“ zu fehlen. (#180)
+
 ## 1.137.2
 
 **CLI intern aufgeräumt**
