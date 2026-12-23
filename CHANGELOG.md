@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.20
+
+**UI-Forschung: weitere Forschungslücken notiert**
+
+- Offene Fragen zu Qualitäts-Badges und parallelen Bewertungssystemen festgehalten.
+
+---
+
 ## 1.137.19
 
 **Schnellerer Bildwechsel im Viewer**

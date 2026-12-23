@@ -21,3 +21,21 @@
 **Offen:** ob Nutzer vor dem scharfen Bild bewerten und ob sich diese Urteile unterscheiden.
 
 **Mögliche Untersuchung in iPhoto (eigene Hypothese):** Nach #222 protokollieren, ob eine Bewertung oder Markierung vor dem scharfen Frame fiel. Hypothese: Beim schnellen Durchblättern kommt das vor.
+
+## 3. Wie stark folgen Nutzer automatischen Qualitäts-Badges bei eigenen Fotos?
+**Gesucht:** Automation Bias, KI-Vorschläge beim Sichten, unscharf/Augen zu, eigene Fotos.
+
+**Nächstliegend:** Solans, Beretta, Portela, Castillo, Monreale (2022): *Human Response to an AI-Based Decision Support System*. [arXiv](https://arxiv.org/abs/2203.15514), nur Abstract-Zusammenfassung gelesen. Aufgabe war ein Ölbohr-Spiel, keine Fotos; dort weder Algorithmen-Abneigung noch Automation Bias, Fehler des Systems wurden nur teilweise erkannt.
+
+**Offen:** ob ein falsches „unscharf“- oder „Augen zu“-Badge dazu führt, gute eigene Fotos zu verwerfen.
+
+**Mögliche Untersuchung in iPhoto (eigene Hypothese):** Lokal zählen, wie oft Fotos mit und ohne Badge abgelehnt werden, und wie oft Ablehnungen zurückgenommen werden.
+
+## 4. Helfen drei parallele Bewertungssysteme (Sterne, Flags, Farben)?
+**Gesucht:** Studie zur Nutzung mehrerer Bewertungsschemata beim Organisieren von Fotos.
+
+**Nächstliegend:** nur Praxisanleitungen (nicht abgerufen, daher nicht zitiert).
+
+**Offen:** ob Nutzer die Schemata konsistent verwenden und später danach wiederfinden.
+
+**Mögliche Untersuchung in iPhoto (eigene Hypothese):** Aus dem Katalog lokal auswerten, welche Felder gesetzt sind. Hypothese: Farblabels werden deutlich seltener genutzt als Sterne und Flags.

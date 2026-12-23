@@ -21,6 +21,8 @@ Details: [luecken.md](studien/luecken.md)
 |---|---|
 | Verlässlichkeit persönlicher Paarvergleiche | in Suche nicht gefunden |
 | Urteil bei unscharfem Platzhalter | in Suche nicht gefunden |
+| Folgsamkeit gegenüber Qualitäts-Badges | in Suche nicht gefunden |
+| Nutzen paralleler Bewertungssysteme | in Suche nicht gefunden |
 
 ## Verlauf
 1. 2026-12-23: Phase 1, UI-Analyse.
@@ -33,3 +35,4 @@ Details: [luecken.md](studien/luecken.md)
 8. 2026-12-23: Accessibility recherchiert und abgeglichen.
 9. 2026-12-23: Tastenkürzel recherchiert und abgeglichen. Alle Themen abgeglichen, ab jetzt Phase 4.
 10. 2026-12-23: Phase 4, erste Runde: zwei Lücken notiert.
+11. 2026-12-23: Phase 4, zweite Runde: zwei weitere Lücken notiert.
