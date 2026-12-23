@@ -2,6 +2,12 @@
 
 ---
 
+## 1.130.10
+
+**PM-Scheduler: keine Issues ohne Direktive**
+
+- Scheitert der Direktiven-Kommentar, wird das Akteur-Label zurückgenommen und das Issue beim nächsten Lauf erneut verteilt
+
 ## 1.130.9
 
 **Latenztests erkennen fehlgeschlagene Befehle**

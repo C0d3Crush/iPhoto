@@ -4674,6 +4674,12 @@ iso albumfolder create "reisen" > /dev/null 2>&1 || ISO_ERR=$?
 if [ $ISO_ERR -ne 0 ]; then pass "albumfolder create (doppelter Name → Fehler)"; else fail "albumfolder create doppelt" "Hätte fehlschlagen sollen"; fi
 echo ""
 
+if PM_OUT=$(python3 "$ROOT/Tests/test_pm_scheduler.py" 2>&1); then
+    pass "pm_scheduler: Kommentar-Fehler nimmt Label zurück"
+else
+    fail "pm_scheduler: Kommentar-Fehler nimmt Label zurück" "$(echo "$PM_OUT" | tail -1)"
+fi
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

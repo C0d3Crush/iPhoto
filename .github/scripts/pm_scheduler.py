@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """iPhoto Project Manager – routes GitHub issues to actors via Claude."""
 
+from __future__ import annotations
+
 import json
 import os
 import subprocess
@@ -201,7 +203,12 @@ def main() -> None:
             post_directive(issue["number"], assignment)
         except subprocess.CalledProcessError as exc:
             print(f"  Direktive-Fehler: {exc}", file=sys.stderr)
-            # Label is already set — issue won't be re-processed next run
+            # Ohne Label wird das Issue beim nächsten Lauf erneut geroutet.
+            try:
+                gh("issue", "edit", str(issue["number"]), "--remove-label", label)
+            except subprocess.CalledProcessError as undo_exc:
+                print(f"  Label-Rücknahme fehlgeschlagen: {undo_exc}", file=sys.stderr)
+            continue
 
         print(f"  → {assignment['actor_name']} ({label})")
 
