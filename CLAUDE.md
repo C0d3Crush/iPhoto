@@ -27,7 +27,7 @@ Die App hat einen Rust-Core (`Rust/crates/iphoto_rs`) der per C-FFI aus Swift au
 
 **Jedes neue Feature bekommt CLI-Support und einen Test — ohne Ausnahme.**
 
-1. **CLI-Befehl**: Jede neue Funktion muss über `iphoto-cli` bedienbar sein. Subcommand-Muster: `iphoto-cli <feature> <subcommand> [flags]`. Neuen Befehl in `Sources/CLI/main.swift` registrieren und in `printUsage()` dokumentieren.
+1. **CLI-Befehl**: Jede neue Funktion muss über `iphoto-cli` bedienbar sein. Subcommand-Muster: `iphoto-cli <feature> <subcommand> [flags]`. Neuen Befehl in eigener `Sources/CLI/<Name>Command.swift` implementieren, in `build.sh` (`CLI_SOURCES`) eintragen, in `main.swift` registrieren und in `printUsage()` dokumentieren. Gemeinsame Helfer gehören in `CLISupport.swift`.
 2. **Test in `Tests/run_plugins.sh`**: Jeden neuen CLI-Pfad mit mindestens einem `pass`/`fail`-Case abdecken. Test läuft mit temporärer Katalog-DB (`IPHOTO_CATALOG_DB`). Neuen Test **vor** dem Summary-Block einfügen.
 3. **Nach jedem Feature**: `./build.sh` + `./Tests/run_plugins.sh` ausführen. Kein Commit ohne grüne Tests.
 
