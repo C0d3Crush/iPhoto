@@ -232,6 +232,12 @@ CLI_SOURCES="\
     $ROOT/Sources/CLI/WatchedFolderCommand.swift \
     $ROOT/Sources/CLI/BackupConfigCommand.swift \
     $ROOT/Sources/CLI/SmartFolderCommand.swift \
+    $ROOT/Sources/CLI/StackCommand.swift \
+    $ROOT/Sources/CLI/StorageCommand.swift \
+    $ROOT/Sources/CLI/TrashCommand.swift \
+    $ROOT/Sources/CLI/ArchiveCommand.swift \
+    $ROOT/Sources/CLI/AlbumFolderCommand.swift \
+    $ROOT/Sources/CLI/AlbumCommand.swift \
     $ROOT/Sources/CLI/main.swift"
 
 # Überspringen, wenn Binary aktueller als alle CLI-Quellen ist
