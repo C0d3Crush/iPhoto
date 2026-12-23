@@ -55,6 +55,8 @@ No XCTest / SPM. Each test suite is its own `swiftc` compile + run, driven by sh
 ./Tests/run_adjustments.sh   # Adjustment-Pipeline Roundtrips
 ./Tests/run_stacking.sh      # Bracketing-/Sequenz-Erkennung
 (cd Rust && cargo test --release)  # Rust-Core Golden-Vektoren + FFI (auch in CI)
+./Tests/run_cli.sh           # Weitere CLI-Coverage (setzt build/iphoto-cli voraus)
+./Tests/test_faces.sh        # Gesichtserkennung + Clustering (~5 s, in CI nicht blockierend)
 ./Tests/test_formats.sh      # CLI-Export Regression (setzt build/iphoto-cli voraus)
 ```
 

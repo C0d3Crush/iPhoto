@@ -2,6 +2,12 @@
 
 ---
 
+## 1.130.12
+
+**Gesichtstests in der CI**
+
+- `test_faces.sh` läuft als nicht blockierender CI-Schritt; `run_cli.sh` und `test_faces.sh` sind dokumentiert
+
 ## 1.130.11
 
 **Tests für den Rust-Core**

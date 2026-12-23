@@ -8,6 +8,8 @@
 ./Tests/run_perf.sh      # CLI-Latenztests (setzt build/iphoto-cli voraus)
 ./Tests/run_catalog.sh      # SQLite-Katalog-Tests
 ./Tests/run_librarystore.sh # LibraryStore-JSON-Persistenz-Tests
+./Tests/run_cli.sh          # CLI-Coverage (setzt build/iphoto-cli voraus)
+./Tests/test_faces.sh       # Gesichtserkennung + Clustering, Bilder in fixtures/faces (~5 s)
 ./Tests/test_formats.sh     # Export-Format-Regression
 ./Tests/run_viewsmoke.sh    # View-Rendering-Smoketest (App-Launch)
 ```
