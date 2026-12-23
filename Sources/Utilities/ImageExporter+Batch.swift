@@ -51,10 +51,10 @@ extension ImageExporter {
                         let image: CGImage
                         if let adj = adjustmentsProvider(doc) {
                             image = try AdjustmentRenderer.renderForExport(document: doc, adjustments: adj)
-                        } else if let cached = doc.cgImage {
+                        } else if format.supportsQuality, let cached = doc.cgImage {
                             image = cached
                         } else {
-                            image = try RAWImageDecoder.decode(url: doc.url)
+                            image = try RAWImageDecoder.decode(url: doc.url, keepDepth: !format.supportsQuality)
                         }
                         try exportSingle(image: image, to: outURL, format: format, quality: quality, sourceURL: doc.url)
                         localOK = true
