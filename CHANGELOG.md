@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.34
+
+**Log-Sync findet wieder Messungen**
+
+- Das Skript wertet alle Logdateien aus, nicht nur die neueste (#205).
+
+---
+
 ## 1.137.33
 
 **⌘I importiert wieder eindeutig**

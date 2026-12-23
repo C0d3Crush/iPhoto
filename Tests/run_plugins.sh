@@ -360,6 +360,7 @@ mkdir -p "$TMPDIR/logs"
 printf '%s\n' \
     '[2026-01-02 03:04:05.678] [INFO ] [ImageLoadingOrchestrator.logSwitchDisplay(_:url:)] SWITCH cache-hit 12.3 ms: geheim.jpg' \
     '[2026-01-02 03:04:06.000] [INFO ] [ImageViewModel.importFiles()] Import /Users/x/Privat/geheim.jpg' > "$TMPDIR/logs/iPhoto.log"
+echo 'ohne Messung' > "$TMPDIR/logs/iPhoto-neuer.log"
 OUT=$(IPHOTO_LOG_DIR="$TMPDIR/logs" "$(dirname "$0")/../scripts/sync_logs.sh" --dry-run 2>&1) || true
 if [ "$OUT" = "2026-01-02 SWITCH cache-hit 12.3 ms" ]; then pass "sync_logs gibt nur anonymisierte SWITCH-Metriken aus"
 else fail "sync_logs Anonymisierung" "$OUT"; fi
