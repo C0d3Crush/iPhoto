@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.7
+
+**UI-Forschung: Foto-Culling**
+
+- Studien zum Sichten und Bewerten unter `research/studien/culling.md` mit der Anwendung abgeglichen.
+
+---
+
 ## 1.137.6
 
 **CLI-Dokumentation berichtigt**

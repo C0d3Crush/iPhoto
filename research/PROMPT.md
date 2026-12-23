@@ -31,6 +31,7 @@ Erst wenn alle Themen abgeglichen sind und der Forschungsstand umgesetzt oder al
 ## Regeln
 - Keinen App-Code ändern.
 - Nur eigene Dateien stagen (`research/`, `CHANGELOG.md`, `Resources/Info.plist`). Im Arbeitsverzeichnis liegen fremde, uncommittete Änderungen: nicht stagen, stashen oder verwerfen.
+- Andere Akteure arbeiten parallel im selben Verzeichnis: `CHANGELOG.md` und `Info.plist` unmittelbar vor dem Ändern neu lesen und vor dem Commit `git diff --cached` auf fremde Zeilen prüfen.
 - Commit `chore: research …` mit Versions- und Changelog-Update laut CLAUDE.md, dann push auf `origin main`. Schlägt Pull oder Push fehl, lokal committen, melden, weitermachen.
 - Am Ende kurz berichten: was bearbeitet, welche Issues, was als Nächstes.
 
