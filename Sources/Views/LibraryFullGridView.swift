@@ -9,6 +9,7 @@ private struct YearGroup: Identifiable {
 
 struct LibraryFullGridView: View {
     @EnvironmentObject var viewModel: ImageViewModel
+    private var badges = BadgeSettings()
 
     private var cellSpacing: CGFloat { 0 }
     private var columns: [GridItem] {
@@ -150,14 +151,15 @@ struct LibraryFullGridView: View {
         let idx = viewModel.collectionIndex(for: doc) ?? 0
         let isSel = viewModel.collection.selectedIndices.contains(idx)
         let q = viewModel.qualityFlags(for: doc)
-        ThumbnailCell(document: doc, isSelected: isSel, thumbnailWidth: cellWidth,
+        ThumbnailCell(item: ThumbnailItem(doc), badges: badges.visibility, isSelected: isSel, thumbnailWidth: cellWidth,
                       stackCount: viewModel.stackCounts[doc.id] ?? 0,
                       isStackExpanded: viewModel.isStackExpanded(doc),
                       isStackMember: viewModel.stackLeaderByMember[doc.id].map { $0 != doc.id } ?? false,
-                      onStackToggle: { viewModel.toggleStack(leader: doc) },
+                      onStackToggle: { [url = doc.url] in viewModel.toggleStack(leaderURL: url) },
                       isBlurry: q.blur, isUnder: q.under, isOver: q.over,
                       isEyesClosed: q.eyes,
                       isBestInStack: viewModel.bestInStackIDs.contains(doc.id))
+            .equatable()
             .frame(width: cellWidth + cellSpacing)
             .contentShape(Rectangle())
             .onAppear { viewModel.requestVisibleThumbnail(at: idx) }

@@ -2,6 +2,15 @@
 
 ---
 
+## 1.136.3
+
+**Miniaturansichten: weniger Neuzeichnen**
+
+- Zellen in Raster und Filmstreifen werden nur noch bei sichtbaren Änderungen neu aufgebaut
+- Badge-Einstellungen werden einmal pro Ansicht statt je Zelle gelesen
+
+---
+
 ## 1.136.2
 
 **Intelligente Ordner: weniger Rechenarbeit**

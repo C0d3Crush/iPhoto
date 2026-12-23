@@ -26,7 +26,7 @@ enum ColorLabel: String, Codable {
     }
 }
 
-struct ImageDocument: Identifiable, Equatable {
+struct ImageDocument: Identifiable {
     let id: UUID
     let url: URL
     var cgImage: CGImage?
@@ -129,9 +129,5 @@ struct ImageDocument: Identifiable, Equatable {
         self.isRAW = Self.rawExtensions.contains(url.pathExtension.lowercased())
         self.isVideo = Self.videoExtensions.contains(url.pathExtension.lowercased())
         self.errorMessage = nil
-    }
-
-    static func == (lhs: ImageDocument, rhs: ImageDocument) -> Bool {
-        lhs.id == rhs.id
     }
 }

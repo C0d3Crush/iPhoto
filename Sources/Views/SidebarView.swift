@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SidebarView: View {
     @EnvironmentObject var viewModel: ImageViewModel
+    private var badges = BadgeSettings()
     @StateObject private var scroller = AppKitScroller()
 
     var body: some View {
@@ -12,9 +13,10 @@ struct SidebarView: View {
                     let isSelected = viewModel.collection.documents.indices.contains(viewModel.collection.currentIndex)
                         && viewModel.collection.documents[viewModel.collection.currentIndex].id == doc.id
                     let q = viewModel.qualityFlags(for: doc)
-                    ThumbnailCell(document: doc, isSelected: isSelected,
+                    ThumbnailCell(item: ThumbnailItem(doc), badges: badges.visibility, isSelected: isSelected,
                                   isBlurry: q.blur, isUnder: q.under, isOver: q.over,
                                   isEyesClosed: q.eyes)
+                        .equatable()
                         .frame(width: 156)
                         .contentShape(Rectangle())
                         .onAppear { viewModel.requestVisibleThumbnail(at: actualIndex) }

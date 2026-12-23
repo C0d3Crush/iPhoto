@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LibraryGridView: View {
     @EnvironmentObject var viewModel: ImageViewModel
+    private var badges = BadgeSettings()
 
     @StateObject private var scroller = AppKitScroller()
 
@@ -25,14 +26,15 @@ struct LibraryGridView: View {
                             let actualIndex = viewModel.collectionIndex(for: doc) ?? 0
                             let isSelected = viewModel.collection.selectedIndices.contains(actualIndex)
                             let q = viewModel.qualityFlags(for: doc)
-                            ThumbnailCell(document: doc, isSelected: isSelected,
+                            ThumbnailCell(item: ThumbnailItem(doc), badges: badges.visibility, isSelected: isSelected,
                                           thumbnailWidth: cellWidth,
                                           stackCount: viewModel.stackCounts[doc.id] ?? 0,
                                           isStackExpanded: viewModel.isStackExpanded(doc),
                                           isStackMember: viewModel.stackLeaderByMember[doc.id].map { $0 != doc.id } ?? false,
-                                          onStackToggle: { viewModel.toggleStack(leader: doc) },
+                                          onStackToggle: { [url = doc.url] in viewModel.toggleStack(leaderURL: url) },
                                           isBlurry: q.blur, isUnder: q.under, isOver: q.over,
                                           isEyesClosed: q.eyes)
+                                .equatable()
                                 .frame(width: cellWidth)
                                 .contentShape(Rectangle())
                                 .onAppear { viewModel.requestVisibleThumbnail(at: actualIndex) }

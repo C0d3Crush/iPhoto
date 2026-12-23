@@ -384,6 +384,11 @@ extension ImageViewModel {
         return members.count >= 2 ? members : nil
     }
 
+    func toggleStack(leaderURL: URL) {
+        guard let idx = collection.documentIndexByURL[leaderURL] else { return }
+        toggleStack(leader: collection.documents[idx])
+    }
+
     func toggleStack(leader: ImageDocument) {
         let key = leader.url.path
         if expandedStacks.contains(key) {
