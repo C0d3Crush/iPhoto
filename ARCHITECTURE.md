@@ -27,7 +27,7 @@ Minimum Deployment Target: **macOS 11.0 (Big Sur)**.
          ┌────────▼──────────────────────────────────────────┐
          │                  Utilities                        │
          │  RAWImageDecoder · ImageExporter · CatalogStore   │
-         │  RatingStore · BookmarkStore · VersionStore · Log │
+         │  BookmarkStore · VersionStore · Log              │
          │  FaceDetector · QualityAssessor · EloRating       │
          │  ThumbnailDiskCache · BackupService · PluginStore │
          └─────────────────────┬─────────────────────────────┘
@@ -165,7 +165,6 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `AdjustmentState.swift` | Codable/Equatable-Struct mit allen 16 Edit-Parametern |
 | `AdjustmentHistory.swift` | Undo/Redo-Stack von `AdjustmentState`-Snapshots |
 | `AdjustmentRenderer.swift` | Rendert `AdjustmentState` via CoreImage-Pipeline |
-| `RatingStore.swift` | Bewertungen als JSON — Legacy, Fallback zu `CatalogStore` |
 | `Album.swift` | Album-Struct, `AlbumTree` (Sidebar-Reihenfolge, Nachbaralbum) + `NavSelection`-Enum |
 | `SmartFolder.swift` | Smart-Folder-Struct mit Filterdefinition |
 | `WatchedFolder.swift` | Ordner mit Security-Scoped-Bookmark |
@@ -282,7 +281,7 @@ ImageViewModel.importFiles()
                 └── Phase 3: RAWImageDecoder.decode()  (nach 1,5 s / Zoom)
                         │
                         ├── MetadataService.readPhotoMetadata()
-                        ├── RatingStore.load() / CatalogStore.rating()
+                        ├── CatalogStore.rating()
                         └── CatalogStore.upsertImage()
 
 Bild anzeigen
