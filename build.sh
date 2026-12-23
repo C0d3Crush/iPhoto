@@ -225,6 +225,9 @@ CLI_SOURCES="\
     $ROOT/Sources/CLI/BugReportCommand.swift \
     $ROOT/Sources/CLI/GearCommand.swift \
     $ROOT/Sources/CLI/PerfCommand.swift \
+    $ROOT/Sources/CLI/CollectCommand.swift \
+    $ROOT/Sources/CLI/ProjectCommand.swift \
+    $ROOT/Sources/CLI/CardSyncCommand.swift \
     $ROOT/Sources/CLI/main.swift"
 
 # Überspringen, wenn Binary aktueller als alle CLI-Quellen ist
