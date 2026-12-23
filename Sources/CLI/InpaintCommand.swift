@@ -8,11 +8,7 @@ import AppKit
 
 func runInpaint(_ args: CLIArgs) -> Int32 {
     guard let input = args.inputs.first else {
-        fputs("Fehler: Eingabedatei angeben — iphoto-cli inpaint <datei> --output <ziel>\n", stderr)
-        return 1
-    }
-    guard let outputDir = args.outputURL ?? args.outputDir else {
-        fputs("Fehler: --output <ziel> ist erforderlich\n", stderr)
+        fputs("Fehler: Eingabedatei angeben — iphoto-cli inpaint <datei> --mask <png> [--output <ziel>]\n", stderr)
         return 1
     }
     guard FileManager.default.fileExists(atPath: input.path) else {
@@ -60,7 +56,10 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
 
     do {
         let result = try InpaintProcessor.run(image: cg, mask: mask, config: config)
-        let (outURL, format) = inpaintTarget(outputDir, requested: args.formatGiven ? args.format : nil)
+        // Without --output the result is saved like in the app.
+        let (outURL, format) = (args.outputURL ?? args.outputDir).map {
+            inpaintTarget($0, requested: args.formatGiven ? args.format : nil)
+        } ?? InpaintProcessor.saveTarget(for: input)
         try FileManager.default.createDirectory(
             at: outURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
