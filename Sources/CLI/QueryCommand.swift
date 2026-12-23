@@ -8,28 +8,6 @@ import AppKit
 
 private let queryRawExts: Set<String> = ["cr2","cr3","nef","nrw","arw","srf","sr2","dng","orf","rw2","raf","pef","srw","erf","kdc","dcr","raw","rwl","mrw","3fr","mef","iiq","x3f"]
 
-private func queryDateParse(_ s: String) -> Date? {
-    let fmt = DateFormatter()
-    fmt.locale = Locale(identifier: "en_US_POSIX")
-    fmt.timeZone = TimeZone(identifier: "UTC")
-    if s.count == 4 { fmt.dateFormat = "yyyy";    return fmt.date(from: s) }
-    if s.count == 7 { fmt.dateFormat = "yyyy-MM"; return fmt.date(from: s) }
-    fmt.dateFormat = "yyyy-MM-dd"; return fmt.date(from: s)
-}
-
-/// Parst date_taken aus dem Katalog (EXIF "yyyy:MM:dd HH:mm:ss" oder ISO-ähnlich).
-private func queryDateKey(_ raw: String?) -> Date {
-    guard let raw = raw, !raw.isEmpty else { return Date.distantPast }
-    let fmt = DateFormatter()
-    fmt.locale = Locale(identifier: "en_US_POSIX")
-    fmt.timeZone = TimeZone(identifier: "UTC")
-    for f in ["yyyy:MM:dd HH:mm:ss", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd"] {
-        fmt.dateFormat = f
-        if let d = fmt.date(from: String(raw.prefix(f.replacingOccurrences(of: "'", with: "").count))) { return d }
-    }
-    return Date.distantPast
-}
-
 private let queryColorMap: [String: String] = ["rot": "red", "gelb": "yellow", "grün": "green", "gruen": "green", "blau": "blue"]
 
 private func queryEloPredicate(_ val: String) -> ((Double) -> Bool)? {
@@ -48,7 +26,7 @@ private func queryValidate(_ tok: SearchToken) -> String? {
     case "bewertung":
         guard let r = Int(val), (0...5).contains(r) else { return "bewertung:\(tok.value) — erwartet 0–5" }
     case "vor", "nach":
-        guard queryDateParse(val) != nil else { return "\(tok.key):\(tok.value) — erwartet JJJJ, JJJJ-MM oder JJJJ-MM-TT" }
+        guard SearchDate.bound(val) != nil else { return "\(tok.key):\(tok.value) — erwartet JJJJ, JJJJ-MM oder JJJJ-MM-TT" }
     case "markiert":
         guard ["pick", "reject", "ja", "nein"].contains(val) else { return "markiert:\(tok.value) — erwartet pick, reject, ja, nein" }
     case "unscharf":
@@ -167,11 +145,11 @@ func runQuery(_ args: [String]) -> Int32 {
                     result = result.filter { alt.contains(($0.path as NSString).pathExtension.lowercased()) }
                 }
             case "vor":
-                let d = queryDateParse(val)!
-                result = result.filter { queryDateKey($0.dateTaken) < d }
+                let d = SearchDate.bound(val)!
+                result = result.filter { SearchDate.taken($0.dateTaken).map { $0 < d } ?? false }
             case "nach":
-                let d = queryDateParse(val)!
-                result = result.filter { queryDateKey($0.dateTaken) > d }
+                let d = SearchDate.bound(val)!
+                result = result.filter { SearchDate.taken($0.dateTaken).map { $0 > d } ?? false }
             case "kamera":
                 result = result.filter {
                     ($0.cameraModel?.lowercased().contains(val) ?? false) || ($0.cameraMake?.lowercased().contains(val) ?? false)

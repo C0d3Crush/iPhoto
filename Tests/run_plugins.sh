@@ -2055,6 +2055,12 @@ if [ "$QY_OUT" = "qy_a.png,qy_b.png" ]; then pass "query run typ:png"; else fail
 QY_OUT=$(IPHOTO_CATALOG_DB="$QY_DB" "$BIN" query run "nach:2000" --json 2>&1 | qy_names) || true
 if [ "$QY_OUT" = "" ]; then pass "query run nach:2000 (undatiert → leer)"; else fail "query run nach:2000" "$QY_OUT"; fi
 
+QY_OUT=$(IPHOTO_CATALOG_DB="$QY_DB" "$BIN" query run "vor:2030" --json 2>&1 | qy_names) || true
+if [ "$QY_OUT" = "" ]; then pass "query run vor:2030 (undatiert → leer)"; else fail "query run vor:2030 undatiert" "$QY_OUT"; fi
+sqlite3 "$QY_DB" "UPDATE images SET date_taken='2023:05:01 10:00:00' WHERE path LIKE '%qy_b.png'"
+QY_OUT=$(IPHOTO_CATALOG_DB="$QY_DB" "$BIN" query run "nach:2023 vor:2023-06" --json 2>&1 | qy_names) || true
+if [ "$QY_OUT" = "qy_b.png" ]; then pass "query run nach:/vor: trifft datiertes Bild"; else fail "query run Datumsbereich" "$QY_OUT"; fi
+
 QY_ERR=0
 IPHOTO_CATALOG_DB="$QY_DB" "$BIN" query run "bewertung:abc" > /dev/null 2>&1 || QY_ERR=$?
 if [ $QY_ERR -ne 0 ]; then pass "query run bewertung:abc (→ Fehler)"; else fail "query run bewertung:abc" "Hätte fehlschlagen sollen"; fi

@@ -32,6 +32,31 @@ struct SearchQuery: Equatable {
     }
 }
 
+/// Date handling for vor:/nach:, shared by app and CLI.
+enum SearchDate {
+    private static func parse(_ s: String, _ format: String) -> Date? {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = format
+        return f.date(from: s)
+    }
+
+    static func bound(_ value: String) -> Date? {
+        parse(value, value.count == 4 ? "yyyy" : value.count == 7 ? "yyyy-MM" : "yyyy-MM-dd")
+    }
+
+    /// EXIF or ISO-like capture date; nil means undated, which matches neither vor: nor nach:.
+    static func taken(_ raw: String?) -> Date? {
+        guard let raw = raw, !raw.isEmpty else { return nil }
+        for (format, length) in [("yyyy:MM:dd HH:mm:ss", 19), ("yyyy-MM-dd HH:mm:ss", 19),
+                                 ("yyyy-MM-dd'T'HH:mm:ss", 19), ("yyyy-MM-dd", 10)] {
+            if let d = parse(String(raw.prefix(length)), format) { return d }
+        }
+        return nil
+    }
+}
+
 struct FilterDefinition {
     let key: String
     let icon: String
@@ -39,11 +64,16 @@ struct FilterDefinition {
     let hint: String
     let valueSuggestions: [String]
 
+    private static let recentYears: [String] = {
+        let year = Calendar(identifier: .gregorian).component(.year, from: Date())
+        return (0 ..< 4).map { String(year - $0) }
+    }()
+
     static let all: [FilterDefinition] = [
         .init(key: "bewertung",  icon: "star.fill",                         label: "Bewertung",      hint: "1–5",                    valueSuggestions: ["5","4","3","2","1"]),
         .init(key: "typ",        icon: "doc",                               label: "Typ",             hint: "jpg, raw, png, heic…",   valueSuggestions: ["jpg","raw","png","heic","tiff"]),
-        .init(key: "vor",        icon: "calendar",                          label: "Vor Datum",       hint: "JJJJ oder JJJJ-MM-TT",  valueSuggestions: ["2025","2024","2023","2022"]),
-        .init(key: "nach",       icon: "calendar.badge.clock",              label: "Nach Datum",      hint: "JJJJ oder JJJJ-MM-TT",  valueSuggestions: ["2025","2024","2023","2022"]),
+        .init(key: "vor",        icon: "calendar",                          label: "Vor Datum",       hint: "JJJJ oder JJJJ-MM-TT",  valueSuggestions: recentYears),
+        .init(key: "nach",       icon: "calendar.badge.clock",              label: "Nach Datum",      hint: "JJJJ oder JJJJ-MM-TT",  valueSuggestions: recentYears),
         .init(key: "kamera",     icon: "camera",                            label: "Kamera",          hint: "Hersteller oder Modell", valueSuggestions: []),
         .init(key: "album",      icon: "photo.on.rectangle",                label: "Album",           hint: "Albumname",              valueSuggestions: []),
         .init(key: "markiert",   icon: "flag",                              label: "Markiert",        hint: "pick, reject",           valueSuggestions: ["pick","reject"]),
