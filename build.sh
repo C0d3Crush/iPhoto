@@ -238,6 +238,28 @@ CLI_SOURCES="\
     $ROOT/Sources/CLI/ArchiveCommand.swift \
     $ROOT/Sources/CLI/AlbumFolderCommand.swift \
     $ROOT/Sources/CLI/AlbumCommand.swift \
+    $ROOT/Sources/CLI/CLISupport.swift \
+    $ROOT/Sources/CLI/ExportCommand.swift \
+    $ROOT/Sources/CLI/InfoCommand.swift \
+    $ROOT/Sources/CLI/HotPixelCommand.swift \
+    $ROOT/Sources/CLI/RatingCommand.swift \
+    $ROOT/Sources/CLI/AdjustCommand.swift \
+    $ROOT/Sources/CLI/PresetCommand.swift \
+    $ROOT/Sources/CLI/AnalyseCommand.swift \
+    $ROOT/Sources/CLI/InpaintCommand.swift \
+    $ROOT/Sources/CLI/HDRCommand.swift \
+    $ROOT/Sources/CLI/ViewModeCommand.swift \
+    $ROOT/Sources/CLI/QualityCommand.swift \
+    $ROOT/Sources/CLI/VersionCommand.swift \
+    $ROOT/Sources/CLI/SearchCommand.swift \
+    $ROOT/Sources/CLI/CatalogCommand.swift \
+    $ROOT/Sources/CLI/EloCommand.swift \
+    $ROOT/Sources/CLI/DuplicateCommand.swift \
+    $ROOT/Sources/CLI/ConfigCommand.swift \
+    $ROOT/Sources/CLI/MetadataCommand.swift \
+    $ROOT/Sources/CLI/CacheCommand.swift \
+    $ROOT/Sources/CLI/ExifCommand.swift \
+    $ROOT/Sources/CLI/QueryCommand.swift \
     $ROOT/Sources/CLI/main.swift"
 
 # Überspringen, wenn Binary aktueller als alle CLI-Quellen ist

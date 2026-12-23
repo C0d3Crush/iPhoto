@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.2
+
+**CLI intern aufgeräumt**
+
+- Jeder `iphoto-cli`-Befehl liegt jetzt in einer eigenen Datei; am Verhalten ändert sich nichts (#5).
+
+---
+
 ## 1.137.1
 
 **Weniger Neuzeichnen während Hintergrundaufgaben**
