@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.21
+
+**CLI-Hilfe vervollständigt**
+
+- `iphoto-cli --help` nennt jetzt auch `crashreport build`.
+
+---
+
 ## 1.137.20
 
 **UI-Forschung: weitere Forschungslücken notiert**

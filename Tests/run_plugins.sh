@@ -4580,6 +4580,12 @@ echo ""
 # ---------------------------------------------------------------------------
 echo "--- crashreport build ---"
 
+if "$BIN" --help | grep -q "iphoto-cli crashreport build"; then
+    pass "help nennt crashreport build"
+else
+    fail "help nennt crashreport build" "Zeile fehlt in printUsage()"
+fi
+
 # Synthetic log: two sessions, first is "crashed", second is current.
 SESSION1_ID="AAAA-BBBB-1111"
 SESSION2_ID="CCCC-DDDD-2222"

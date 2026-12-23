@@ -169,6 +169,7 @@ func printUsage() {
       iphoto-cli query filters [--json]
       iphoto-cli query parse <suchtext> [--json]
       iphoto-cli query run <suchtext> [--blur-threshold 80] [--include-trashed] [--json]
+      iphoto-cli crashreport build [--log <datei>] [--json]
       iphoto-cli bugreport list [--fixed|--all] [--json]
       iphoto-cli bugreport show <name> [--json]
       iphoto-cli bugreport fix <name> [<name>...] [--json]
