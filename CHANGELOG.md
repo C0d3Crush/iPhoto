@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.24
+
+**Modulübersicht vervollständigt**
+
+- `ARCHITECTURE.md` führt jetzt alle Swift-Quelldateien auf.
+
+---
+
 ## 1.137.23
 
 **Inpaint hängt nicht mehr**

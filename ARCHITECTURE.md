@@ -71,8 +71,46 @@ Reine SwiftUI-Views ohne eigene Logik. Alle Aktionen delegieren an `ImageViewMod
 | `VersionHistorySheet.swift` | Gespeicherte Bildversionen anzeigen und wiederherstellen |
 | `CropEditorView.swift` | Interaktiver Zuschnitt-Editor |
 | `CurvesView.swift` | Tonwertkurven-Editor mit 5 Kontrollpunkten |
-
-Die Tabelle listet die zentralen Views; weitere Panels und Sheets (Export, Compare, People, HotPixel, Tether, Settings …) liegen im selben Ordner.
+| `ModeSwitcherView.swift` | Kachel-Umschalter zwischen Bibliothek, Bildvergleich, Duplikaten, ähnlichen Bildern u. a. |
+| `NavigationPanel.swift` | Navigations-Panel mit Alben, Album-Ordnern (rekursiv), Ordnern und Import-Fortschritt |
+| `LibraryFullGridView.swift` | Vollflächiges Thumbnail-Raster, nach Jahren gruppiert |
+| `LibraryListView.swift` | Listenansicht mit Spalten |
+| `LibraryColumnsView.swift` | Spaltenansicht der Bibliothek |
+| `AlbumGridExpandedView.swift` | Raster der Alben, Album-Ordner und Smart Folders |
+| `ThumbnailContextMenu.swift` | Kontextmenü der Thumbnails mit Tastenkürzel-Hinweisen |
+| `CompareView.swift` | Bildvergleich (ELO-Duelle) und ELO-Verteilungsgraph |
+| `ComparePanel.swift` | Panel zum Bildvergleich, Filtern nach ELO-Bereich |
+| `DuplicatesSheet.swift` | Ansicht exakter Duplikate, gruppiert |
+| `SimilarView.swift` | Cluster ähnlicher Bilder (pHash), bestes Bild auswählen |
+| `SimilarPanel.swift` | Panel: Anzahl der Ähnlichkeitsgruppen, neu gruppieren |
+| `BlurryView.swift` | Liste unscharfer Bilder |
+| `ExposureView.swift` | Liste fehlbelichteter Bilder |
+| `ClosedEyesView.swift` | Liste von Bildern mit geschlossenen Augen |
+| `PeopleView.swift` | Übersicht der erkannten Personen |
+| `PeoplePanel.swift` | Inspector-Panel: Gesichter und Personen des aktuellen Bilds |
+| `FaceCropTile.swift` | Gesichtsausschnitt aus einem `FaceRecord`, lädt lazy |
+| `RatingPanel.swift` | Sterne, Flag und Farblabel |
+| `PresetsPanel.swift` | Presets anwenden und speichern |
+| `LocalAdjustmentsPanel.swift` | Liste und Editor der lokalen Anpassungen |
+| `AdjustmentValueField.swift` | Editierbares Zahlenfeld neben einem Anpassungs-Regler |
+| `HistogramView.swift` | Histogramm-Darstellung |
+| `WaveformView.swift` | Waveform-Darstellung |
+| `ToolboxPanel.swift` | Werkzeugauswahl (Verschieben, Zuschnitt, Zoom, Drehen, Inpaint, Pinsel …) |
+| `InpaintPanel.swift` | Bedienung des KI-Inpaintings |
+| `HotPixelPanel.swift` | Hotpixel-Analyse mit Diagrammen und Top-10-Liste |
+| `StoragePanel.swift` | Speicherplatz-Übersicht mit Empfehlungen |
+| `TrashSizeBar.swift` | Zeigt, wie viel Platz das Leeren des Papierkorbs freigibt |
+| `PluginPanelView.swift` | Darstellung eines Plugin-Panels |
+| `CustomActionBar.swift` | Aktionsleiste mit speicherbarer Reihenfolge |
+| `SortMenuButton.swift` | Sortier-Menü |
+| `ExportSheet.swift` | Export-Dialog mit Fortschritt |
+| `HDRMergeSheet.swift` | Dialog für den HDR-Merge |
+| `SmartFolderSheet.swift` | Smart Folder anlegen und bearbeiten (Kriterien) |
+| `SettingsView.swift` | Einstellungen-Fenster |
+| `WhatsNewView.swift` | „Neu in dieser Version“-Fenster |
+| `DropTargetView.swift` | AppKit-Brücke für Drag & Drop von Dateien |
+| `CameraPreviewView.swift` | AppKit-Brücke für die Kamera-Vorschau |
+| `TetherView.swift` | Live-Vorschau beim Tethered Shooting |
 
 ### ViewModel (`Sources/ViewModels/`)
 
@@ -96,6 +134,7 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `ImageViewModel+Compare.swift` | Side-by-Side-Vergleich |
 | `ImageViewModel+Backup.swift` | Backup-Einstellungen + Ausführung |
 | `ImageViewModel+Context.swift` | Kontextmenü-Aktionen |
+| `ImageViewModel+FinderOpen.swift` | „Öffnen mit“ aus dem Finder samt Ordner-Kontext |
 | `ImageViewModel+MetadataScan.swift` | Hintergrund-EXIF-Scan |
 | `ImageViewModel+QualityDetection.swift` | Blur-/Belichtungs-/Closed-Eye-Scan |
 | `ImageViewModel+Save.swift` | Nicht-destruktives Speichern, Versionierung |
@@ -145,6 +184,7 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `BuiltinPlugins.swift` | Definitionen der Builtin-Panels, von App und CLI genutzt |
 | `Project.swift` | Projekt-Struct (Name + Ordnerpfade, `lastOpenedAt`) |
 | `SearchParser.swift` | Parst `iphoto-cli search`-Tokens in `CatalogStore`-Abfragen |
+| `CurveMath.swift` | Spline-Auswertung der Tonwertkurven |
 
 ### Utilities (`Sources/Utilities/`)
 
@@ -186,6 +226,8 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `PluginStore.swift` | Plugin-Verzeichnis einlesen, laden, auflisten |
 | `InpaintProcessor.swift` | Bridge zu Python/CMT-Inpainting-Skript |
 | `LensFilters.swift` | Vignette + Verzeichnung via CoreImage |
+| `GridZoom.swift` | Feste Thumbnail-Stufen für Slider und Pinch im Raster |
+| `HotPixelCharts.swift` | Rendert die Diagramme der Hotpixel-Analyse |
 | `SwipeDetector.swift` | Erkennt Zwei-Finger-Wischgesten aus Scroll-Deltas (ein Treffer pro Geste) |
 | `CropGeometry.swift` | Crop-Box-Mathematik in normalisierten Bildkoordinaten (0…1) |
 | `LearnedThresholds.swift` | Merkt sich Schwellwert-Verschiebungen je Qualitäts-Override, damit An/Aus verlustfrei ist |
