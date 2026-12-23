@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.9
+
+**UI-Forschung: Fehlerrückmeldung und Status**
+
+- Studien zu Fehlermeldungen und Fortschrittsanzeigen unter `research/studien/fehler-status.md` mit der Anwendung abgeglichen.
+
+---
+
 ## 1.137.8
 
 **UI-Forschung: Paarvergleich**
