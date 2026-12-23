@@ -36,3 +36,4 @@ Details: [luecken.md](studien/luecken.md)
 9. 2026-12-23: Tastenkürzel recherchiert und abgeglichen. Alle Themen abgeglichen, ab jetzt Phase 4.
 10. 2026-12-23: Phase 4, erste Runde: zwei Lücken notiert.
 11. 2026-12-23: Phase 4, zweite Runde: zwei weitere Lücken notiert.
+12. 2026-12-23: Phase 4, dritte Runde (Stabilität eigener Sternebewertungen): nichts Neues zu eigenen Fotos gefunden. Loop beendet (Obergrenze 12 Durchläufe).

@@ -9,7 +9,7 @@
 - Serien bis 8 Bilder; die Rangschätzung aus Urteilen vieler Personen konvergierte bei etwa 10·(n−1) Vergleichen (Pilot mit 15 Serien).
 - Besitzer wählten in 358 von 551 Serien wie die Mehrheit der fremden Bewerter (10 Besitzer).
 
-**Offen:** eine einzelne Person, ganze Sammlungen statt Serien, über viele Tage verteilte Vergleiche.
+**Offen:** eine einzelne Person, ganze Sammlungen statt Serien, über viele Tage verteilte Vergleiche. Auch eine Suche zur Stabilität eigener Sternebewertungen über die Zeit fand keine Arbeit zu eigenen Fotos.
 
 **Mögliche Untersuchung in iPhoto (eigene Hypothese):** Einen kleinen Anteil früherer Paare erneut zeigen und lokal zählen, wie oft gleich entschieden wird. Hypothese: Bei ähnlich bewerteten Paaren liegt die Übereinstimmung nahe am Zufall.
 

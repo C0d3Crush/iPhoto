@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.22
+
+**UI-Forschung abgeschlossen**
+
+- Acht Themen mit der App verglichen und offene Forschungsfragen festgehalten.
+
+---
+
 ## 1.137.21
 
 **CLI-Hilfe vervollständigt**
