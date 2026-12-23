@@ -291,6 +291,26 @@ test("dequeue verwirft ausstehenden Fortschritt") {
     try assert(state.loadingQueue.isEmpty)
 }
 
+// ── 9. SwipeDetector ─────────────────────────────────────────
+print("\n[9  SwipeDetector]")
+test("Ein Treffer pro Geste, Richtung folgt den Fingern") {
+    var swipe = SwipeDetector()
+    try assert(swipe.add(dx: -100, dy: 0) == nil, "ohne begin kein Treffer")
+    swipe.begin()
+    try assert(swipe.add(dx: -30, dy: 2) == nil)
+    try assert(swipe.add(dx: -40, dy: 2) == .next)
+    try assert(swipe.add(dx: -200, dy: 0) == nil, "nur einmal pro Geste")
+    swipe.begin()
+    try assert(swipe.add(dx: 70, dy: 0) == .previous)
+}
+test("Vertikales oder schräges Scrollen löst nicht aus") {
+    var swipe = SwipeDetector()
+    swipe.begin()
+    try assert(swipe.add(dx: 5, dy: 200) == nil)
+    swipe.begin()
+    try assert(swipe.add(dx: 80, dy: 60) == nil)
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

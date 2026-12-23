@@ -2,11 +2,28 @@
 
 ---
 
-## 1.131.12
+## 1.132.1
 
 **Aufgeräumt**
 
 - Der CLI-Befehl `motif` liegt in einer eigenen Datei; das Verhalten bleibt gleich (#5)
+
+---
+
+## 1.132.0
+
+**Wischen zum Blättern**
+
+- In der Einzelbildansicht blättert eine horizontale Zwei-Finger-Wischgeste zum nächsten oder vorherigen Bild, solange das Bild nicht seitlich verschoben werden kann.
+
+---
+
+## 1.131.12
+
+**Bild bleibt eingepasst**
+
+- Ein eingepasstes Bild passt sich jetzt an, wenn sich die Fenstergröße ändert; ein selbst gewählter Zoom bleibt erhalten
+- Beim Wechsel auf einen Bildschirm mit anderer Auflösung wird das Bild neu gezeichnet
 
 ---
 

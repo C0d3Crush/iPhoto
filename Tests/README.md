@@ -104,7 +104,7 @@ Laufzeit: < 30 Sekunden.
 
 **Was wird getestet:** Korrektheit der JSON-Persistenz von `LibraryStore` (Alben, intelligente Ordner, überwachte Ordner) in Application Support.
 
-**Kompilierte Dateien:** `Sources/ViewModels/LibraryStore.swift`, `Sources/ViewModels/BackgroundActivityState.swift`, `Sources/Models/Album.swift`, `Sources/Models/WatchedFolder.swift`, `Sources/Models/SmartFolder.swift`, `Sources/Models/ImageDocument.swift`, `Sources/Models/MetadataEntry.swift`, `Sources/Models/DetectedVolume.swift`, `Sources/Utilities/Log.swift`, `Tests/librarystore/main.swift`
+**Kompilierte Dateien:** `Sources/ViewModels/LibraryStore.swift`, `Sources/ViewModels/BackgroundActivityState.swift`, `Sources/Models/Album.swift`, `Sources/Models/WatchedFolder.swift`, `Sources/Models/SmartFolder.swift`, `Sources/Models/ImageDocument.swift`, `Sources/Models/MetadataEntry.swift`, `Sources/Models/DetectedVolume.swift`, `Sources/Utilities/Log.swift`, `Sources/Utilities/SwipeDetector.swift`, `Tests/librarystore/main.swift`
 
 | Test | Was geprüft wird |
 |------|-----------------|
@@ -114,6 +114,7 @@ Laufzeit: < 30 Sekunden.
 | 4 Datei-Isolation | saveAlbums() berührt smartFolders.json nicht |
 | 5 Fehlerbehandlung | onError-Callback feuert bei nicht beschreibbarem Verzeichnis |
 | 8 Fortschritts-Drosselung | `BackgroundActivityState.update` veröffentlicht gedrosselt, Endstand stimmt |
+| 9 Wischgeste | `SwipeDetector`: ein Treffer pro Geste, vertikales Scrollen löst nicht aus |
 
 Die Tests nutzen `LibraryStore(directory:)` mit temporären Verzeichnissen — die echte Bibliothek in Application Support bleibt unberührt.
 

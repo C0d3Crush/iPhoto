@@ -518,7 +518,8 @@ struct DetailView: View {
                     fitToWindow: $viewModel.fitToWindowRequested,
                     maskModeEnabled: viewModel.inpaint.isMaskingMode,
                     brushRadius: viewModel.inpaint.brushRadius,
-                    onMaskUpdate: { bmp in viewModel.inpaint.pendingMaskBitmap = bmp }
+                    onMaskUpdate: { bmp in viewModel.inpaint.pendingMaskBitmap = bmp },
+                    onSwipe: { $0 == .next ? viewModel.next() : viewModel.previous() }
                 )
 
             } else if let err = viewModel.errorMessage {
