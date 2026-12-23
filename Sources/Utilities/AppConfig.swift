@@ -1,11 +1,30 @@
 import Foundation
 
+enum ThumbnailQuality: String, CaseIterable {
+    case low, medium, high
+
+    static let key = "thumbnail.quality"
+
+    static var current: ThumbnailQuality {
+        AppConfig.defaults.string(forKey: key).flatMap(ThumbnailQuality.init) ?? .medium
+    }
+
+    var pixelSize: Int {
+        switch self {
+        case .low:    return 96
+        case .medium: return 160
+        case .high:   return 320
+        }
+    }
+}
+
 struct AppConfig {
 
     static let appBundleID = "com.c0d3cru5h.iPhoto12"
 
     static var defaults: UserDefaults {
-        UserDefaults(suiteName: appBundleID) ?? UserDefaults.standard
+        let suite = ProcessInfo.processInfo.environment["IPHOTO_DEFAULTS_SUITE"] ?? appBundleID
+        return UserDefaults(suiteName: suite) ?? UserDefaults.standard
     }
 
     static var fileURL: URL {
@@ -28,6 +47,7 @@ struct AppConfig {
         "navtoolbar.showInspector", "navtoolbar.showSort", "navtoolbar.showSlider",
         "navtoolbar.showShare", "navtoolbar.showTag", "navtoolbar.showMore",
         "navtoolbar.showSearch",
+        ThumbnailQuality.key,
         // Entwickler
         "settings.geekMode",
     ]

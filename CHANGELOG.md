@@ -2,6 +2,13 @@
 
 ---
 
+## 1.131.0
+
+**Thumbnail-Qualität einstellbar**
+
+- Einstellungen → Thumbnails: Niedrig (96 px), Mittel (160 px, Standard) oder Hoch (320 px)
+- CLI: `iphoto-cli config set thumbnail.quality low|medium|high`
+
 ## 1.130.12
 
 **Gesichtstests in der CI**

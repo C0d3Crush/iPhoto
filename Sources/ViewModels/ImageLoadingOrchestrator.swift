@@ -619,21 +619,22 @@ final class ImageLoadingOrchestrator {
         let url = doc.url
         guard !hiResInFlight.contains(url) else { return }
         hiResInFlight.insert(url)
+        let size = ThumbnailQuality.current.pixelSize
         visibleThumbnailQueue.addOperation { [weak self] in
             autoreleasepool {
                 let (accessURL, stopAccess) = BookmarkStore.shared.access(url: url)
                 defer { stopAccess() }
                 let thumb: CGImage
                 do {
-                    if let cached = ThumbnailDiskCache.shared.load(for: accessURL, maxDimension: 160) {
+                    if let cached = ThumbnailDiskCache.shared.load(for: accessURL, maxDimension: size) {
                         thumb = cached
                     } else {
-                        let decoded = try RAWImageDecoder.thumbnail(url: accessURL, maxDimension: 160)
-                        ThumbnailDiskCache.shared.save(decoded, for: accessURL, maxDimension: 160)
+                        let decoded = try RAWImageDecoder.thumbnail(url: accessURL, maxDimension: size)
+                        ThumbnailDiskCache.shared.save(decoded, for: accessURL, maxDimension: size)
                         thumb = decoded
                     }
                 } catch {
-                    Log.error("Thumbnail-Decode (160px) fehlgeschlagen '\(url.lastPathComponent)': \(error.localizedDescription)")
+                    Log.error("Thumbnail-Decode (\(size)px) fehlgeschlagen '\(url.lastPathComponent)': \(error.localizedDescription)")
                     DispatchQueue.main.async {
                         let message = error.localizedDescription
                         self?.enqueueThumbWrite(url: url, change: { doc in

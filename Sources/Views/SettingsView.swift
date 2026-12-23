@@ -35,6 +35,8 @@ struct SettingsView: View {
 
     // MARK: - Thumbnails
 
+    @AppStorage(ThumbnailQuality.key) private var thumbnailQuality = ThumbnailQuality.medium.rawValue
+
     private var thumbnailsTab: some View {
         Form {
             Section(header: Text("Rasteransicht").font(.headline)) {
@@ -54,6 +56,20 @@ struct SettingsView: View {
                     }
                 }
                 .padding(.vertical, 2)
+            }
+
+            Divider().padding(.vertical, 4)
+
+            Section(header: Text("Qualität").font(.headline)) {
+                Picker("", selection: $thumbnailQuality) {
+                    Text("Niedrig").tag(ThumbnailQuality.low.rawValue)
+                    Text("Mittel").tag(ThumbnailQuality.medium.rawValue)
+                    Text("Hoch").tag(ThumbnailQuality.high.rawValue)
+                }
+                .pickerStyle(SegmentedPickerStyle())
+                .labelsHidden()
+                Text("Niedrig lädt schneller, Hoch ist schärfer. Bereits geladene Thumbnails ändern sich erst nach einem Neustart.")
+                    .font(.caption).foregroundColor(.secondary)
             }
 
             Divider().padding(.vertical, 4)

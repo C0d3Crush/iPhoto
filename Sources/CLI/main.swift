@@ -72,6 +72,7 @@ private func printUsage() {
       iphoto-cli duplicate regroup [--threshold 0-64] [--dry-run] [--json]
       iphoto-cli duplicate clear [--exact|--similar|--all] [--json]
       iphoto-cli config show|get <key>|set <key> <wert>|export [--path <pfad>]|import <pfad>
+      iphoto-cli config set thumbnail.quality low|medium|high
       iphoto-cli metadata get <bildpfad> [--json]
       iphoto-cli metadata set <bildpfad> [--title X] [--caption X] [--keywords X]
                               [--copyright X] [--creator X] [--date "YYYY:MM:DD HH:MM:SS"]
@@ -6249,6 +6250,9 @@ private func runConfig(_ args: [String]) -> Int32 {
         let key = positional[0], rawValue = positional[1]
         guard AppConfig.knownKeys.contains(key) else {
             fputs("Fehler: Unbekannter Schlüssel '\(key)'\nBekannte Schlüssel: \(AppConfig.knownKeys.joined(separator: ", "))\n", stderr); return 1
+        }
+        if key == ThumbnailQuality.key, ThumbnailQuality(rawValue: rawValue) == nil {
+            fputs("Fehler: \(key) erwartet low, medium oder high\n", stderr); return 1
         }
         if rawValue.lowercased() == "true" {
             AppConfig.defaults.set(true, forKey: key)
