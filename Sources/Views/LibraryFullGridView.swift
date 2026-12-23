@@ -30,6 +30,14 @@ struct LibraryFullGridView: View {
             .onEnded { _ in pinchBaseSize = nil }
     }
 
+    private func switchAlbum(_ direction: SwipeDetector.Direction) {
+        guard direction != .up, case .album(let id) = viewModel.navSelection,
+              let target = AlbumTree.neighbor(of: id, offset: direction == .next ? 1 : -1,
+                                              folders: viewModel.library.albumFolders,
+                                              albums: viewModel.library.albums) else { return }
+        viewModel.navSelection = .album(target)
+    }
+
     private var yearGroups: [YearGroup] {
         viewModel.yearGroups.map { YearGroup(year: $0.year, documents: $0.documents) }
     }
@@ -110,7 +118,7 @@ struct LibraryFullGridView: View {
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(ScrollViewGrabber(scroller: scroller))
+                            .background(ScrollViewGrabber(scroller: scroller, onSwipe: switchAlbum))
                         }
                         .background(Color(NSColor.windowBackgroundColor))
                         .simultaneousGesture(pinchToResize)

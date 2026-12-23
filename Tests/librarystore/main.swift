@@ -293,6 +293,20 @@ test("dequeue verwirft ausstehenden Fortschritt") {
 
 // ── 9. SwipeDetector ─────────────────────────────────────────
 print("\n[9  SwipeDetector]")
+test("Album-Nachbar folgt der Sidebar-Reihenfolge ohne Umlauf") {
+    let folder = AlbumFolder(name: "Ordner")
+    var inside = Album(name: "Z im Ordner")
+    inside.parentID = folder.id
+    let a = Album(name: "A"), b = Album(name: "B")
+    func next(_ id: UUID, _ offset: Int) -> UUID? {
+        AlbumTree.neighbor(of: id, offset: offset, folders: [folder], albums: [b, a, inside])
+    }
+    try assert(next(inside.id, 1) == a.id)
+    try assert(next(a.id, 1) == b.id)
+    try assert(next(a.id, -1) == inside.id)
+    try assert(next(b.id, 1) == nil)
+    try assert(next(inside.id, -1) == nil)
+}
 test("Drehgeste liefert eine 90°-Drehung pro Geste") {
     var rotation = RotationDetector()
     try assert(rotation.add(degrees: 90) == nil, "ohne begin kein Treffer")

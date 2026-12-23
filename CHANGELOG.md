@@ -2,6 +2,14 @@
 
 ---
 
+## 1.136.0
+
+**Alben per Wischgeste wechseln**
+
+- Ist im Raster ein Album geöffnet, wechselt eine seitliche Zwei-Finger-Wischgeste zum nächsten oder vorherigen Album der Seitenleiste.
+
+---
+
 ## 1.135.0
 
 **Drehen per Trackpad**

@@ -86,6 +86,17 @@ enum AlbumTree {
         visit(nil, depth: 0)
         return result
     }
+
+    /// Nachbaralbum in Sidebar-Reihenfolge (alle Ordner aufgeklappt), ohne Umlauf.
+    static func neighbor(of albumID: UUID, offset: Int, folders: [AlbumFolder], albums: [Album]) -> UUID? {
+        let ids = rows(folders: folders, albums: albums, expanded: Set(folders.map { $0.id }))
+            .compactMap { row -> UUID? in
+                if case .album(let a) = row.node { return a.id }
+                return nil
+            }
+        guard let i = ids.firstIndex(of: albumID), ids.indices.contains(i + offset) else { return nil }
+        return ids[i + offset]
+    }
 }
 
 enum NavSelection: Hashable {

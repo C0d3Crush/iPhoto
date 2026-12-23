@@ -44,23 +44,58 @@ final class AppKitScroller: ObservableObject {
 
 struct ScrollViewGrabber: NSViewRepresentable {
     let scroller: AppKitScroller
+    var onSwipe: ((SwipeDetector.Direction) -> Void)? = nil
 
     func makeNSView(context: Context) -> GrabberView {
         let v = GrabberView()
         v.scroller = scroller
+        v.onSwipe = onSwipe
         return v
     }
 
     func updateNSView(_ nsView: GrabberView, context: Context) {
         nsView.scroller = scroller
+        nsView.onSwipe = onSwipe
         if let sv = nsView.enclosingScrollView { scroller.scrollView = sv }
     }
 
     final class GrabberView: NSView {
         weak var scroller: AppKitScroller?
+        var onSwipe: ((SwipeDetector.Direction) -> Void)?
+        private var swipe = SwipeDetector()
+        private var monitor: Any?
+
+        deinit { removeMonitor() }
+
+        private func removeMonitor() {
+            if let m = monitor { NSEvent.removeMonitor(m) }
+            monitor = nil
+        }
+
+        // Monitor statt scrollWheel-Override: das NSScrollView gehört SwiftUI.
+        private func observeSwipes() {
+            removeMonitor()
+            guard window != nil, onSwipe != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                self?.detectSwipe(event)
+                return event
+            }
+        }
+
+        private func detectSwipe(_ event: NSEvent) {
+            guard event.momentumPhase == [], event.window === window,
+                  let sv = enclosingScrollView,
+                  sv.bounds.contains(sv.convert(event.locationInWindow, from: nil)) else { return }
+            if event.phase.contains(.began) { swipe.begin() }
+            if let direction = swipe.add(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY) {
+                onSwipe?(direction)
+            }
+        }
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             if let sv = enclosingScrollView { scroller?.scrollView = sv }
+            observeSwipes()
         }
     }
 }

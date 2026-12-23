@@ -114,7 +114,7 @@ Laufzeit: < 30 Sekunden.
 | 4 Datei-Isolation | saveAlbums() berührt smartFolders.json nicht |
 | 5 Fehlerbehandlung | onError-Callback feuert bei nicht beschreibbarem Verzeichnis |
 | 8 Fortschritts-Drosselung | `BackgroundActivityState.update` veröffentlicht gedrosselt, Endstand stimmt |
-| 9 Gesten | `SwipeDetector`: ein Treffer pro Geste, Aufwärts-Schwelle; `GridZoom`: Einrasten auf Stufen; `RotationDetector`: eine 90°-Drehung pro Geste |
+| 9 Gesten | `SwipeDetector`: ein Treffer pro Geste, Aufwärts-Schwelle; `GridZoom`: Einrasten auf Stufen; `RotationDetector`: eine 90°-Drehung pro Geste; `AlbumTree.neighbor`: Sidebar-Reihenfolge |
 
 Die Tests nutzen `LibraryStore(directory:)` mit temporären Verzeichnissen — die echte Bibliothek in Application Support bleibt unberührt.
 
