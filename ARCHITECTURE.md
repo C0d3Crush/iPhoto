@@ -58,6 +58,7 @@ Reine SwiftUI-Views ohne eigene Logik. Alle Aktionen delegieren an `ImageViewMod
 | `NavSidebarSheets.swift` | Sidebar-Sheets (`AlbumNameSheet`, `MoveToGroupSheet`, `GroupRenameSheet`) |
 | `ProjectPickerView.swift` | Projekt-Auswahl (Projekte = benannte Ordner-Sets, siehe `ProjectStore`) |
 | `VerboseLogView.swift` | Log- und Konsolen-Panel („Für Geeks") |
+| `LogTextView.swift` | NSTextView-Brücke für Log- und Konsolen-Ausgabe (ohne `ScrollViewProxy`) |
 | `LibraryGridView.swift` | Horizontaler Thumbnail-Strip unten |
 | `SidebarView.swift` | Horizontaler Thumbnail-Strip (Album-/Ordner-Ansicht) |
 | `ThumbnailCell.swift` | Einzelne Thumbnail-Zelle mit Bewertungs-Badge |
@@ -140,6 +141,7 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `DetectedVolume.swift` | Eingehängtes Volume (Name, URL, Kapazität) |
 | `HDRMerger.swift` | HDR-Merge-Logik (Belichtungsreihe → HDR-Stack) |
 | `HotPixelResult.swift` | Ergebnis der Hotpixel-Analyse |
+| `BuiltinPlugins.swift` | Definitionen der Builtin-Panels, von App und CLI genutzt |
 | `Project.swift` | Projekt-Struct (Name + Ordnerpfade, `lastOpenedAt`) |
 | `SearchParser.swift` | Parst `iphoto-cli search`-Tokens in `CatalogStore`-Abfragen |
 
@@ -339,7 +341,9 @@ people       (id PK, name, created_at)
 
 ---
 
-## CLI (`Sources/CLI/main.swift`)
+## CLI (`Sources/CLI/`)
+
+Dispatch und die meisten Befehle liegen in `main.swift`; `plugins` und `motif` haben eigene Dateien. Neue CLI-Dateien müssen in `build.sh` eingetragen werden.
 
 `build/iphoto-cli` ist ein eigenständiges Kommandozeilen-Tool. Kompiliert **ohne AppKit**.
 

@@ -220,6 +220,7 @@ CLI_SOURCES="\
     $ROOT/Sources/Utilities/CardSync.swift \
     $ROOT/Sources/Models/BuiltinPlugins.swift \
     $ROOT/Sources/CLI/PluginsCommand.swift \
+    $ROOT/Sources/CLI/MotifCommand.swift \
     $ROOT/Sources/CLI/main.swift"
 
 # Überspringen, wenn Binary aktueller als alle CLI-Quellen ist
