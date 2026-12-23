@@ -103,6 +103,9 @@ final class Log {
         }
     }
 
+    // Short-lived CLI runs would otherwise exit before queued lines reach the disk.
+    static func flush() { shared.queue.sync {} }
+
     private func appendRaw(_ text: String) {
         guard let data = text.data(using: .utf8) else { return }
         if FileManager.default.fileExists(atPath: fileURL.path) {
