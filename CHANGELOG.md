@@ -2,6 +2,14 @@
 
 ---
 
+## 1.131.11
+
+**Flüssiger bei Import und Scans**
+
+- Fortschrittsanzeigen werden höchstens zehnmal pro Sekunde aktualisiert statt nach jeder einzelnen Datei, damit die Oberfläche seltener neu gezeichnet wird
+
+---
+
 ## 1.131.10
 
 **Projekt-Auswahl ohne schwarze Ränder**

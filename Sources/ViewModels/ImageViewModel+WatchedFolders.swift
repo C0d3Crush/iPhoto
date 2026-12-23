@@ -153,7 +153,6 @@ extension ImageViewModel {
                 completed += 1
                 let c = completed
                 DispatchQueue.main.async {
-                    self.activity.importProgress[folderID] = BackgroundActivityState.ImportProgress(folderName: folderName, completed: c, total: filesToCopy.count)
                     self.activity.update(id: folderID, done: c, total: filesToCopy.count)
                 }
             }

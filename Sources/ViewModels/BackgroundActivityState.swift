@@ -30,6 +30,12 @@ final class BackgroundActivityState: ObservableObject {
     private var loadingSummaryToken = UUID()
     private var pendingWork: [() -> Void] = []
 
+    // Jede Änderung zeichnet alle Views neu (#113) — Fortschritt höchstens 10×/s übernehmen.
+    private static let progressInterval: TimeInterval = 0.1
+    private var pendingProgress: [UUID: (done: Int, total: Int)] = [:]
+    private var lastProgressFlush = Date.distantPast
+    private var progressFlushScheduled = false
+
     // Pausen-Status lock-geschützt gespiegelt: Worker-Threads dürfen @Published
     // nicht abseits des Main-Threads lesen, blockieren aber auf dieser Condition.
     private let pauseCondition = NSCondition()
@@ -71,6 +77,7 @@ final class BackgroundActivityState: ObservableObject {
 
     func enqueue(id: UUID, label: String, icon: String, done: Int = 0, total: Int = 0, summaryVerb: String = "geladen") {
         loadingSummary = nil
+        pendingProgress[id] = nil
         if let idx = loadingQueue.firstIndex(where: { $0.id == id }) {
             loadingQueue[idx].label = label
             loadingQueue[idx].done  = done
@@ -80,10 +87,42 @@ final class BackgroundActivityState: ObservableObject {
         }
     }
 
+    /// Schreibt auch `importProgress[id]` fort, falls vorhanden.
     func update(id: UUID, done: Int, total: Int) {
-        guard let idx = loadingQueue.firstIndex(where: { $0.id == id }) else { return }
-        loadingQueue[idx].done  = done
-        loadingQueue[idx].total = total
+        guard loadingQueue.contains(where: { $0.id == id }) else { return }
+        pendingProgress[id] = (done, total)
+        let wait = Self.progressInterval - Date().timeIntervalSince(lastProgressFlush)
+        if done >= total || wait <= 0 {
+            flushProgress()
+        } else if !progressFlushScheduled {
+            progressFlushScheduled = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                self?.progressFlushScheduled = false
+                self?.flushProgress()
+            }
+        }
+    }
+
+    private func flushProgress() {
+        guard !pendingProgress.isEmpty else { return }
+        var queue = loadingQueue
+        var imports = importProgress
+        var importsChanged = false
+        for (id, p) in pendingProgress {
+            if let idx = queue.firstIndex(where: { $0.id == id }) {
+                queue[idx].done  = p.done
+                queue[idx].total = p.total
+            }
+            if imports[id] != nil {
+                imports[id]?.completed = p.done
+                imports[id]?.total = p.total
+                importsChanged = true
+            }
+        }
+        pendingProgress = [:]
+        lastProgressFlush = Date()
+        loadingQueue = queue
+        if importsChanged { importProgress = imports }
     }
 
     /// Startet `work` sofort, wenn keine Aufgabe läuft — sonst wird es in die
@@ -98,6 +137,7 @@ final class BackgroundActivityState: ObservableObject {
 
     func dequeue(id: UUID) {
         clearPause(id: id)
+        pendingProgress[id] = nil
         let finished = loadingQueue.first { $0.id == id }
         loadingQueue.removeAll { $0.id == id }
 

@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 // ═════════════════════════════════════════════════════════════
 //  iPhoto LibraryStore Test Suite
@@ -259,6 +260,35 @@ test("Ohne Sandbox: keine Bookmarks, access liefert die URL unverändert") {
     try assert(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("bookmarks.json").path),
                "bookmarks.json darf nicht entstehen")
     try assertEqual(store.access(url: file).url, file)
+}
+
+// ── 8. BackgroundActivityState ───────────────────────────────
+print("\n[8  BackgroundActivityState]")
+test("1000 schnelle Updates: gedrosselt veröffentlicht, Endstand stimmt") {
+    let state = BackgroundActivityState()
+    let id = UUID()
+    state.enqueue(id: id, label: "L", icon: "folder", done: 0, total: 1000)
+    state.importProgress[id] = .init(folderName: "F", completed: 0, total: 1000)
+    var publishes = 0
+    let sub = state.objectWillChange.sink { publishes += 1 }
+    for i in 1...999 { state.update(id: id, done: i, total: 1000) }
+    try assert(publishes <= 6, "zu viele Publishes: \(publishes)")
+    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+    try assertEqual(state.loadingQueue.first?.done, 999)
+    try assertEqual(state.importProgress[id]?.completed, 999)
+    state.update(id: id, done: 1000, total: 1000)
+    try assertEqual(state.loadingQueue.first?.done, 1000)
+    sub.cancel()
+}
+test("dequeue verwirft ausstehenden Fortschritt") {
+    let state = BackgroundActivityState()
+    let id = UUID()
+    state.enqueue(id: id, label: "L", icon: "folder", done: 0, total: 10)
+    state.update(id: id, done: 1, total: 10)
+    state.update(id: id, done: 2, total: 10)
+    state.dequeue(id: id)
+    RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+    try assert(state.loadingQueue.isEmpty)
 }
 
 // ── Ergebnis ─────────────────────────────────────────────────

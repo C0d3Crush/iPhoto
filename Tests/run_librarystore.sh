@@ -24,6 +24,7 @@ echo "==> Kompiliere iphoto-librarystore-test …"
     -module-name iPhotoLibraryStoreTest \
     -Onone \
     "$ROOT/Sources/ViewModels/LibraryStore.swift" \
+    "$ROOT/Sources/ViewModels/BackgroundActivityState.swift" \
     "$ROOT/Sources/Models/Album.swift" \
     "$ROOT/Sources/Models/WatchedFolder.swift" \
     "$ROOT/Sources/Models/SmartFolder.swift" \
