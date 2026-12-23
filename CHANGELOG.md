@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.11
+
+**Schnellere Vorschau bei Dynamik und Farbton**
+
+- Die Farbtabelle wird nur noch neu berechnet, wenn sich Dynamik oder Farbton ändern. Das spart knapp 9 ms pro Vorschaubild beim Ziehen anderer Regler. (#191)
+
+---
+
 ## 1.137.10
 
 **UI-Forschung: Undo und Bestätigungsdialoge**
