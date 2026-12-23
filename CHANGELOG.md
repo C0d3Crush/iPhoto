@@ -2,6 +2,15 @@
 
 ---
 
+## 1.136.1
+
+**Doppelklick in Liste und Spalten**
+
+- Ein Doppelklick öffnet das Bild jetzt auch aus der Listen- und Spaltenansicht in der Einzelbildansicht.
+- In der Rasteransicht reagiert der Einzelklick ohne Verzögerung.
+
+---
+
 ## 1.136.0
 
 **Alben per Wischgeste wechseln**

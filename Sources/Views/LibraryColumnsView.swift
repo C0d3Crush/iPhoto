@@ -33,6 +33,9 @@ struct LibraryColumnsView: View {
                                         .onTapGesture {
                                             viewModel.selectDocument(at: actualIndex)
                                         }
+                                        .simultaneousGesture(TapGesture(count: 2).onEnded {
+                                            viewModel.openInGallery(at: actualIndex)
+                                        })
                                         .contextMenu {
                                             ThumbnailContextMenu(doc: doc)
                                                 .environmentObject(viewModel)

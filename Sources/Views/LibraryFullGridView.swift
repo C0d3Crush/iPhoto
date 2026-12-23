@@ -161,8 +161,9 @@ struct LibraryFullGridView: View {
             .frame(width: cellWidth + cellSpacing)
             .contentShape(Rectangle())
             .onAppear { viewModel.requestVisibleThumbnail(at: idx) }
-            .onTapGesture(count: 2) { openDetail(at: idx) }
             .onTapGesture { handleTap(at: idx) }
+            // simultaneous: der Einzelklick wartet nicht auf das Doppelklick-Intervall.
+            .simultaneousGesture(TapGesture(count: 2).onEnded { viewModel.openInGallery(at: idx) })
             .contextMenu { ThumbnailContextMenu(doc: doc).environmentObject(viewModel) }
             .onDrag { NSItemProvider(object: doc.url as NSURL) }
     }
@@ -212,12 +213,6 @@ struct LibraryFullGridView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(Color(NSColor.controlBackgroundColor))
-    }
-
-    private func openDetail(at index: Int) {
-        viewModel.selectDocument(at: index)
-        viewModel.showFullGrid = false
-        viewModel.libraryViewMode = .gallery
     }
 
     private func handleTap(at index: Int) {

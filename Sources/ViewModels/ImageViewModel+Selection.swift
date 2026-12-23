@@ -398,3 +398,12 @@ extension ImageViewModel {
         NSWorkspace.shared.activateFileViewerSelecting([doc.url])
     }
 }
+
+extension ImageViewModel {
+    /// Doppelklick in Raster, Liste und Spalten.
+    func openInGallery(at index: Int) {
+        selectDocument(at: index)
+        showFullGrid = false
+        libraryViewMode = .gallery
+    }
+}

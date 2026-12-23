@@ -99,6 +99,7 @@ struct LibraryListView: View {
                                 let sel = viewModel.collection.selectedIndices.contains(idx)
                                 ListRow(doc: doc, isSelected: sel, rowIndex: rowIdx, columns: orderedVisible)
                                     .onTapGesture { viewModel.selectDocument(at: idx) }
+                                    .simultaneousGesture(TapGesture(count: 2).onEnded { viewModel.openInGallery(at: idx) })
                                     .contextMenu {
                                         ThumbnailContextMenu(doc: doc).environmentObject(viewModel)
                                     }
