@@ -63,6 +63,7 @@ Reine SwiftUI-Views ohne eigene Logik. Alle Aktionen delegieren an `ImageViewMod
 | `SidebarView.swift` | Horizontaler Thumbnail-Strip (Album-/Ordner-Ansicht) |
 | `ThumbnailCell.swift` | Einzelne Thumbnail-Zelle mit Bewertungs-Badge |
 | `ZoomableScrollView.swift` | `NSViewRepresentable`-Wrapper um `NSScrollView` für Zoom/Pan |
+| `AppKitScroller.swift` | Scrollt das SwiftUI-Grid über die `NSScrollView` und erkennt dort Wischgesten |
 | `InspectorView.swift` | Rechte Sidebar mit Plugin-Blöcken (Drag & Drop, ein-/ausklappbar) |
 | `AdjustmentsPanel.swift` | Belichtung, Kontrast, Sättigung, Kurven, Crop |
 | `AnalysePanel.swift` | Histogramm, Waveform, RGB-Parade, Gradationskurven |
@@ -126,7 +127,7 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `AdjustmentHistory.swift` | Undo/Redo-Stack von `AdjustmentState`-Snapshots |
 | `AdjustmentRenderer.swift` | Rendert `AdjustmentState` via CoreImage-Pipeline |
 | `RatingStore.swift` | Bewertungen als JSON — Legacy, Fallback zu `CatalogStore` |
-| `Album.swift` | Album-Struct + `NavSelection`-Enum |
+| `Album.swift` | Album-Struct, `AlbumTree` (Sidebar-Reihenfolge, Nachbaralbum) + `NavSelection`-Enum |
 | `SmartFolder.swift` | Smart-Folder-Struct mit Filterdefinition |
 | `WatchedFolder.swift` | Ordner mit Security-Scoped-Bookmark |
 | `MetadataEntry.swift` | EXIF/IPTC-Eintrag (displayName, key, category, value) |
@@ -185,6 +186,7 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `PluginStore.swift` | Plugin-Verzeichnis einlesen, laden, auflisten |
 | `InpaintProcessor.swift` | Bridge zu Python/CMT-Inpainting-Skript |
 | `LensFilters.swift` | Vignette + Verzeichnung via CoreImage |
+| `SwipeDetector.swift` | Erkennt Zwei-Finger-Wischgesten aus Scroll-Deltas (ein Treffer pro Geste) |
 | `CropGeometry.swift` | Crop-Box-Mathematik in normalisierten Bildkoordinaten (0…1) |
 | `LearnedThresholds.swift` | Merkt sich Schwellwert-Verschiebungen je Qualitäts-Override, damit An/Aus verlustfrei ist |
 | `TetherManager.swift` | Tethered-Shooting-Verbindung |
@@ -343,7 +345,7 @@ people       (id PK, name, created_at)
 
 ## CLI (`Sources/CLI/`)
 
-Dispatch und die meisten Befehle liegen in `main.swift`; `plugins` und `motif` haben eigene Dateien. Neue CLI-Dateien müssen in `build.sh` eingetragen werden.
+Dispatch und die meisten Befehle liegen in `main.swift`; `plugins`, `motif`, `bookmarks`, `bugreport`, `gear` und `perf` haben eigene Dateien. Neue CLI-Dateien müssen in `build.sh` eingetragen werden.
 
 `build/iphoto-cli` ist ein eigenständiges Kommandozeilen-Tool. Kompiliert **ohne AppKit**.
 

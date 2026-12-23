@@ -221,6 +221,10 @@ CLI_SOURCES="\
     $ROOT/Sources/Models/BuiltinPlugins.swift \
     $ROOT/Sources/CLI/PluginsCommand.swift \
     $ROOT/Sources/CLI/MotifCommand.swift \
+    $ROOT/Sources/CLI/BookmarksCommand.swift \
+    $ROOT/Sources/CLI/BugReportCommand.swift \
+    $ROOT/Sources/CLI/GearCommand.swift \
+    $ROOT/Sources/CLI/PerfCommand.swift \
     $ROOT/Sources/CLI/main.swift"
 
 # Überspringen, wenn Binary aktueller als alle CLI-Quellen ist
