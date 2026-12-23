@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.13
+
+**UI-Forschung: Bildorganisation und Wiederfinden**
+
+- Abgleich mit der Anwendung unter `research/studien/organisation.md`, neue Vorschläge in #223 und #224.
+
+---
+
 ## 1.137.12
 
 **UI-Forschung: Latenz beim Bildwechsel**
