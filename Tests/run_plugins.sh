@@ -235,6 +235,14 @@ else
     fail "plugins list" "Weniger als 9 Builtin-Panels: $PLUGIN_COUNT gefunden. Output: $PLUGIN_LIST"
 fi
 
+# plugins list — Builtins auch ohne vorherigen App-Start (#171)
+FRESH_OUT=$(IPHOTO_PLUGINS_DIR="$TMPDIR/fresh_plugins" "$BIN" plugins list 2>&1) || true
+if echo "$FRESH_OUT" | grep -q "com.iphoto.builtin.rating"; then
+    pass "plugins list ohne Plugin-Ordner zeigt Builtins"
+else
+    fail "plugins list ohne Plugin-Ordner" "$FRESH_OUT"
+fi
+
 # plugins list --json — valid JSON array with at least 9 items
 PLUGIN_JSON=$("$BIN" plugins list --json 2>&1)
 if echo "$PLUGIN_JSON" | python3 -c "import sys,json; lst=json.load(sys.stdin); assert isinstance(lst,list) and len(lst)>=10, f'nur {len(lst)} Einträge'" 2>/dev/null; then

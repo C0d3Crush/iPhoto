@@ -218,6 +218,7 @@ CLI_SOURCES="\
     $ROOT/Sources/Utilities/BackupService.swift \
     $ROOT/Sources/Models/BackupSettings.swift \
     $ROOT/Sources/Utilities/CardSync.swift \
+    $ROOT/Sources/Models/BuiltinPlugins.swift \
     $ROOT/Sources/CLI/PluginsCommand.swift \
     $ROOT/Sources/CLI/main.swift"
 

@@ -2,6 +2,14 @@
 
 ---
 
+## 1.131.9
+
+**CLI zeigt Panels auch ohne App-Start**
+
+- `iphoto-cli plugins` listet die eingebauten Panels jetzt auch dann, wenn die App noch nie gestartet wurde
+
+---
+
 ## 1.131.8
 
 **Stabileres Log- und Konsolen-Panel**

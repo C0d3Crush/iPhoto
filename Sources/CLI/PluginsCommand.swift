@@ -2,6 +2,17 @@ import Foundation
 
 // MARK: - Plugins Command
 
+// Wie in der App: eingebettete Builtins plus Nutzer-JSONs, unabhängig davon, ob die App schon lief.
+private func pluginDefinitions(in dir: URL) -> [[String: Any]] {
+    let userFiles = (try? FileManager.default.contentsOfDirectory(
+        at: dir, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
+    ).filter { $0.pathExtension == "json" && !$0.lastPathComponent.hasPrefix("builtin-") }
+     .sorted { $0.lastPathComponent < $1.lastPathComponent }) ?? []
+    let blobs = BuiltinPlugins.all.map { Data($0.json.utf8) }
+        + userFiles.compactMap { try? Data(contentsOf: $0) }
+    return blobs.compactMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+}
+
 func runPlugins(_ subArgs: [String]) -> Int32 {
     let pluginDir: URL
     if let override = ProcessInfo.processInfo.environment["IPHOTO_PLUGINS_DIR"] {
@@ -16,6 +27,7 @@ func runPlugins(_ subArgs: [String]) -> Int32 {
 
     switch sub {
     case "dir":
+        try? FileManager.default.createDirectory(at: pluginDir, withIntermediateDirectories: true)
         if jsonOutput {
             let obj: [String: Any] = ["dir": pluginDir.path]
             if let d = try? JSONSerialization.data(withJSONObject: obj, options: []),
@@ -25,10 +37,6 @@ func runPlugins(_ subArgs: [String]) -> Int32 {
         }
         return 0
     case "list":
-        let urls = (try? FileManager.default.contentsOfDirectory(
-            at: pluginDir, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
-        ).filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }) ?? []
-
         struct PluginInfo: Codable {
             let id: String
             let name: String
@@ -39,10 +47,8 @@ func runPlugins(_ subArgs: [String]) -> Int32 {
         }
 
         var infos: [PluginInfo] = []
-        for url in urls {
-            guard let data = try? Data(contentsOf: url),
-                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let id = obj["id"] as? String,
+        for obj in pluginDefinitions(in: pluginDir) {
+            guard let id = obj["id"] as? String,
                   let name = obj["name"] as? String else { continue }
             infos.append(PluginInfo(
                 id: id,
@@ -83,15 +89,9 @@ func runPlugins(_ subArgs: [String]) -> Int32 {
             fputs("Fehler: Unbekannte Option '\(a)' für 'plugins \(sub)'\n", stderr)
             return 1
         }
-        let stateURLs = (try? FileManager.default.contentsOfDirectory(
-            at: pluginDir, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
-        ).filter { $0.pathExtension == "json" }) ?? []
-
         var states: [(id: String, name: String, order: Int, defaultEnabled: Bool, key: String)] = []
-        for url in stateURLs {
-            guard let data = try? Data(contentsOf: url),
-                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let id = obj["id"] as? String,
+        for obj in pluginDefinitions(in: pluginDir) {
+            guard let id = obj["id"] as? String,
                   let name = obj["name"] as? String else { continue }
             let storageKey = obj["storageKey"] as? String ?? ""
             states.append((
