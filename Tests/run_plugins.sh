@@ -4968,6 +4968,24 @@ else
     fail "people cluster 2000 Faces" "$(echo "$FC_OUT" | tail -1)"
 fi
 
+# Menü- und Toolbar-Kürzel dürfen nicht doppelt belegt sein (#228)
+if DUP_OUT=$(python3 - "$ROOT" <<'PYEOF' 2>&1
+import collections, re, sys
+seen = collections.Counter()
+for f in ("App/iPhotoApp.swift", "App/PluginCommands.swift", "Views/ContentView.swift"):
+    src = open(f"{sys.argv[1]}/Sources/{f}", encoding="utf-8").read()
+    for key, mods in re.findall(r'\.keyboardShortcut\(([^,()]+), modifiers: (\[[^\]]*\]|\.\w+)\)', src):
+        seen[(key, tuple(sorted(re.findall(r'\.(\w+)', mods))))] += 1
+dups = [k for k, n in seen.items() if n > 1]
+print(dups if dups else f"{len(seen)} Kürzel eindeutig")
+sys.exit(1 if dups or len(seen) < 10 else 0)
+PYEOF
+); then
+    pass "Tastenkürzel eindeutig ($DUP_OUT)"
+else
+    fail "Tastenkürzel eindeutig" "$DUP_OUT"
+fi
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

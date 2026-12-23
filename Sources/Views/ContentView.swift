@@ -755,8 +755,8 @@ private struct PanelToggleGroup: View {
             if showInspector {
                 panelButton(icon: "sidebar.right", active: inspectorActive,
                             isFirst: !showSidebar, isLast: false, action: onToggleInspector)
-                    .help("Inspector ein-/ausblenden")
-                    .keyboardShortcut("i", modifiers: .command)
+                    .help("Inspector ein-/ausblenden (⌥⌘I)")
+                    .keyboardShortcut("i", modifiers: [.command, .option])
             }
             panelButton(icon: "terminal", active: consoleActive,
                         isFirst: !showSidebar && !showInspector, isLast: true, action: onToggleConsole)

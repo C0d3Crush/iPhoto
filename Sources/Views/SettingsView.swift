@@ -693,6 +693,7 @@ struct ShortcutsTab: View {
         ShortcutEntry(action: "Importieren",            shortcut: "⌘I",      category: "Navigation"),
         ShortcutEntry(action: "Exportieren",            shortcut: "⌘E",      category: "Navigation"),
         ShortcutEntry(action: "Ansicht wählen",         shortcut: "⌘M",      category: "Navigation"),
+        ShortcutEntry(action: "Inspector ein-/ausblenden", shortcut: "⌥⌘I",  category: "Navigation"),
         // Zoom
         ShortcutEntry(action: "Vergrößern",             shortcut: "⌘=",      category: "Zoom"),
         ShortcutEntry(action: "Verkleinern",            shortcut: "⌘−",      category: "Zoom"),
