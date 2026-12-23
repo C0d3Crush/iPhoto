@@ -60,7 +60,7 @@ struct ImageExporter {
         to url: URL,
         format: ExportFormat,
         quality: Double,
-        sourceURL: URL? = nil
+        sourceURL: URL?  // no default: a forgotten argument silently dropped all metadata
     ) throws {
         let exportSingleStart = Date()
         guard let dest = CGImageDestinationCreateWithURL(

@@ -60,7 +60,7 @@ extension ImageViewModel {
             let outputURL = docs[0].url.deletingLastPathComponent().appendingPathComponent(name)
 
             do {
-                try ImageExporter.exportSingle(image: merged, to: outputURL, format: .tiff, quality: 100)
+                try ImageExporter.exportSingle(image: merged, to: outputURL, format: .tiff, quality: 100, sourceURL: nil)
                 DispatchQueue.main.async {
                     self.activity.loadingQueue.removeAll { $0.id == taskID }
                     self.hdr.isMerging = false
