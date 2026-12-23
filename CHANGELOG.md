@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.16
+
+**UI-Forschung: Tastenkürzel abgeglichen**
+
+- Studie mit der App verglichen; Verbesserungen als #228, #229 und #230 erfasst.
+
+---
+
 ## 1.137.15
 
 **UI-Forschung: Accessibility abgeglichen**

@@ -12,7 +12,7 @@ Anleitung: [PROMPT.md](PROMPT.md) · Ist-Zustand: [ui-analyse.md](ui-analyse.md)
 | [Wahrgenommene Latenz beim Bildwechsel](studien/latenz.md) | abgeglichen | #222 (#144) |
 | [Bildorganisation und Wiederfinden](studien/organisation.md) | abgeglichen | #223, #224 |
 | [Accessibility](studien/accessibility.md) (VoiceOver, Zielgrößen, Kontrast) | abgeglichen | #225, #226, #227 |
-| Tastenkürzel: Lernen und Auffindbarkeit | offen | – |
+| [Tastenkürzel](studien/tastenkuerzel.md): Lernen und Auffindbarkeit | abgeglichen | #228, #229, #230 |
 
 ## Forschungslücken
 Noch nicht untersucht (Phase 4).
@@ -26,3 +26,4 @@ Noch nicht untersucht (Phase 4).
 6. 2026-12-23: Latenz beim Bildwechsel recherchiert und abgeglichen.
 7. 2026-12-23: Bildorganisation und Wiederfinden recherchiert und abgeglichen.
 8. 2026-12-23: Accessibility recherchiert und abgeglichen.
+9. 2026-12-23: Tastenkürzel recherchiert und abgeglichen. Alle Themen abgeglichen, ab jetzt Phase 4.
