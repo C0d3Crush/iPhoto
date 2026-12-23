@@ -83,6 +83,18 @@ class ImageCollection: ObservableObject {
         documents[index] = document
     }
 
+    /// Wendet viele Änderungen mit nur einem Write (ein Publish, ein Index-Aufbau) an (#3).
+    func applyUpdates(_ updates: [(url: URL, change: (inout ImageDocument) -> Void)]) {
+        var docs = documents
+        var changed = false
+        for update in updates {
+            guard let i = documentIndexByURL[update.url], i < docs.count else { continue }
+            update.change(&docs[i])
+            changed = true
+        }
+        if changed { documents = docs }
+    }
+
     func appendDocuments(_ newDocs: [ImageDocument]) {
         documents.append(contentsOf: newDocs)
     }

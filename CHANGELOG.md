@@ -2,6 +2,14 @@
 
 ---
 
+## 1.130.5
+
+**Flüssigeres Laden von Vorschaubildern**
+
+- Fertige Vorschaubilder werden gebündelt in die Sammlung geschrieben statt einzeln
+- Große Alben bauen dadurch den internen Index deutlich seltener neu auf
+- Neue Messzeile `THUMB-FLUSH <Anzahl> <ms>` im Log
+
 ## 1.130.4
 
 **Flüssigere Rasteransicht bei großen Bibliotheken**

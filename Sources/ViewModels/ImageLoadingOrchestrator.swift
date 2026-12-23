@@ -61,6 +61,8 @@ final class ImageLoadingOrchestrator {
     var thumbHideTask: DispatchWorkItem? = nil
     var thumbInFlight: Set<URL> = []
     var hiResInFlight: Set<URL> = []
+    private var thumbWrites: [(url: URL, change: (inout ImageDocument) -> Void)] = []
+    private var thumbWriteDone: [() -> Void] = []
     let thumbnailTaskID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
     var metaDone: Int = 0
     var metaTotal: Int = 0
@@ -575,10 +577,7 @@ final class ImageLoadingOrchestrator {
                     }
                     DispatchQueue.main.async {
                         guard let self = self, let host = self.host else { return }
-                        self.thumbInFlight.remove(url)
-                        // Batch all field updates into one write to avoid 4× O(N) CoW copies (#3).
-                        if let idx = host.collection.documentIndexByURL[url] {
-                            var doc = host.collection.documents[idx]
+                        self.enqueueThumbWrite(url: url, change: { doc in
                             if let img = nsImage, doc.thumbnailImage == nil {
                                 doc.placeholderThumbnailImage = img
                                 if let r = colorR { doc.colorRatioR = r }
@@ -587,12 +586,12 @@ final class ImageLoadingOrchestrator {
                             } else if let msg = decodeError, doc.errorMessage == nil {
                                 doc.errorMessage = msg
                             }
-                            host.collection.documents[idx] = doc
-                        }
+                        }, done: { [weak self] in self?.thumbInFlight.remove(url) })
                         self.thumbDone += 1
                         host.activity.update(id: self.thumbnailTaskID,
                                              done: self.thumbDone, total: self.thumbQueued)
                         if self.thumbDone >= self.thumbQueued {
+                            self.flushThumbWrites()
                             let elapsed = Date().timeIntervalSince(self.thumbBatchStart) * 1000
                             Log.perf(String(format: "THUMBNAILS %d Bilder %.0f ms (%.1f ms/Bild)",
                                            self.thumbDone, elapsed, elapsed / Double(max(1, self.thumbDone))))
@@ -636,30 +635,45 @@ final class ImageLoadingOrchestrator {
                 } catch {
                     Log.error("Thumbnail-Decode (160px) fehlgeschlagen '\(url.lastPathComponent)': \(error.localizedDescription)")
                     DispatchQueue.main.async {
-                        guard let self = self, let host = self.host else { return }
-                        self.hiResInFlight.remove(url)
-                        if let idx = host.collection.documentIndexByURL[url],
-                           host.collection.documents[idx].errorMessage == nil {
-                            var errDoc = host.collection.documents[idx]
-                            errDoc.errorMessage = error.localizedDescription
-                            host.collection.documents[idx] = errDoc
-                        }
+                        let message = error.localizedDescription
+                        self?.enqueueThumbWrite(url: url, change: { doc in
+                            if doc.errorMessage == nil { doc.errorMessage = message }
+                        }, done: { [weak self] in self?.hiResInFlight.remove(url) })
                     }
                     return
                 }
                 let nsImage = NSImage(cgImage: thumb, size: .zero)
                 DispatchQueue.main.async {
-                    guard let self = self, let host = self.host else { return }
-                    self.hiResInFlight.remove(url)
-                    guard let idx = host.collection.documentIndexByURL[url] else { return }
-                    var doc = host.collection.documents[idx]
-                    doc.thumbnail = thumb
-                    doc.thumbnailImage = nsImage
-                    doc.placeholderThumbnailImage = nil
-                    host.collection.documents[idx] = doc
+                    self?.enqueueThumbWrite(url: url, change: { doc in
+                        doc.thumbnail = thumb
+                        doc.thumbnailImage = nsImage
+                        doc.placeholderThumbnailImage = nil
+                    }, done: { [weak self] in self?.hiResInFlight.remove(url) })
                 }
             }
         }
+    }
+
+    /// Sammelt fertige Thumbnails und schreibt sie gebündelt zurück (Main-Thread).
+    private func enqueueThumbWrite(url: URL, change: @escaping (inout ImageDocument) -> Void,
+                                   done: @escaping () -> Void) {
+        thumbWrites.append((url: url, change: change))
+        thumbWriteDone.append(done)
+        guard thumbWrites.count == 1 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            self?.flushThumbWrites()
+        }
+    }
+
+    private func flushThumbWrites() {
+        guard !thumbWrites.isEmpty, let host = host else { return }
+        let writes = thumbWrites, done = thumbWriteDone
+        thumbWrites = []
+        thumbWriteDone = []
+        let start = CFAbsoluteTimeGetCurrent()
+        host.collection.applyUpdates(writes)
+        done.forEach { $0() }
+        Log.perf(String(format: "THUMB-FLUSH %d %.1fms", writes.count, (CFAbsoluteTimeGetCurrent() - start) * 1000))
     }
 
     // MARK: - Adjustment-Cache

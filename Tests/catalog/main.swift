@@ -569,6 +569,19 @@ test("ImageDocument: Aufnahmejahr und Video-Flag") {
     try assert(doc.captureYear == nil, "Jahr zurückgesetzt")
 }
 
+test("ImageCollection: Sammel-Update schreibt nur einmal") {
+    let c = ImageCollection()
+    let urls = (0..<3).map { URL(fileURLWithPath: "/tmp/batch\($0).jpg") }
+    c.documents = urls.map { ImageDocument(url: $0) }
+    let rev = c.documentsRevision
+    let missing = URL(fileURLWithPath: "/tmp/fehlt.jpg")
+    c.applyUpdates((urls + [missing]).map { url in (url: url, change: { $0.rating = 3 }) })
+    try assert(c.documentsRevision == rev + 1, "genau ein Write")
+    try assert(c.documents.allSatisfy { $0.rating == 3 }, "alle geändert")
+    c.applyUpdates([(url: missing, change: { $0.rating = 1 })])
+    try assert(c.documentsRevision == rev + 1, "ohne Treffer kein Write")
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))
