@@ -1,3 +1,4 @@
+import Accelerate
 import Foundation
 
 // Complete-Linkage-Clustering auf VNFeaturePrint-Embeddings (2048×Float32, 8 KB/Face).
@@ -10,8 +11,9 @@ import Foundation
 // Epsilon 0.12: typische same-person Paare aus modernen Farbfotos < 0.10,
 // cross-person Paare > 0.15. Nutzer kann falsche Gruppen manuell trennen.
 //
-// Komplexität: O(N³) im Worst Case — bei 500 Faces (~250K Paare × N Merge-Schritten)
-// praktisch < 1 s für normale Bibliotheksgrößen. Bei > 5000 Faces: DB-seitig batchen.
+// Komplexität: typisch O(N²) — pro Cluster wird der nächste Nachbar gecacht und die
+// Distanz nach einem Merge per Lance-Williams (Maximum) fortgeschrieben.
+// Speicher: N² Floats (10 000 Faces ≈ 400 MB).
 
 struct FaceClusterer {
     static let defaultEpsilon: Float = 0.12
@@ -23,62 +25,47 @@ struct FaceClusterer {
                         minPts: Int    = defaultMinPts) -> [String: Int] {
         guard !faces.isEmpty else { return [:] }
 
-        let embeddings = faces.map { extractEmbedding($0) }
         let n = faces.count
+        var dist = distanceMatrix(faces.map { extractEmbedding($0) })
 
-        // Distanzmatrix vorberechnen
-        var dist = [[Float]](repeating: [Float](repeating: 0, count: n), count: n)
-        for i in 0..<n {
-            for j in (i+1)..<n {
-                let d = cosineDistance(embeddings[i], embeddings[j])
-                dist[i][j] = d
-                dist[j][i] = d
-            }
-        }
-
-        // Start: jeder Face ist sein eigener Cluster
         var memberOf = Array(0..<n)          // memberOf[i] = Cluster-ID von Face i
-        var clusters = [Int: [Int]]()        // cluster-ID → Liste der Face-Indizes
-        for i in 0..<n { clusters[i] = [i] }
+        var active = [Bool](repeating: true, count: n)
+        var nearest = [Int](repeating: -1, count: n)
+        var nearestDist = [Float](repeating: .infinity, count: n)
 
-        // Complete-Linkage: maximale Distanz zwischen zwei Clustern
-        func completeLink(_ a: [Int], _ b: [Int]) -> Float {
-            var maxD: Float = 0
-            for i in a {
-                for j in b {
-                    let d = dist[i][j]
-                    if d > maxD { maxD = d }
-                }
+        func findNearest(_ i: Int) {
+            var best = -1
+            var bestDist = Float.infinity
+            for k in 0..<n where k != i && active[k] {
+                let d = dist[i * n + k]
+                if d < bestDist { bestDist = d; best = k }
             }
-            return maxD
+            nearest[i] = best
+            nearestDist[i] = bestDist
         }
+        for i in 0..<n { findNearest(i) }
 
-        // Iterativ nächste Cluster-Paare zusammenführen
-        var changed = true
-        while changed {
-            changed = false
-            let ids = Array(clusters.keys)
-            var bestDist: Float = epsilon
-            var bestA = -1, bestB = -1
-
-            for ai in 0..<ids.count {
-                for bi in (ai+1)..<ids.count {
-                    let d = completeLink(clusters[ids[ai]]!, clusters[ids[bi]]!)
-                    if d < bestDist {
-                        bestDist = d
-                        bestA = ids[ai]
-                        bestB = ids[bi]
-                    }
-                }
+        while true {
+            var a = -1
+            var bestDist = epsilon
+            for i in 0..<n where active[i] && nearestDist[i] < bestDist {
+                bestDist = nearestDist[i]
+                a = i
             }
+            guard a >= 0 else { break }
+            let b = nearest[a]
 
-            if bestA >= 0 {
-                var merged = clusters[bestA]!
-                merged.append(contentsOf: clusters[bestB]!)
-                clusters[bestA] = merged
-                clusters.removeValue(forKey: bestB)
-                for i in clusters[bestA]! { memberOf[i] = bestA }
-                changed = true
+            active[b] = false
+            for i in 0..<n where memberOf[i] == b { memberOf[i] = a }
+            for k in 0..<n where active[k] && k != a {
+                let d = max(dist[a * n + k], dist[b * n + k])
+                dist[a * n + k] = d
+                dist[k * n + a] = d
+            }
+            // Distanzen wachsen nur — neu suchen muss nur, wer auf a oder b zeigte.
+            findNearest(a)
+            for k in 0..<n where active[k] && k != a && (nearest[k] == a || nearest[k] == b) {
+                findNearest(k)
             }
         }
 
@@ -95,6 +82,37 @@ struct FaceClusterer {
     }
 
     // MARK: - Helpers
+
+    /// Flache N×N-Matrix der Cosinus-Distanzen, zeilenweise parallel berechnet.
+    private static func distanceMatrix(_ embeddings: [[Float]]) -> [Float] {
+        let n = embeddings.count
+        // Einmal normieren, dann ist jede Distanz nur noch ein Skalarprodukt.
+        let unit: [[Float]] = embeddings.map { e in
+            var sum: Float = 0
+            vDSP_svesq(e, 1, &sum, vDSP_Length(e.count))
+            guard sum > 0 else { return [] }
+            let norm = sum.squareRoot()
+            return e.map { $0 / norm }
+        }
+        var dist = [Float](repeating: 0, count: n * n)
+        dist.withUnsafeMutableBufferPointer { out in
+            DispatchQueue.concurrentPerform(iterations: n) { i in
+                for j in (i + 1)..<n {
+                    var d: Float = 1.0
+                    if unit[i].count == unit[j].count, !unit[i].isEmpty {
+                        var dot: Float = 0
+                        vDSP_dotpr(unit[i], 1, unit[j], 1, &dot, vDSP_Length(unit[i].count))
+                        d = max(0, 1.0 - dot)
+                    } else {
+                        d = cosineDistance(embeddings[i], embeddings[j])
+                    }
+                    out[i * n + j] = d
+                    out[j * n + i] = d
+                }
+            }
+        }
+        return dist
+    }
 
     static func extractEmbedding(_ face: FaceRecord) -> [Float] {
         guard let data = face.embeddingData, data.count >= 4, data.count % 4 == 0 else {

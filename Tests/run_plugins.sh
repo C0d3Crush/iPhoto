@@ -4694,6 +4694,33 @@ else
     fail "pm_scheduler: Kommentar-Fehler nimmt Label zurück" "$(echo "$PM_OUT" | tail -1)"
 fi
 
+# people cluster mit 2000 synthetischen Embeddings (200 Personen): Gruppenzahl + Zeitbudget
+FC_DB="$TMPDIR/fc_catalog.db"
+IPHOTO_CATALOG_DB="$FC_DB" "$BIN" people cluster > /dev/null 2>&1 || true
+if FC_OUT=$(python3 - "$FC_DB" "$BIN" <<'PYEOF' 2>&1
+import array, os, random, sqlite3, subprocess, sys, time
+db, binary = sys.argv[1], sys.argv[2]
+random.seed(8)
+centers = [[random.uniform(-1, 1) for _ in range(2048)] for _ in range(200)]
+con = sqlite3.connect(db)
+for i in range(2000):
+    v = array.array('f', (x + random.uniform(-0.15, 0.15) for x in centers[i % 200]))
+    con.execute("INSERT INTO faces VALUES (?,?,0,0,1,1,1,NULL,?)", (f"f{i}", f"/x{i}", v.tobytes()))
+con.commit()
+start = time.time()
+subprocess.run([binary, "people", "cluster"], check=True, capture_output=True,
+               env=dict(os.environ, IPHOTO_CATALOG_DB=db))
+secs = time.time() - start
+groups = con.execute("SELECT COUNT(DISTINCT cluster_id) FROM faces").fetchone()[0]
+print(f"{groups} Gruppen in {secs:.1f}s")
+sys.exit(0 if groups == 200 and secs < 15 else 1)
+PYEOF
+); then
+    pass "people cluster 2000 Faces ($FC_OUT)"
+else
+    fail "people cluster 2000 Faces" "$(echo "$FC_OUT" | tail -1)"
+fi
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

@@ -2,6 +2,13 @@
 
 ---
 
+## 1.131.1
+
+**Gesichter gruppieren deutlich schneller**
+
+- Das Gruppieren erkannter Gesichter läuft bei großen Bibliotheken um ein Vielfaches schneller, die Gruppen bleiben gleich
+- Die Abstände zwischen Gesichtern werden parallel auf allen Prozessorkernen berechnet
+
 ## 1.131.0
 
 **Thumbnail-Qualität einstellbar**
