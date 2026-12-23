@@ -188,6 +188,7 @@ CLI_SOURCES="\
     $ROOT/Sources/Utilities/LensFilters.swift \
     $ROOT/Sources/Utilities/BookmarkStore.swift \
     $ROOT/Sources/Utilities/HotPixelAnalyzer.swift \
+    $ROOT/Sources/Utilities/HotPixelCharts.swift \
     $ROOT/Sources/Utilities/MetadataService.swift \
     $ROOT/Sources/Utilities/BlurDetector.swift \
     $ROOT/Sources/Utilities/ExposureDetector.swift \

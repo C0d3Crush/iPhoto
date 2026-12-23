@@ -2,6 +2,13 @@
 
 ---
 
+## 1.131.4
+
+**Flüssigeres Hot-Pixel-Ergebnis**
+
+- Die Diagramme der Hot-Pixel-Analyse werden nur noch einmal im Hintergrund gezeichnet, nicht mehr bei jedem Scrollen oder Fensterwechsel
+- Neu in der CLI: `iphoto-cli hotpixel <ordner> --output-dir <ziel>` speichert die drei Diagramme als PNG
+
 ## 1.131.3
 
 **Bilder laden ohne unnötige Lesezeichen**

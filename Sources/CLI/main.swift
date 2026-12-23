@@ -2,6 +2,7 @@ import Foundation
 import CoreGraphics
 import ImageIO
 import CoreImage
+import AppKit
 
 // MARK: - Usage
 
@@ -12,7 +13,7 @@ private func printUsage() {
       iphoto-cli export <datei1> <datei2> ... --format jpeg --output-dir <ordner> [--json]
       iphoto-cli hdr <ordner> --output-dir <ziel>
       iphoto-cli info <eingabe> [--json]
-      iphoto-cli hotpixel <ordner>
+      iphoto-cli hotpixel <ordner> [--output-dir <ziel>] [--json]
       iphoto-cli rating <datei> [--set 0-5] [--flag pick|reject|none] [--color red|yellow|green|blue|none] [--remove] [--json]
       iphoto-cli adjust <datei> --output <ziel> [--format jpeg|png|tiff|heif] [--quality 0.9]
                         [--exposure N] [--brightness N] [--contrast N] [--saturation N]
@@ -655,6 +656,25 @@ private func runHotPixel(_ args: CLIArgs) -> Int32 {
     }) }) else {
         fputs("Fehler: Analyse fehlgeschlagen (keine Frames dekodierbar)\n", stderr)
         return 1
+    }
+
+    if let outDir = args.outputDir {
+        let charts = HotPixelCharts.render(result)
+        let files = [("map", charts.map), ("cluster", charts.cluster), ("distribution", charts.distribution)]
+        do {
+            try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+            for (name, image) in files {
+                guard let image = image,
+                      let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
+                    fputs("Fehler: Chart '\(name)' konnte nicht gerendert werden\n", stderr)
+                    return 1
+                }
+                try data.write(to: outDir.appendingPathComponent("\(name).png"))
+            }
+        } catch {
+            fputs("Fehler: Charts nicht geschrieben — \(error.localizedDescription)\n", stderr)
+            return 1
+        }
     }
 
     if args.jsonOutput {

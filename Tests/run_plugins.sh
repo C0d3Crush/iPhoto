@@ -799,6 +799,20 @@ done
 echo ""
 
 # ---------------------------------------------------------------------------
+# hotpixel: Chart-Export
+# ---------------------------------------------------------------------------
+HP_DIR="$TMPDIR/hotpixel_frames"; mkdir -p "$HP_DIR"
+cp "$INPUT_PNG" "$HP_DIR/dark1.png"
+HP_OUT="$TMPDIR/hotpixel_charts"
+if "$BIN" hotpixel "$HP_DIR" --output-dir "$HP_OUT" --json > /dev/null 2>&1 \
+    && [ "$(sips -g pixelWidth "$HP_OUT/map.png" 2>/dev/null | awk '/pixelWidth/{print $2}')" = "512" ] \
+    && [ -s "$HP_OUT/cluster.png" ] && [ -s "$HP_OUT/distribution.png" ]; then
+    pass "hotpixel --output-dir schreibt 3 Charts (512px)"
+else
+    fail "hotpixel --output-dir" "$(ls "$HP_OUT" 2>&1)"
+fi
+
+# ---------------------------------------------------------------------------
 # config get / set
 # ---------------------------------------------------------------------------
 echo "--- Config Get/Set ---"
