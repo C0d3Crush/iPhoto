@@ -124,8 +124,7 @@ struct NavigationPanel: View {
             .buttonStyle(PlainButtonStyle())
         ))
         if !viewModel.activity.importProgress.isEmpty {
-            ImportProgressBanner()
-                .environmentObject(viewModel)
+            ImportProgressBanner(activity: viewModel.activity)
         }
         ForEach(viewModel.library.watchedFolders) { folder in
             watchedFolderRow(folder)
@@ -134,6 +133,7 @@ struct NavigationPanel: View {
 
     @ViewBuilder private func watchedFolderRow(_ folder: WatchedFolder) -> some View {
         PanelFolderRow(folder: folder,
+                       activity: viewModel.activity,
                        isSelected: viewModel.navSelection == .folder(folder.id))
             .environmentObject(viewModel)
             .contextMenu { watchedFolderContextMenu(folder) }
@@ -478,11 +478,11 @@ enum AlbumTreeDrag {
 // MARK: - Import progress banner
 
 private struct ImportProgressBanner: View {
-    @EnvironmentObject var viewModel: ImageViewModel
+    @ObservedObject var activity: BackgroundActivityState
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(Array(viewModel.activity.importProgress.values.enumerated()), id: \.offset) { _, prog in
+            ForEach(Array(activity.importProgress.values.enumerated()), id: \.offset) { _, prog in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Image(systemName: "arrow.down.circle.fill")
@@ -516,6 +516,7 @@ private struct ImportProgressBanner: View {
 
 private struct PanelFolderRow: View {
     let folder: WatchedFolder
+    @ObservedObject var activity: BackgroundActivityState
     let isSelected: Bool
     @EnvironmentObject var viewModel: ImageViewModel
     @State private var isExpanded: Bool = false
@@ -575,7 +576,7 @@ private struct PanelFolderRow: View {
                                 .font(.caption2)
                                 .foregroundColor(.orange)
                         }
-                        if let prog = viewModel.activity.importProgress[folder.id] {
+                        if let prog = activity.importProgress[folder.id] {
                             HStack(spacing: 4) {
                                 ProgressView(value: prog.total > 0 ? Double(prog.completed) / Double(prog.total) : 0)
                                     .progressViewStyle(LinearProgressViewStyle())
@@ -584,7 +585,7 @@ private struct PanelFolderRow: View {
                                     .font(.caption2)
                                     .foregroundColor(.secondary)
                             }
-                        } else if isRemovable && viewModel.activity.completedImports.contains(folder.id) {
+                        } else if isRemovable && activity.completedImports.contains(folder.id) {
                             Button {
                                 viewModel.wipeFolder(folder)
                             } label: {

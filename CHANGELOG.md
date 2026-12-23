@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.1
+
+**Weniger Neuzeichnen während Hintergrundaufgaben**
+
+- Fortschrittsschritte von Import und Hintergrundaufgaben zeichnen nicht mehr die ganze Oberfläche neu; nur die Fortschrittsanzeigen aktualisieren sich laufend (#113).
+
+---
+
 ## 1.137.0
 
 **Vorlade-Qualität für Nachbarbilder einstellbar**

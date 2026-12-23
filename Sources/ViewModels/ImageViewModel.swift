@@ -288,7 +288,19 @@ class ImageViewModel: ObservableObject {
             .store(in: &cancellables)
 
         // Kind-ViewModels: Änderungen an Views weiterleiten, die nur ImageViewModel beobachten
-        for (name, child) in [("activity", activity.objectWillChange), ("hdr", hdr.objectWillChange), ("versions", versions.objectWillChange), ("adj", adj.objectWillChange), ("inpaint", inpaint.objectWillChange), ("compare", compare.objectWillChange), ("quality", quality.objectWillChange), ("backup", backupSettings.objectWillChange), ("people", people.objectWillChange)] {
+        // #113: Fortschritts-Ticks beobachten die Views direkt an `activity`; hier nur Start/Ende/Summary.
+        Publishers.Merge4(
+            activity.$loadingQueue.map { Set($0.map { $0.id }) }.removeDuplicates().dropFirst().map { _ in () },
+            activity.$importProgress.map { Set($0.keys) }.removeDuplicates().dropFirst().map { _ in () },
+            activity.$completedImports.removeDuplicates().dropFirst().map { _ in () },
+            activity.$loadingSummary.removeDuplicates().dropFirst().map { _ in () }
+        )
+        .sink { [weak self] _ in
+            self?.countPublish("activity")
+            self?.objectWillChange.send()
+        }
+        .store(in: &cancellables)
+        for (name, child) in [("hdr", hdr.objectWillChange), ("versions", versions.objectWillChange), ("adj", adj.objectWillChange), ("inpaint", inpaint.objectWillChange), ("compare", compare.objectWillChange), ("quality", quality.objectWillChange), ("backup", backupSettings.objectWillChange), ("people", people.objectWillChange)] {
             child
                 .sink { [weak self] _ in
                     self?.countPublish(name)
