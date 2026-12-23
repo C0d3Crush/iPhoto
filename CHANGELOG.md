@@ -2,6 +2,15 @@
 
 ---
 
+## 1.136.2
+
+**Intelligente Ordner: weniger Rechenarbeit**
+
+- Zähler und Vorschaubilder werden in einem Durchlauf ermittelt
+- Während Ladevorgängen wird nur noch alle 2 s statt alle 0,5 s neu berechnet
+
+---
+
 ## 1.136.1
 
 **Doppelklick in Liste und Spalten**

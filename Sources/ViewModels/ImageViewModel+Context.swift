@@ -477,7 +477,9 @@ extension ImageViewModel {
     func scheduleSmartFolderCountRefresh() {
         guard !sfCountRefreshScheduled else { return }
         sfCountRefreshScheduled = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        // Während laufender Ladevorgänge seltener rechnen — jeder Lauf ist O(Ordner × Fotos).
+        let delay = activity.loadingQueue.isEmpty ? 0.5 : 2.0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self = self else { return }
             self.sfCountRefreshScheduled = false
             let docs = self.collection.documents
@@ -515,19 +517,16 @@ extension ImageViewModel {
                 // Compute cover IDs per smart folder (first 4 matching docs)
                 var sfCoverIDs: [UUID: [UUID]] = [:]
                 for sf in folders {
-                    if let sqlCount = CatalogStore.shared.countForSmartFolder(sf) {
-                        counts[sf.id] = sqlCount
-                    } else {
-                        counts[sf.id] = docs.reduce(0) { $0 + (self.smartFolderMatches($1, sf: sf, ctx: ctx, visiting: [sf.id]) ? 1 : 0) }
-                    }
-                    // Cover IDs: first 4 matching docs (always via in-memory for the cover pass)
+                    let sqlCount = CatalogStore.shared.countForSmartFolder(sf)
+                    // Ein Durchlauf für Cover und Zähler; mit SQL-Zähler Abbruch nach 4 Treffern.
                     var ids: [UUID] = []
-                    for doc in docs {
-                        if self.smartFolderMatches(doc, sf: sf, ctx: ctx, visiting: [sf.id]) {
-                            ids.append(doc.id)
-                            if ids.count == 4 { break }
-                        }
+                    var matches = 0
+                    for doc in docs where self.smartFolderMatches(doc, sf: sf, ctx: ctx, visiting: [sf.id]) {
+                        matches += 1
+                        if ids.count < 4 { ids.append(doc.id) }
+                        if sqlCount != nil, ids.count == 4 { break }
                     }
+                    counts[sf.id] = sqlCount ?? matches
                     sfCoverIDs[sf.id] = ids
                 }
                 let sfMs = Int(Date().timeIntervalSince(sfT0) * 1000)
