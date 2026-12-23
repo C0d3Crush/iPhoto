@@ -10,6 +10,7 @@ struct ZoomableScrollView: NSViewRepresentable {
     var maskModeEnabled: Bool = false
     var brushRadius: CGFloat = 20.0
     var onMaskUpdate: ((NSBitmapImageRep?) -> Void)? = nil
+    var onSwipe: ((SwipeDetector.Direction) -> Void)? = nil
 
     func makeNSView(context: Context) -> PanScrollView {
         let scrollView = PanScrollView()
@@ -73,6 +74,7 @@ struct ZoomableScrollView: NSViewRepresentable {
         scrollView.maskModeEnabled = maskModeEnabled
         scrollView.brushRadius = brushRadius
         scrollView.onMaskUpdate = onMaskUpdate
+        scrollView.onSwipe = onSwipe
 
         let imageChanged = coordinator.lastCGImage !== image
         if imageChanged {
@@ -236,6 +238,8 @@ class PanScrollView: NSScrollView {
     var onMagnificationChange: ((CGFloat) -> Void)?
     var onSmartZoom: (() -> Void)?
     var isLiveMagnifying = false
+    var onSwipe: ((SwipeDetector.Direction) -> Void)?
+    private var swipe = SwipeDetector()
 
     // Mask drawing
     var maskModeEnabled: Bool = false {
@@ -347,7 +351,19 @@ class PanScrollView: NSScrollView {
             setMagnification(newMag, centeredAt: mouseInView)
             onMagnificationChange?(magnification)
         } else {
+            detectSwipe(event)
             super.scrollWheel(with: event)
+        }
+    }
+
+    // Nur wenn horizontal nichts zu verschieben ist — sonst gehört die Geste dem Pan.
+    private func detectSwipe(_ event: NSEvent) {
+        guard let onSwipe = onSwipe, !maskModeEnabled, event.momentumPhase == [],
+              let width = documentView?.frame.width,
+              width * magnification <= contentSize.width + 1 else { return }
+        if event.phase.contains(.began) { swipe.begin() }
+        if let direction = swipe.add(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY) {
+            onSwipe(direction)
         }
     }
 

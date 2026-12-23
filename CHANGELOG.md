@@ -2,6 +2,14 @@
 
 ---
 
+## 1.132.0
+
+**Wischen zum Blättern**
+
+- In der Einzelbildansicht blättert eine horizontale Zwei-Finger-Wischgeste zum nächsten oder vorherigen Bild, solange das Bild nicht seitlich verschoben werden kann.
+
+---
+
 ## 1.131.12
 
 **Bild bleibt eingepasst**
