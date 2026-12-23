@@ -2,6 +2,13 @@
 
 ---
 
+## 1.130.7
+
+**Schutz vor externen Issues funktioniert**
+
+- Der GitHub-Workflow `issue-guard` war wegen eines Syntaxfehlers nie lauffähig und ist repariert
+- Das Label `needs-triage` wird bei Bedarf angelegt
+
 ## 1.130.6
 
 **Verlässlicheres Speichern und schnellere Duelle**

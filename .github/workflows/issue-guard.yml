@@ -23,13 +23,15 @@ jobs:
               ;;
             *)
               echo "External user ($ASSOC) – blocking bot processing."
+              gh label create needs-triage --repo "${{ github.repository }}" --force
               gh issue edit "$NUMBER" \
                 --repo "${{ github.repository }}" \
                 --add-label "needs-triage"
+              BODY=$(printf '%s\n\n%s' \
+                "Dieses Issue stammt von einem externen Account und wird von den Bots **nicht automatisch verarbeitet**." \
+                "Maintainer: Füge das Label \`approved\` hinzu, um die Verarbeitung manuell freizugeben.")
               gh issue comment "$NUMBER" \
                 --repo "${{ github.repository }}" \
-                --body "Dieses Issue stammt von einem externen Account und wird von den Bots **nicht automatisch verarbeitet**.
-
-Maintainer: Füge das Label \`approved\` hinzu, um die Verarbeitung manuell freizugeben."
+                --body "$BODY"
               ;;
           esac
