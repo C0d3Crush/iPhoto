@@ -102,7 +102,7 @@ extension ImageViewModel {
         var docsCopy = collection.documents
         for i in docsCopy.indices where ids.contains(docsCopy[i].id) { docsCopy[i].isTrashed = true }
         collection.documents = docsCopy
-        DispatchQueue.global(qos: .userInitiated).async { CatalogStore.shared.setTrashed(paths: paths, true) }
+        Self.catalogWriteQueue.async { CatalogStore.shared.setTrashed(paths: paths, true) }
         collection.selectedIndices = []
         invalidateVisibleOrder()
         if compare.active, let l = compare.leftID, let r = compare.rightID,
@@ -128,7 +128,7 @@ extension ImageViewModel {
         var docsCopy = collection.documents
         for i in docsCopy.indices where ids.contains(docsCopy[i].id) { docsCopy[i].isTrashed = false }
         collection.documents = docsCopy
-        DispatchQueue.global(qos: .userInitiated).async { CatalogStore.shared.setTrashed(paths: pathsToRestore, false) }
+        Self.catalogWriteQueue.async { CatalogStore.shared.setTrashed(paths: pathsToRestore, false) }
         collection.selectedIndices = []
         invalidateVisibleOrder()
         selectNeighborAfterExclusion(previousVisible: prev, excludedIDs: ids)

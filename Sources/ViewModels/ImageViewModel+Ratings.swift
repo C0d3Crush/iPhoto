@@ -5,6 +5,9 @@ import Foundation
 
 extension ImageViewModel {
 
+    /// Seriell, damit schnelle Änderungen in Eingabe-Reihenfolge im Katalog landen.
+    static let catalogWriteQueue = DispatchQueue(label: "iphoto.catalog.write", qos: .userInitiated)
+
     func setRating(_ r: Int) {
         let prev = visibleDocuments
         let idx = collection.currentIndex
@@ -132,7 +135,7 @@ extension ImageViewModel {
         let path  = doc.url.path
         let rating = doc.rating, flag = doc.flagStatus.rawValue, colorLabel = doc.colorLabel.rawValue
         // Always persist asynchronously — no sync SQLite on main (#4).
-        DispatchQueue.global(qos: .userInitiated).async {
+        Self.catalogWriteQueue.async {
             CatalogStore.shared.saveRating(path: path, rating: rating,
                                            flag: flag, colorLabel: colorLabel)
         }
@@ -157,7 +160,7 @@ extension ImageViewModel {
             activity.enqueue(id: taskID, label: label, icon: icon,
                              done: 0, total: snaps.count, summaryVerb: "gespeichert")
         }
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        Self.catalogWriteQueue.async { [weak self] in
             for (i, s) in snaps.enumerated() {
                 CatalogStore.shared.saveRating(path: s.path, rating: s.rating, flag: s.flag, colorLabel: s.colorLabel)
                 if showProgress {

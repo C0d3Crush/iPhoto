@@ -2,6 +2,14 @@
 
 ---
 
+## 1.130.6
+
+**Verlässlicheres Speichern und schnellere Duelle**
+
+- Schnell aufeinanderfolgende Bewertungen, Markierungen und Papierkorb-Aktionen werden in der richtigen Reihenfolge gespeichert
+- Ein Duell schreibt beide ELO-Werte in einem Schritt
+- Die Gegnersuche sortiert nicht mehr die gesamte Kandidatenliste
+
 ## 1.130.5
 
 **Flüssigeres Laden von Vorschaubildern**

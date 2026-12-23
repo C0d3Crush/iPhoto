@@ -115,13 +115,13 @@ extension ImageViewModel {
 
         // Partner: nächstgelegenes ELO (exkl. Anchor, möglichst nicht das letzte Paar)
         let others = candidates.filter { $0.id != anchor.id }
-        let sortedByProximity = others.sorted {
+        let closer: (ImageDocument, ImageDocument) -> Bool = {
             abs($0.elo - anchor.elo) < abs($1.elo - anchor.elo)
         }
-        var partner = sortedByProximity.first!
+        var partner = others.min(by: closer)!
         if candidates.count > 2,
            Set([anchor.id, partner.id]) == compare.lastPair,
-           let alt = sortedByProximity.dropFirst().first {
+           let alt = others.filter({ $0.id != partner.id }).min(by: closer) {
             partner = alt
         }
 
@@ -178,10 +178,7 @@ extension ImageViewModel {
             rightRating: right.elo, rightMatches: right.eloMatches,
             leftScore: leftScore
         )
-        iphotoBreadcrumb("resolveCompare: applyEloUpdate left \(left.filename)")
-        applyEloUpdate(newLeft, to: left.id)
-        iphotoBreadcrumb("resolveCompare: applyEloUpdate right \(right.filename)")
-        applyEloUpdate(newRight, to: right.id)
+        applyEloUpdates([(left.id, newLeft), (right.id, newRight)])
         rollOverComparedDay()
         compare.comparedToday.formUnion([left.url.path, right.url.path])
         persistCompared(paths: [left.url.path, right.url.path], day: compare.comparedDay)
@@ -255,21 +252,19 @@ extension ImageViewModel {
         Self.compareWriteQueue.async { CatalogStore.shared.setLastCompared(paths: paths, day: day) }
     }
 
-    private func applyEloUpdate(_ newElo: Double, to id: UUID) {
-        iphotoBreadcrumb("applyEloUpdate: firstIndex \(id)")
-        guard let idx = collection.documentIndexByID[id] else { return }
-        guard idx < collection.documents.count else { return }
-        iphotoBreadcrumb("applyEloUpdate: write elo idx=\(idx)")
-        var doc = collection.documents[idx]
-        doc.elo = newElo
-        doc.eloMatches += 1
-        collection.documents[idx] = doc
-        let url = doc.url
-        let elo = doc.elo
-        let matches = doc.eloMatches
-        iphotoBreadcrumb("applyEloUpdate: persist \(doc.filename)")
+    private func applyEloUpdates(_ updates: [(id: UUID, elo: Double)]) {
+        var docs = collection.documents
+        var ops: [(path: String, elo: Double, matches: Int)] = []
+        for update in updates {
+            guard let idx = collection.documentIndexByID[update.id], idx < docs.count else { continue }
+            docs[idx].elo = update.elo
+            docs[idx].eloMatches += 1
+            ops.append((docs[idx].url.path, update.elo, docs[idx].eloMatches))
+        }
+        iphotoBreadcrumb("applyEloUpdates: write \(ops.count)")
+        collection.documents = docs
         Self.compareWriteQueue.async {
-            CatalogStore.shared.saveElo(path: url.path, elo: elo, eloMatches: matches)
+            for op in ops { CatalogStore.shared.saveElo(path: op.path, elo: op.elo, eloMatches: op.matches) }
         }
     }
 
