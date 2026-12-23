@@ -260,3 +260,17 @@ func jsonAlbumIndex(_ albums: [Album], query: String) -> Int? {
 enum CLIDate {
     static let iso8601 = ISO8601DateFormatter()
 }
+
+/// Gleicher Dateiname aus anderem Ordner bekommt innerhalb eines Laufs "-2", "-3", …
+func uniqueExportName(_ base: String, used: inout Set<String>) -> String {
+    let stem = (base as NSString).deletingPathExtension
+    let ext = (base as NSString).pathExtension
+    var name = base
+    var n = 2
+    while used.contains(name.lowercased()) {
+        name = ext.isEmpty ? "\(stem)-\(n)" : "\(stem)-\(n).\(ext)"
+        n += 1
+    }
+    used.insert(name.lowercased())
+    return name
+}

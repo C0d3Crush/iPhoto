@@ -181,9 +181,11 @@ func runAlbum(_ args: [String]) -> Int32 {
         var skipped: [String] = []
         var missing: [String] = []
         var failed: [String] = []
+        var usedNames = Set<String>()
         for p in catalog.images(inAlbum: album.id) {
             guard fm.fileExists(atPath: p) else { missing.append(p); continue }
-            let target = destURL.appendingPathComponent((p as NSString).lastPathComponent)
+            let name = uniqueExportName((p as NSString).lastPathComponent, used: &usedNames)
+            let target = destURL.appendingPathComponent(name)
             if fm.fileExists(atPath: target.path) {
                 if !overwrite { skipped.append(p); continue }
                 if !dryRun { try? fm.removeItem(at: target) }
