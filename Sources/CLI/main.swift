@@ -27,7 +27,7 @@ func printUsage() {
       iphoto-cli preset import <datei.iphotorecipe> [--json]
       iphoto-cli preset delete <name>
       iphoto-cli analyse <datei|ordner> [--json] [--blur-threshold N] [--shadow N] [--highlight N]
-      iphoto-cli inpaint <datei> --mask <png> --output <ziel> [--python /usr/bin/python3] [--cmt ~/cmt] [--checkpoint ~/cmt/checkpoints]
+      iphoto-cli inpaint <datei> --mask <png> --output <ziel> [--python /usr/bin/python3] [--cmt ~/cmt] [--checkpoint ~/cmt/checkpoints] [--timeout 300]
       iphoto-cli plugins list [--json]
       iphoto-cli plugins dir
       iphoto-cli plugins status [--json]

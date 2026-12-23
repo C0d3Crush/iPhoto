@@ -67,7 +67,11 @@ extension ImageViewModel {
             do {
                 let result = try InpaintProcessor.run(image: image, mask: maskImage, config: config,
                     taskStarted: { [weak self] process in
-                        DispatchQueue.main.async { self?.inpaint.cancelProcess = { process.terminate() } }
+                        DispatchQueue.main.async {
+                            // Cancelled or replaced before the process had started.
+                            guard self?.inpaint.runToken == token else { process.terminate(); return }
+                            self?.inpaint.cancelProcess = { process.terminate() }
+                        }
                     })
                 DispatchQueue.main.async { [weak self] in
                     guard let self = self,

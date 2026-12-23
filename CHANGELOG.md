@@ -2,6 +2,15 @@
 
 ---
 
+## 1.137.8
+
+**Inpaint hängt nicht mehr**
+
+- Viel Ausgabe von CMT blockiert den Lauf nicht mehr, und ein hängender Lauf wird nach 300 s abgebrochen (`--timeout` in der CLI).
+- Abbrechen wirkt auch, wenn der Prozess gerade erst startet; Fehlermeldungen zeigen das Ende der Ausgabe (#182).
+
+---
+
 ## 1.137.7
 
 **UI-Forschung: Foto-Culling**

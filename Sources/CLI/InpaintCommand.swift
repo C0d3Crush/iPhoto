@@ -46,7 +46,8 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
     let config = InpaintProcessor.Config(
         cmtDirectory:   args.cmtPath,
         checkpointPath: args.checkpointPath,
-        python3Path:    args.pythonPath
+        python3Path:    args.pythonPath,
+        timeout:        args.inpaintTimeout
     )
 
     do {

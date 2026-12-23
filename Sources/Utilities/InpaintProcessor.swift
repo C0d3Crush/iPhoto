@@ -8,6 +8,7 @@ struct InpaintProcessor {
         var cmtDirectory: String
         var checkpointPath: String
         var python3Path: String
+        var timeout: TimeInterval = 300
     }
 
     enum InpaintError: LocalizedError {
@@ -18,6 +19,7 @@ struct InpaintProcessor {
         case writeFailed
         case processExited(Int32, String)
         case resultNotFound
+        case timedOut(TimeInterval)
         case imageConversionFailed
 
         var errorDescription: String? {
@@ -29,6 +31,7 @@ struct InpaintProcessor {
             case .checkpointNotFound(let p): return "Checkpoint nicht gefunden: \(p)"
             case .writeFailed:             return "Temporäre Dateien konnten nicht geschrieben werden"
             case .processExited(let c, let e): return "CMT beendet (Code \(c)): \(e.isEmpty ? "kein Output" : e)"
+            case .timedOut(let s):         return "CMT nach \(Int(s)) s ohne Ergebnis abgebrochen"
             case .resultNotFound:          return "Kein Ergebnis-Bild im Output-Verzeichnis"
             case .imageConversionFailed:   return "Ergebnis-Bild konnte nicht geladen werden"
             }
@@ -91,23 +94,27 @@ struct InpaintProcessor {
             "--output_path", outDir.path
         ]
 
-        let errPipe = Pipe()
-        let outPipe = Pipe()
-        task.standardError  = errPipe
-        task.standardOutput = outPipe
+        // A file instead of pipes: nothing can block, even if a grandchild keeps the handle open.
+        let logURL = tmp.appendingPathComponent("cmt.log")
+        guard fm.createFile(atPath: logURL.path, contents: nil) else { throw InpaintError.writeFailed }
+        let log = try FileHandle(forWritingTo: logURL)
+        task.standardError  = log
+        task.standardOutput = log
 
-        taskStarted?(task)
+        let exited = DispatchSemaphore(value: 0)
+        task.terminationHandler = { _ in exited.signal() }
         try task.run()
-        // Drain pipes BEFORE waitUntilExit to prevent deadlock when output exceeds 64 KB.
-        let stdout = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        let stderr = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        let timeout = DispatchWorkItem { task.terminate() }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 300, execute: timeout)
+        taskStarted?(task)
+        if exited.wait(timeout: .now() + config.timeout) == .timedOut {
+            task.terminate()
+            if exited.wait(timeout: .now() + 5) == .timedOut { kill(task.processIdentifier, SIGKILL) }
+            task.waitUntilExit()
+            throw InpaintError.timedOut(config.timeout)
+        }
         task.waitUntilExit()
-        timeout.cancel()
         guard task.terminationStatus == 0 else {
-            let combined = (stdout + "\n" + stderr).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw InpaintError.processExited(task.terminationStatus, combined)
+            let output = String(decoding: (try? Data(contentsOf: logURL)) ?? Data(), as: UTF8.self)
+            throw InpaintError.processExited(task.terminationStatus, tail(output))
         }
 
         let files = (try? fm.contentsOfDirectory(at: outDir, includingPropertiesForKeys: nil)) ?? []
@@ -140,6 +147,13 @@ struct InpaintProcessor {
         // demo.py ignores color profiles: its values are still in the original's space.
         ctx.draw(fill.copy(colorSpace: space) ?? fill, in: rect)
         return ctx.makeImage()
+    }
+
+    // The panel shows only four lines, and the cause is at the end of a Python traceback.
+    private static func tail(_ output: String) -> String {
+        output.components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .suffix(3).joined(separator: "\n")
     }
 
     private static func expand(_ path: String) -> String {

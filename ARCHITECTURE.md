@@ -448,7 +448,7 @@ iphoto-cli motif remove <tag> [--dry-run] [--json]
 
 # Weitere
 iphoto-cli hdr <ordner> --output-dir <ziel> [--json]
-iphoto-cli inpaint <datei> --output <ziel> [--python ...] [--cmt ...] [--json]
+iphoto-cli inpaint <datei> --mask <png> --output <ziel> [--python ...] [--cmt ...] [--checkpoint ...] [--timeout s] [--json]
 iphoto-cli query filters|parse|run [<suchtext>] [--blur-threshold N] [--include-trashed] [--json]
 iphoto-cli stack list|query [<bildpfad>] [--json]
 iphoto-cli trash list|mark|mark-rejected|restore|empty [--json]
