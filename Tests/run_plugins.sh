@@ -232,6 +232,43 @@ EOF
 then pass "inpaint Ergebnis hat Bildgröße und CMT-Pixelinhalt"
 else fail "inpaint Pixelinhalt" "Ergebnis ist nicht 4x4 weiß"; fi
 
+# Nur die obere Hälfte maskiert: unten muss das Original (orange) erhalten bleiben (CMT-Ergebnis wäre dort schwarz).
+python3 - "$TMPDIR/mask_top.png" <<'EOF'
+import struct, sys, zlib
+def chunk(n, d):
+    return struct.pack('>I', len(d)) + n + d + struct.pack('>I', zlib.crc32(n + d) & 0xffffffff)
+raw = (b'\x00' + b'\xff' * 4) * 2 + (b'\x00' + b'\x00' * 4) * 2
+open(sys.argv[1], 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 4, 4, 8, 0, 0, 0, 0))
+    + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+EOF
+if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_top.png") && python3 - "$INPAINT_OUT.png" <<'EOF'
+import struct, sys, zlib
+d = open(sys.argv[1], 'rb').read()
+ctype = d[25]
+idat, i = b'', 8
+while i < len(d):
+    n = struct.unpack_from('>I', d, i)[0]
+    if d[i+4:i+8] == b'IDAT': idat += d[i+8:i+8+n]
+    i += 12 + n
+bpp = {2: 3, 6: 4}[ctype]
+raw, prev, rows = zlib.decompress(idat), bytearray(4 * bpp), []
+for y in range(4):
+    f = raw[y * (4*bpp + 1)]
+    row = bytearray(raw[y * (4*bpp + 1) + 1:(y+1) * (4*bpp + 1)])
+    for x in range(len(row)):
+        a, b, c = row[x-bpp] if x >= bpp else 0, prev[x], prev[x-bpp] if x >= bpp else 0
+        pa, pb, pc = abs(b-c), abs(a-c), abs(a+b-2*c)
+        paeth = a if pa <= pb and pa <= pc else b if pb <= pc else c
+        row[x] = (row[x] + (0, a, b, (a+b)//2, paeth)[f]) & 255
+    rows.append([tuple(row[x:x+3]) for x in range(0, len(row), bpp)])
+    prev = row
+top = all(p == (255, 255, 255) for r in rows[:2] for p in r)
+bottom = all(p[0] > 150 and p[2] < 100 for r in rows[2:] for p in r)
+sys.exit(0 if top and bottom else 1)
+EOF
+then pass "inpaint ersetzt nur maskierte Pixel"
+else fail "inpaint Teilmaske" "unmaskierte Pixel verändert: $OUT"; fi
+
 chmod -x "$FAKE_CMT/run_inpaint.sh"
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png"); then fail "inpaint ohne Startskript" "Exitcode 0: $OUT"
 else echo "$OUT" | grep -q "chmod +x run_inpaint.sh" && pass "inpaint nicht ausführbares Startskript wird erklärt" || fail "inpaint ohne Startskript" "$OUT"; fi

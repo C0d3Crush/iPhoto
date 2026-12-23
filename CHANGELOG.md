@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.3
+
+**Inpaint macht das Bild nicht mehr unscharf**
+
+- Nur noch der bemalte Bereich wird ersetzt; der Rest des Fotos bleibt in voller Auflösung erhalten.
+
+---
+
 ## 1.137.2
 
 **CLI intern aufgeräumt**
