@@ -530,7 +530,7 @@ struct DetailView: View {
                     fitToWindow: $viewModel.fitToWindowRequested,
                     maskModeEnabled: viewModel.inpaint.isMaskingMode,
                     brushRadius: viewModel.inpaint.brushRadius,
-                    onMaskUpdate: { bmp in viewModel.inpaint.pendingMaskBitmap = bmp },
+                    onMaskUpdate: { mask in viewModel.inpaint.pendingMask = mask },
                     onSwipe: handleSwipe,
                     onRotate: { $0 == .left ? viewModel.rotateLeft() : viewModel.rotateRight() }
                 )

@@ -2,6 +2,15 @@
 
 ---
 
+## 1.137.31
+
+**Flüssigeres Malen der Inpaint-Maske**
+
+- Beim Malen wird nur der geänderte Bereich neu gezeichnet; die Maske in Bildgröße wird erst beim Start des Inpaintings berechnet (#188).
+- CLI: `iphoto-cli inpaint` akzeptiert Pinselstriche über `--stroke radius:x,y;x,y` statt einer Masken-PNG.
+
+---
+
 ## 1.137.30
 
 **Datumssuche ignoriert Bilder ohne Datum**

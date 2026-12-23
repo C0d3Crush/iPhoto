@@ -295,7 +295,7 @@ else fail "inpaint JPEG-Endung" "$OUT"; fi
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png" --output "$TMPDIR/fmt" --format jpeg) && [ -s "$TMPDIR/fmt.jpg" ]; then
     pass "inpaint --format jpeg wird beachtet"
 else fail "inpaint --format" "$OUT"; fi
-OUT=$("$BIN" inpaint "$INPUT_PNG" --output "$NAMED" --mask "$TMPDIR/mask_white.png" 2>&1) || true
+OUT=$(CFFIXED_USER_HOME="$TMPDIR" "$BIN" inpaint "$INPUT_PNG" --output "$NAMED" --mask "$TMPDIR/mask_white.png" 2>&1) || true
 if echo "$OUT" | grep -qE "python3\.10|\.iPhoto/CMT"; then pass "inpaint Standardpfade wie in der App"
 else fail "inpaint Standardpfade" "$OUT"; fi
 
@@ -347,6 +347,13 @@ PY
 if OUT=$("$BIN" export "$TMPDIR/tief.png" --format png --output "$TMPDIR/tief_out.png" 2>&1) && [ "$(xxd -s 24 -l 1 -p "$TMPDIR/tief_out.png")" = "10" ]; then
     pass "export PNG behält 16 Bit"
 else fail "export 16 Bit" "$OUT"; fi
+
+# inpaint --stroke — Striche ersetzen die Masken-PNG
+chmod +x "$FAKE_CMT/run_inpaint.sh"
+if OUT=$(run_fake_inpaint --stroke "10:1,1;3,3" 2>&1); then pass "inpaint --stroke rastert Striche als Maske"
+else fail "inpaint --stroke" "$OUT"; fi
+if OUT=$(run_fake_inpaint --stroke "kaputt" 2>&1); then fail "inpaint ungültiger Strich" "$OUT"
+else echo "$OUT" | grep -q "ungültiger Strich" && pass "inpaint lehnt ungültigen Strich ab" || fail "inpaint ungültiger Strich" "$OUT"; fi
 
 # ---------------------------------------------------------------------------
 # plugins list — at least 9 panels (builtins) are listed

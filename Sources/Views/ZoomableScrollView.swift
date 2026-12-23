@@ -9,7 +9,7 @@ struct ZoomableScrollView: NSViewRepresentable {
     // Inpaint mask drawing
     var maskModeEnabled: Bool = false
     var brushRadius: CGFloat = 20.0
-    var onMaskUpdate: ((NSBitmapImageRep?) -> Void)? = nil
+    var onMaskUpdate: ((MaskStrokes?) -> Void)? = nil
     var onSwipe: ((SwipeDetector.Direction) -> Void)? = nil
     var onRotate: ((RotationDetector.Direction) -> Void)? = nil
 
@@ -166,69 +166,52 @@ private class CenteredClipView: NSClipView {
 /// Transparent NSView placed as subview of documentView (= image-space coordinates).
 /// Paints a red overlay where the user has brushed the mask.
 private class MaskOverlayView: NSView {
-    private var maskCtx: CGContext?
-    private(set) var imageSize: CGSize = .zero
+    private(set) var mask: MaskStrokes
+
+    override init(frame: NSRect) {
+        mask = MaskStrokes(size: frame.size)
+        super.init(frame: frame)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     override var isOpaque: Bool { false }
 
     /// Pass all mouse events through to PanScrollView.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    func initialize(size: CGSize) {
-        imageSize = size
-        guard let ctx = CGContext(
-            data: nil,
-            width: Int(size.width), height: Int(size.height),
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceGray(),
-            bitmapInfo: CGImageAlphaInfo.none.rawValue
-        ) else { return }
-        ctx.setFillColor(gray: 0, alpha: 1)
-        ctx.fill(CGRect(origin: .zero, size: size))
-        maskCtx = ctx
+    func beginStroke(at point: NSPoint, radius: CGFloat) {
+        mask.strokes.append(.init(radius: radius, points: [point]))
+        invalidate(from: point, to: point, radius: radius)
     }
 
-    func paint(at point: NSPoint, radius: CGFloat) {
-        guard let ctx = maskCtx else { return }
-        ctx.setFillColor(gray: 1, alpha: 1)
-        ctx.fillEllipse(in: CGRect(
-            x: point.x - radius, y: point.y - radius,
-            width: radius * 2,   height: radius * 2
-        ))
-        setNeedsDisplay(bounds)
+    func extendStroke(to point: NSPoint) {
+        let i = mask.strokes.count - 1
+        guard i >= 0, let last = mask.strokes[i].points.last else { return }
+        mask.strokes[i].points.append(point)
+        invalidate(from: last, to: point, radius: mask.strokes[i].radius)
     }
 
     func clear() {
-        guard let ctx = maskCtx else { return }
-        ctx.setFillColor(gray: 0, alpha: 1)
-        ctx.fill(CGRect(origin: .zero, size: imageSize))
-        setNeedsDisplay(bounds)
+        mask.strokes = []
+        needsDisplay = true
     }
 
-    var maskImage: CGImage? { maskCtx?.makeImage() }
-
-    var hasPaint: Bool {
-        guard let ctx = maskCtx, let data = ctx.data else { return false }
-        let total = ctx.bytesPerRow * Int(imageSize.height)
-        let ptr = data.bindMemory(to: UInt8.self, capacity: total)
-        for i in 0..<total { if ptr[i] != 0 { return true } }
-        return false
-    }
-
-    /// Returns an NSBitmapImageRep wrapping a white-on-black grayscale mask image.
-    var maskBitmap: NSBitmapImageRep? {
-        guard let img = maskImage else { return nil }
-        return NSBitmapImageRep(cgImage: img)
+    private func invalidate(from a: NSPoint, to b: NSPoint, radius: CGFloat) {
+        setNeedsDisplay(NSRect(x: min(a.x, b.x), y: min(a.y, b.y),
+                               width: abs(a.x - b.x), height: abs(a.y - b.y))
+            .insetBy(dx: -radius - 1, dy: -radius - 1))
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let ctx = NSGraphicsContext.current?.cgContext,
-              let maskImg = maskCtx?.makeImage() else { return }
+        guard !mask.isEmpty, let ctx = NSGraphicsContext.current?.cgContext else { return }
         ctx.saveGState()
-        ctx.clip(to: bounds, mask: maskImg)
-        ctx.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 0.5))
-        ctx.fill(bounds)
+        ctx.clip(to: dirtyRect)
+        // One transparency layer: overlapping strokes must not darken.
+        ctx.setAlpha(0.5)
+        ctx.beginTransparencyLayer(in: dirtyRect, auxiliaryInfo: nil)
+        mask.draw(in: ctx, color: CGColor(red: 1, green: 0, blue: 0, alpha: 1), clip: dirtyRect)
+        ctx.endTransparencyLayer()
         ctx.restoreGState()
     }
 }
@@ -251,10 +234,9 @@ class PanScrollView: NSScrollView {
         }
     }
     var brushRadius: CGFloat = 20.0
-    var onMaskUpdate: ((NSBitmapImageRep?) -> Void)?
+    var onMaskUpdate: ((MaskStrokes?) -> Void)?
 
     private weak var maskOverlay: MaskOverlayView?
-    private var lastDrawPoint: NSPoint?
     private var clearObserver: NSObjectProtocol?
 
     private var dragStart: NSPoint?
@@ -320,20 +302,10 @@ class PanScrollView: NSScrollView {
 
     // Called by ZoomableScrollView.updateNSView when a new image is set.
     func resetMask() {
-        maskOverlay?.removeFromSuperview()
+        guard let overlay = maskOverlay else { return }
+        overlay.removeFromSuperview()
         maskOverlay = nil
         onMaskUpdate?(nil)
-    }
-
-    // Erst beim ersten Pinselstrich: Puffer in Bildgröße kostet Zeit beim Bildwechsel und Zeichnen (#188).
-    private func paintingOverlay() -> MaskOverlayView? {
-        if let overlay = maskOverlay { return overlay }
-        guard let docView = documentView else { return nil }
-        let overlay = MaskOverlayView(frame: NSRect(origin: .zero, size: docView.frame.size))
-        overlay.initialize(size: docView.frame.size)
-        docView.addSubview(overlay)
-        maskOverlay = overlay
-        return overlay
     }
 
     // MARK: - Cursor
@@ -389,8 +361,7 @@ class PanScrollView: NSScrollView {
 
     override func mouseDown(with event: NSEvent) {
         if maskModeEnabled {
-            paintAt(event: event)
-            lastDrawPoint = docPoint(for: event)
+            beginStroke(at: docPoint(for: event))
         } else {
             dragStart = event.locationInWindow
             scrollOrigin = contentView.bounds.origin
@@ -400,21 +371,7 @@ class PanScrollView: NSScrollView {
 
     override func mouseDragged(with event: NSEvent) {
         if maskModeEnabled {
-            let current = docPoint(for: event)
-            if let last = lastDrawPoint {
-                // Interpolate for smooth strokes
-                let dist = hypot(current.x - last.x, current.y - last.y)
-                let steps = max(1, Int(dist / max(1, brushRadius * 0.4)))
-                for i in 1...steps {
-                    let t = CGFloat(i) / CGFloat(steps)
-                    let p = NSPoint(x: last.x + (current.x - last.x) * t,
-                                   y: last.y + (current.y - last.y) * t)
-                    paintingOverlay()?.paint(at: p, radius: brushRadius)
-                }
-            } else {
-                paintingOverlay()?.paint(at: current, radius: brushRadius)
-            }
-            lastDrawPoint = current
+            maskOverlay?.extendStroke(to: docPoint(for: event))
         } else {
             guard let start = dragStart, let origin = scrollOrigin else { return }
             let dx = event.locationInWindow.x - start.x
@@ -426,9 +383,7 @@ class PanScrollView: NSScrollView {
 
     override func mouseUp(with event: NSEvent) {
         if maskModeEnabled {
-            lastDrawPoint = nil
-            // Publish the updated mask bitmap to SwiftUI
-            onMaskUpdate?(maskOverlay?.maskBitmap)
+            onMaskUpdate?(maskOverlay?.mask)
         } else {
             dragStart = nil; scrollOrigin = nil
             NSCursor.pop()
@@ -444,8 +399,12 @@ class PanScrollView: NSScrollView {
         return docView.convert(event.locationInWindow, from: nil)
     }
 
-    private func paintAt(event: NSEvent) {
-        let p = docPoint(for: event)
-        paintingOverlay()?.paint(at: p, radius: brushRadius)
+    private func beginStroke(at point: NSPoint) {
+        if maskOverlay == nil, let docView = documentView {
+            let overlay = MaskOverlayView(frame: NSRect(origin: .zero, size: docView.frame.size))
+            docView.addSubview(overlay)
+            maskOverlay = overlay
+        }
+        maskOverlay?.beginStroke(at: point, radius: brushRadius)
     }
 }

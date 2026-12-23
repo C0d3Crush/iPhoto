@@ -1,6 +1,5 @@
 import Foundation
 import CoreGraphics
-import AppKit
 
 // MARK: - InpaintState
 
@@ -13,7 +12,7 @@ final class InpaintState: ObservableObject {
     @Published var brushRadius: CGFloat = 30.0
 
     // Written by PanScrollView (mask-drawing canvas), read on inpaint submission.
-    var pendingMaskBitmap: NSBitmapImageRep? = nil
+    var pendingMask: MaskStrokes? = nil
 
     // Token + URL to detect stale completions after image switch.
     var runToken: UUID = UUID()
@@ -44,7 +43,7 @@ extension ImageViewModel {
             inpaint.errorMessage = "Kein Bild geladen"
             return
         }
-        guard let maskBmp = inpaint.pendingMaskBitmap, let maskImage = maskBmp.cgImage else {
+        guard let strokes = inpaint.pendingMask, !strokes.isEmpty else {
             inpaint.errorMessage = "Keine Maske gezeichnet — zuerst den Bereich anmalen"
             return
         }
@@ -65,6 +64,9 @@ extension ImageViewModel {
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             do {
+                guard let maskImage = strokes.rasterize() else {
+                    throw InpaintProcessor.InpaintError.imageConversionFailed
+                }
                 let result = try InpaintProcessor.run(image: image, mask: maskImage, config: config,
                     taskStarted: { [weak self] process in
                         DispatchQueue.main.async {
@@ -102,7 +104,7 @@ extension ImageViewModel {
         inpaint.cancelProcess  = nil
         inpaint.isRunning      = false
         inpaint.resultImage    = nil
-        inpaint.pendingMaskBitmap = nil
+        inpaint.pendingMask = nil
         inpaint.statusMessage  = nil
         inpaint.errorMessage   = nil
         inpaint.isMaskingMode  = false

@@ -16,15 +16,21 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
         return 1
     }
 
-    guard let maskPath = args.maskPath else {
-        fputs("Fehler: --mask <png> ist erforderlich (weiß = Bereich inpainten)\n", stderr)
+    guard args.maskPath != nil || !args.strokes.isEmpty else {
+        fputs("Fehler: --mask <png> oder --stroke radius:x,y ist erforderlich\n", stderr)
         return 1
     }
     let cg: CGImage
     let mask: CGImage
     do {
         cg = try decodeOffMain(url: input)
-        let raw = try decodeOffMain(url: URL(fileURLWithPath: maskPath))
+        let raw: CGImage
+        if let maskPath = args.maskPath {
+            raw = try decodeOffMain(url: URL(fileURLWithPath: maskPath))
+        } else {
+            guard let drawn = strokeMask(args.strokes, width: cg.width, height: cg.height) else { return 1 }
+            raw = drawn
+        }
         guard raw.width == cg.width, raw.height == cg.height else {
             fputs("Fehler: Maske (\(raw.width)×\(raw.height)) passt nicht zur Bildgröße (\(cg.width)×\(cg.height))\n", stderr)
             return 1
@@ -89,4 +95,23 @@ private func inpaintTarget(_ url: URL, requested: ExportFormat?) -> (URL, Export
     let named = extensions[url.pathExtension.lowercased()]
     let format = requested ?? named ?? .png
     return (named == format ? url : url.appendingPathExtension(format.fileExtension), format)
+}
+
+/// Rasterizes `radius:x,y[;x,y…]` strokes given in top-left pixel coordinates.
+private func strokeMask(_ specs: [String], width: Int, height: Int) -> CGImage? {
+    var mask = MaskStrokes(size: CGSize(width: width, height: height))
+    for spec in specs {
+        let parts = spec.split(separator: ":")
+        let pairs = parts.count == 2
+            ? parts[1].split(separator: ";").map { $0.split(separator: ",").compactMap { Double($0) } } : []
+        guard let radius = parts.first.flatMap({ Double($0) }), radius > 0,
+              !pairs.isEmpty, pairs.allSatisfy({ $0.count == 2 }) else {
+            fputs("Fehler: ungültiger Strich „\(spec)“\n", stderr)
+            return nil
+        }
+        mask.strokes.append(.init(radius: CGFloat(radius), points: pairs.map {
+            CGPoint(x: $0[0], y: Double(height) - $0[1])
+        }))
+    }
+    return mask.rasterize()
 }

@@ -105,7 +105,7 @@ struct InpaintPanel: View {
                     icon: "trash",
                     disabled: viewModel.inpaint.isRunning
                 ) {
-                    viewModel.inpaint.pendingMaskBitmap = nil
+                    viewModel.inpaint.pendingMask = nil
                     viewModel.inpaint.statusMessage     = nil
                     viewModel.inpaint.errorMessage      = nil
                     NotificationCenter.default.post(name: .inpaintClearMask, object: nil)

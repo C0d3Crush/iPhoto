@@ -167,6 +167,7 @@ CLI_SOURCES="\
     $ROOT/Sources/Models/HDRMerger.swift \
     $ROOT/Sources/Models/HotPixelResult.swift \
     $ROOT/Sources/Models/MetadataEntry.swift \
+    $ROOT/Sources/Models/MaskStrokes.swift \
     $ROOT/Sources/Models/AdjustmentState.swift \
     $ROOT/Sources/Models/AdjustmentHistory.swift \
     $ROOT/Sources/Models/AdjustmentRenderer.swift \

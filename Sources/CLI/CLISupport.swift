@@ -50,6 +50,7 @@ struct CLIArgs {
     var checkpointPath: String = InpaintProcessor.defaultCheckpointPath
     var maskPath: String? = nil
     var inpaintTimeout: Double = 300
+    var strokes: [String] = []
 }
 
 func parseArgs(_ args: [String]) -> CLIArgs? {
@@ -175,6 +176,10 @@ func parseArgs(_ args: [String]) -> CLIArgs? {
             i += 1
             guard i < args.count else { fputs("Fehler: --cmt braucht einen Pfad\n", stderr); return nil }
             result.cmtPath = args[i]
+        case "--stroke":
+            i += 1
+            guard i < args.count else { fputs("Fehler: --stroke braucht radius:x,y[;x,y…]\n", stderr); return nil }
+            result.strokes.append(args[i])
         case "--mask":
             i += 1
             guard i < args.count else { fputs("Fehler: --mask braucht einen Pfad\n", stderr); return nil }
