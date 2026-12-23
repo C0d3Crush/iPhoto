@@ -2,6 +2,14 @@
 
 ---
 
+## Resources/Info.plist: <unknown error>
+1.131.8
+
+**Stabileres Log- und Konsolen-Panel**
+
+- Die beiden Panels im Geek-Modus folgen neuen Zeilen ohne das Scroll-Verfahren, das auf macOS 11 Abstürze auslösen kann
+- Der Text in beiden Panels lässt sich jetzt markieren und kopieren
+
 ## 1.131.7
 
 **HDR-Zusammenführen braucht weniger Speicher**

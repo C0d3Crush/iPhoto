@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 // MARK: - Verbose Log + Console (Für Geeks)
 
@@ -82,35 +83,16 @@ private struct LogPanelView: View {
     private let ticker = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.vertical, showsIndicators: true) {
-                LazyVStack(alignment: .leading, spacing: 1) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
-                        Text(line)
-                            .font(.system(size: 9, design: .monospaced))
-                            .foregroundColor(lineColor(line))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 1)
-                            .id(idx)
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-            .background(Color(NSColor.textBackgroundColor))
-            .onChange(of: lines) { newLines in
-                withAnimation { proxy.scrollTo(newLines.count - 1, anchor: .bottom) }
-            }
-        }
+        LogTextView(lines: lines.map { LogTextView.Line(text: $0, color: lineColor($0)) })
         .onReceive(ticker) { _ in reload() }
         .onAppear { reload() }
     }
 
-    private func lineColor(_ line: String) -> Color {
-        if line.contains("[ERROR]") { return Color(NSColor.systemRed) }
-        if line.contains("[WARN ]") { return Color(NSColor.systemOrange) }
-        if line.contains("PERF")   { return Color(NSColor.systemGreen) }
-        return Color(NSColor.secondaryLabelColor)
+    private func lineColor(_ line: String) -> NSColor {
+        if line.contains("[ERROR]") { return .systemRed }
+        if line.contains("[WARN ]") { return .systemOrange }
+        if line.contains("PERF")   { return .systemGreen }
+        return .secondaryLabelColor
     }
 
     private func reload() {
@@ -141,8 +123,7 @@ private struct LogPanelView: View {
 
 // MARK: - Console panel
 
-private struct ConsoleLine: Identifiable, Equatable {
-    let id = UUID()
+private struct ConsoleLine {
     let text: String
     let kind: Kind
     enum Kind: Equatable { case command, output, error }
@@ -156,28 +137,7 @@ private struct ConsolePanelView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollViewReader { proxy in
-                ScrollView(.vertical, showsIndicators: true) {
-                    LazyVStack(alignment: .leading, spacing: 1) {
-                        ForEach(output) { line in
-                            Text(line.text)
-                                .font(.system(size: 9, design: .monospaced))
-                                .foregroundColor(lineColor(line))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 1)
-                                .id(line.id)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-                .background(Color(NSColor.textBackgroundColor))
-                .onChange(of: output) { lines in
-                    if let last = lines.last {
-                        withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
-                    }
-                }
-            }
+            LogTextView(lines: output.map { LogTextView.Line(text: $0.text, color: lineColor($0)) })
 
             Divider()
             HStack(spacing: 6) {
@@ -198,11 +158,11 @@ private struct ConsolePanelView: View {
         }
     }
 
-    private func lineColor(_ line: ConsoleLine) -> Color {
+    private func lineColor(_ line: ConsoleLine) -> NSColor {
         switch line.kind {
-        case .command: return Color.accentColor
-        case .error:   return Color(NSColor.systemRed)
-        case .output:  return Color(NSColor.secondaryLabelColor)
+        case .command: return .controlAccentColor
+        case .error:   return .systemRed
+        case .output:  return .secondaryLabelColor
         }
     }
 
