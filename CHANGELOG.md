@@ -2,6 +2,15 @@
 
 ---
 
+## 1.137.14
+
+**Inpaint entfernt auch dünne Striche und liefert mehr Details**
+
+- Das Modell bekommt nur noch den Ausschnitt um die Maske, statt das ganze Foto zu verkleinern.
+- Dünne Masken auf großen Bildern lassen keine Reste mehr stehen.
+
+---
+
 ## 1.137.13
 
 **UI-Forschung: Bildorganisation und Wiederfinden**
