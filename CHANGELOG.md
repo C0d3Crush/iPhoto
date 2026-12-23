@@ -2,6 +2,16 @@
 
 ---
 
+## 1.131.7
+
+**HDR-Zusammenführen braucht weniger Speicher**
+
+- Große Bilder werden gleich nach dem Laden auf die HDR-Zielgröße verkleinert, Zwischendaten werden früher freigegeben
+- Bei Bildern über 4000 px können sich die Ergebnisse dadurch geringfügig von früheren unterscheiden
+- Das Log zeigt die Dauer jeder Zusammenführung
+
+---
+
 ## 1.131.6
 
 **Aufgeräumt**

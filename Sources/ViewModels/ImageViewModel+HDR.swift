@@ -29,8 +29,10 @@ extension ImageViewModel {
 
             var images: [CGImage] = []
             for (i, doc) in docs.enumerated() {
-                if let img = doc.cgImage ?? (try? RAWImageDecoder.decode(url: doc.url)) {
-                    images.append(img)
+                autoreleasepool {
+                    if let img = doc.cgImage ?? (try? RAWImageDecoder.decode(url: doc.url)) {
+                        images.append(HDRMerger.prepare(img))
+                    }
                 }
                 DispatchQueue.main.async {
                     if let idx = self.activity.loadingQueue.firstIndex(where: { $0.id == taskID }) {
@@ -39,7 +41,11 @@ extension ImageViewModel {
                 }
             }
 
-            guard let merged = HDRMerger.merge(cgImages: images, options: options) else {
+            let start = Date()
+            let result = HDRMerger.merge(cgImages: images, options: options)
+            Log.info("PERF hdr-merge \(Int(Date().timeIntervalSince(start) * 1000))ms N=\(images.count) "
+                     + "\(result?.width ?? 0)x\(result?.height ?? 0)")
+            guard let merged = result else {
                 DispatchQueue.main.async {
                     self.activity.loadingQueue.removeAll { $0.id == taskID }
                     self.hdr.error = "Zusammenführung fehlgeschlagen."

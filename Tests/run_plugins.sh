@@ -813,6 +813,23 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# hdr: große Eingaben werden auf 4000 px verkleinert
+# ---------------------------------------------------------------------------
+HDR_DIR="$TMPDIR/hdr_in"; mkdir -p "$HDR_DIR"
+python3 - "$HDR_DIR" <<'PYEOF'
+import sys
+for name, v in (("a", 60), ("b", 180)):
+    open(f"{sys.argv[1]}/{name}.ppm", 'wb').write(b'P6 4400 440 255\n' + bytes([v]) * (4400 * 440 * 3))
+PYEOF
+for n in a b; do sips -s format jpeg "$HDR_DIR/$n.ppm" --out "$HDR_DIR/$n.jpg" > /dev/null 2>&1; done
+if "$BIN" hdr "$HDR_DIR/a.jpg" "$HDR_DIR/b.jpg" --output-dir "$TMPDIR/hdr_out" > /dev/null 2>&1 \
+    && [ "$(sips -g pixelWidth "$TMPDIR/hdr_out/hdr_A_default.tiff" 2>/dev/null | awk '/pixelWidth/{print $2}')" = "4000" ]; then
+    pass "hdr: 4400 px → 4000 px TIFF"
+else
+    fail "hdr Merge" "$(ls "$TMPDIR/hdr_out" 2>&1)"
+fi
+
+# ---------------------------------------------------------------------------
 # config get / set
 # ---------------------------------------------------------------------------
 echo "--- Config Get/Set ---"

@@ -32,6 +32,19 @@ struct HDRMerger {
         var exposednessWeight: Float = 1.0
     }
 
+    /// Verkleinert direkt nach dem Decode auf `maxDimension`, damit nie mehrere
+    /// Vollbild-Bitmaps gleichzeitig im Speicher liegen. Kleinere Bilder bleiben unverändert.
+    static func prepare(_ image: CGImage) -> CGImage {
+        guard max(image.width, image.height) > maxDimension,
+              let (w, h) = targetSize(for: [image]),
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return image }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return ctx.makeImage() ?? image
+    }
+
     static func merge(cgImages: [CGImage], options: Options = .init()) -> CGImage? {
         guard cgImages.count >= 2 else { return nil }
         guard let (W, H) = targetSize(for: cgImages) else { return nil }
@@ -39,33 +52,24 @@ struct HDRMerger {
         let L = pyramidLevels(w: W, h: H)
         let sizes = computeLevelSizes(w: W, h: H, L: L)
 
-        // Alle Bilder als Float32 in sRGB (gamma) rastern — Mertens-Paper-konform
-        var rasters: [[Float]] = []
-        for image in cgImages {
-            if let px = rasterizeSRGB(image, width: W, height: H) {
-                rasters.append(px)
-            }
-        }
-        guard rasters.count >= 2 else { return nil }
-        let N = rasters.count
-
-        // Graustufenbilder — Guide für den Guided Filter
-        let grayImages = rasters.map { computeGrayscale($0, n: W * H) }
-
-        // Gewichtskarten (Kontrast × Sättigung × Well-Exposedness)
-        var weights: [[Float]] = zip(rasters, grayImages).map {
-            computeWeight($0, gray: $1, w: W, h: H, options: options)
-        }
-
         // Guided Image Filter (He et al. 2013) — edge-aware Glättung der Gewichtskarten.
         // Radius skaliert mit Auflösung (≈1% der kürzeren Seite, mind. 10 px).
         // ε = 0.01: Kanten (hohe Varianz) → Gewicht folgt Bildkante. Flächen → geglättet.
         let gfRadius = max(10, min(W, H) / 100)
         let gfEps: Float = 0.01
-        for k in 0..<N {
-            weights[k] = guidedFilter(weights[k], guide: grayImages[k],
-                                      w: W, h: H, radius: gfRadius, eps: gfEps)
+
+        // Durchlauf 1: nur die Gewichtskarten behalten. Float-Raster (16 B/Pixel) und
+        // Graustufen werden pro Bild wieder freigegeben (#51).
+        var used: [CGImage] = []
+        var weights: [[Float]] = []
+        for image in cgImages {
+            guard let px = rasterizeSRGB(image, width: W, height: H) else { continue }
+            let gray = computeGrayscale(px, n: W * H)
+            let raw = computeWeight(px, gray: gray, w: W, h: H, options: options)
+            weights.append(guidedFilter(raw, guide: gray, w: W, h: H, radius: gfRadius, eps: gfEps))
+            used.append(image)
         }
+        guard used.count >= 2 else { return nil }
 
         // Normieren nach Guided Filter (GF verändert absolute Werte — danach neu normieren)
         normalizeWeights(&weights, n: W * H)
@@ -75,10 +79,13 @@ struct HDRMerger {
         var outG: [[Float]] = sizes.map { [Float](repeating: 0, count: $0.w * $0.h) }
         var outB: [[Float]] = sizes.map { [Float](repeating: 0, count: $0.w * $0.h) }
 
-        for k in 0..<N {
-            accumulateImage(rasters[k], weight: weights[k],
+        // Durchlauf 2: Raster erneut erzeugen und direkt in die Pyramide akkumulieren.
+        for (k, image) in used.enumerated() {
+            guard let px = rasterizeSRGB(image, width: W, height: H) else { return nil }
+            accumulateImage(px, weight: weights[k],
                             outR: &outR, outG: &outG, outB: &outB,
                             sizes: sizes, W: W, H: H, L: L)
+            weights[k] = []
         }
 
         let (resR, resG, resB) = reconstruct(outR: outR, outG: outG, outB: outB, sizes: sizes, L: L)
@@ -371,19 +378,22 @@ struct HDRMerger {
     // MARK: - Rastern & Ausgabe
 
     // sRGB (gamma) — Mertens-Paper-konform; Werte in [0,1] gamma-kodiert.
+    // Über 8 Bit + vDSP: für vorbereitete Bilder fast nur eine Kopie, da jedes zweimal gerastert wird.
     private static func rasterizeSRGB(_ image: CGImage, width: Int, height: Int) -> [Float]? {
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        let rowBytes = width * 4 * MemoryLayout<Float>.size
-        var data = [Float](repeating: 0, count: height * width * 4)
-        let info = CGBitmapInfo(rawValue:
-            CGBitmapInfo.floatComponents.rawValue |
-            CGImageAlphaInfo.noneSkipLast.rawValue |
-            CGBitmapInfo.byteOrder32Little.rawValue)
-        guard let ctx = CGContext(data: &data, width: width, height: height,
-                                   bitsPerComponent: 32, bytesPerRow: rowBytes,
-                                   space: space, bitmapInfo: info.rawValue)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                  bytesPerRow: width * 4, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
         else { return nil }
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let bytes = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        let count = width * height * 4
+        var data = [Float](repeating: 0, count: count)
+        var scale: Float = 1.0 / 255.0
+        data.withUnsafeMutableBufferPointer { out in
+            vDSP_vfltu8(bytes, 1, out.baseAddress!, 1, vDSP_Length(count))
+            vDSP_vsmul(out.baseAddress!, 1, &scale, out.baseAddress!, 1, vDSP_Length(count))
+        }
         return data
     }
 

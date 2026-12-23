@@ -1470,9 +1470,12 @@ private func runHDR(_ args: CLIArgs) -> Int32 {
     var cgImages: [CGImage] = []
     for url in inputURLs {
         do {
-            let img = try decodeOffMain(url: url)
-            cgImages.append(img)
-            print("  ✓ \(url.lastPathComponent)  \(img.width)×\(img.height)")
+            let (width, height): (Int, Int) = try autoreleasepool {
+                let img = try decodeOffMain(url: url)
+                cgImages.append(HDRMerger.prepare(img))
+                return (img.width, img.height)
+            }
+            print("  ✓ \(url.lastPathComponent)  \(width)×\(height)")
         } catch {
             fputs("  ✗ \(url.lastPathComponent): \(error.localizedDescription)\n", stderr)
         }
