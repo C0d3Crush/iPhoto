@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.10
+
+**UI-Forschung: Undo und Bestätigungsdialoge**
+
+- Abgleich mit der Anwendung unter `research/studien/undo-bestaetigung.md`, neue Vorschläge in #219, #220 und #221.
+
+---
+
 ## 1.137.9
 
 **UI-Forschung: Fehlerrückmeldung und Status**
