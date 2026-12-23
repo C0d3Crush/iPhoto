@@ -11,7 +11,7 @@ Anleitung: [PROMPT.md](PROMPT.md) · Ist-Zustand: [ui-analyse.md](ui-analyse.md)
 | [Undo vs. Bestätigungsdialoge](studien/undo-bestaetigung.md) | abgeglichen | #219, #220, #221 |
 | [Wahrgenommene Latenz beim Bildwechsel](studien/latenz.md) | abgeglichen | #222 (#144) |
 | [Bildorganisation und Wiederfinden](studien/organisation.md) | abgeglichen | #223, #224 |
-| Accessibility (VoiceOver, Zielgrößen, Kontrast) | offen | – |
+| [Accessibility](studien/accessibility.md) (VoiceOver, Zielgrößen, Kontrast) | abgeglichen | #225, #226, #227 |
 | Tastenkürzel: Lernen und Auffindbarkeit | offen | – |
 
 ## Forschungslücken
@@ -25,3 +25,4 @@ Noch nicht untersucht (Phase 4).
 5. 2026-12-23: Undo vs. Bestätigung recherchiert und abgeglichen.
 6. 2026-12-23: Latenz beim Bildwechsel recherchiert und abgeglichen.
 7. 2026-12-23: Bildorganisation und Wiederfinden recherchiert und abgeglichen.
+8. 2026-12-23: Accessibility recherchiert und abgeglichen.

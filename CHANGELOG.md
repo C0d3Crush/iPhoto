@@ -2,6 +2,14 @@
 
 ---
 
+## 1.137.15
+
+**UI-Forschung: Accessibility abgeglichen**
+
+- Studie und WCAG-Kriterien mit der App verglichen; Verbesserungen als #225, #226 und #227 erfasst.
+
+---
+
 ## 1.137.14
 
 **Inpaint entfernt auch dünne Striche und liefert mehr Details**
