@@ -14,6 +14,8 @@
 ./Tests/run_viewsmoke.sh    # View-Rendering-Smoketest (App-Launch)
 ```
 
+`run_plugins.sh` setzt voraus, dass die App (oder `run_viewsmoke.sh`) schon einmal gestartet wurde; sonst fehlen die Builtin-Panels (#171).
+
 Voraussetzung: macOS Command Line Tools (`xcode-select --install`).  
 Kein Xcode, kein Swift Package Manager — alles wird direkt via `swiftc` kompiliert.
 
