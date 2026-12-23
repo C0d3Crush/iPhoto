@@ -681,8 +681,7 @@ class ImageViewModel: ObservableObject {
         let newURLs = supported.filter { !existingURLs.contains($0) }
         guard !newURLs.isEmpty else { return }
 
-        // Bookmarks im Hintergrund anlegen — innerhalb der Session greift access()
-        // auch ohne Bookmark direkt auf die URLs zu.
+        // Nur in der Sandbox wirksam (sonst No-Op) — im Hintergrund anlegen.
         DispatchQueue.global(qos: .utility).async {
             BookmarkStore.shared.save(urls: newURLs)
         }

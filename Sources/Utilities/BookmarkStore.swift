@@ -9,18 +9,24 @@ final class BookmarkStore {
     // Protects `bookmarks` against concurrent read+write from background threads (image loading)
     // and main-thread writes (import/sync). Missing lock caused SIGSEGV (data race on Dictionary).
     private let lock = NSLock()
+    private let writeLock = NSLock()
+    // Ohne App-Sandbox sind Security-Scoped-Bookmarks wirkungslos und kosten nur Zeit pro Decode (#99).
+    private let sandboxed: Bool
 
-    private init() {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    init(directory: URL? = nil,
+         sandboxed: Bool = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil) {
+        self.sandboxed = sandboxed
+        let dir = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("iPhoto")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         fileURL = dir.appendingPathComponent("bookmarks.json")
+        guard sandboxed else { return }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         load()
     }
 
     // Call after NSOpenPanel grants access to a URL
     func save(url: URL) {
-        guard let data = try? url.bookmarkData(
+        guard sandboxed, let data = try? url.bookmarkData(
             options: .withSecurityScope,
             includingResourceValuesForKeys: nil,
             relativeTo: nil
@@ -33,6 +39,7 @@ final class BookmarkStore {
 
     // Batch variant: creates all bookmarks, writes the JSON file only once.
     func save(urls: [URL]) {
+        guard sandboxed else { return }
         var created: [String: String] = [:]
         for url in urls {
             if let data = try? url.bookmarkData(
@@ -51,6 +58,7 @@ final class BookmarkStore {
     // Resolves bookmark and starts security-scoped access.
     // Returns the URL to use and a stop closure — caller MUST call stop() when done.
     func access(url: URL) -> (url: URL, stop: () -> Void) {
+        guard sandboxed else { return (url, {}) }
         lock.lock()
         let encoded = bookmarks[url.absoluteString]
         lock.unlock()
@@ -65,13 +73,26 @@ final class BookmarkStore {
                 bookmarkDataIsStale: &stale
             ) {
                 let didStart = resolved.startAccessingSecurityScopedResource()
-                if stale { save(url: resolved) }
+                if stale { refresh(key: url, resolved: resolved) }
                 return (resolved, { if didStart { resolved.stopAccessingSecurityScopedResource() } })
             }
         }
         // No bookmark — try direct access (works within same session)
         let didStart = url.startAccessingSecurityScopedResource()
         return (url, { if didStart { url.stopAccessingSecurityScopedResource() } })
+    }
+
+    // Ersetzt den ursprünglichen Key, sonst bliebe das Bookmark bei jedem Zugriff veraltet.
+    private func refresh(key: URL, resolved: URL) {
+        guard let data = try? resolved.bookmarkData(
+            options: .withSecurityScope,
+            includingResourceValuesForKeys: nil,
+            relativeTo: nil
+        ) else { return }
+        lock.lock()
+        bookmarks[key.absoluteString] = data.base64EncodedString()
+        lock.unlock()
+        persist()
     }
 
     private func load() {
@@ -83,6 +104,8 @@ final class BookmarkStore {
     }
 
     private func persist() {
+        writeLock.lock()
+        defer { writeLock.unlock() }
         lock.lock()
         let snap = bookmarks
         lock.unlock()

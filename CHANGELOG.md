@@ -2,6 +2,13 @@
 
 ---
 
+## 1.131.3
+
+**Bilder laden ohne unnötige Lesezeichen**
+
+- Die App legt beim Import keine Datei-Lesezeichen mehr an und löst vor dem Laden keine mehr auf, weil sie ohne Sandbox wirkungslos sind
+- Wurde eine Datei außerhalb der App verschoben, wird sie nicht mehr stillschweigend über ein altes Lesezeichen gefunden
+
 ## 1.131.2
 
 **Backups schneller und sicherer**

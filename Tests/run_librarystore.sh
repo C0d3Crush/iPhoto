@@ -31,6 +31,7 @@ echo "==> Kompiliere iphoto-librarystore-test …"
     "$ROOT/Sources/Models/MetadataEntry.swift" \
     "$ROOT/Sources/Models/DetectedVolume.swift" \
     "$ROOT/Sources/Utilities/Log.swift" \
+    "$ROOT/Sources/Utilities/BookmarkStore.swift" \
     "$ROOT/Tests/librarystore/main.swift" \
     -o "$BIN"
 echo ""

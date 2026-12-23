@@ -247,6 +247,20 @@ test("AlbumTree: Sub-Ordner verschachtelt, zugeklappt verborgen, verwaiste Alben
     try assertEqual(describe([top.id, sub.id]), ["0:Top", "1:Sub", "2:Innen", "0:Verwaist"])
 }
 
+// ── 7. BookmarkStore ─────────────────────────────────────────
+print("\n[7  BookmarkStore]")
+test("Ohne Sandbox: keine Bookmarks, access liefert die URL unverändert") {
+    let dir = freshDir(name: "bm_plain")
+    let file = dir.appendingPathComponent("a.jpg")
+    try Data("x".utf8).write(to: file)
+    let store = BookmarkStore(directory: dir, sandboxed: false)
+    store.save(url: file)
+    store.save(urls: [file])
+    try assert(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("bookmarks.json").path),
+               "bookmarks.json darf nicht entstehen")
+    try assertEqual(store.access(url: file).url, file)
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))
