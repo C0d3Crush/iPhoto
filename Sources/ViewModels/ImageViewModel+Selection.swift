@@ -426,6 +426,13 @@ extension ImageViewModel {
 }
 
 extension ImageViewModel {
+    /// Aus dem onTapGesture: SwiftUIs Doppelklick-Geste feuert unter macOS 11 nicht zuverlässig (#131).
+    func openIfDoubleClick(at index: Int) -> Bool {
+        guard lastClickCount >= 2, lastClickModifiers.isDisjoint(with: [.command, .shift]) else { return false }
+        openInGallery(at: index)
+        return true
+    }
+
     /// Doppelklick in Raster, Liste und Spalten.
     func openInGallery(at index: Int) {
         selectDocument(at: index)

@@ -2,6 +2,14 @@
 
 ---
 
+## 1.145.2
+
+**Doppelklick öffnet die Galerie**
+
+- Doppelklick auf ein Bild in Symbol-, Listen- und Spaltenansicht öffnet zuverlässig die Galerie (#131).
+
+---
+
 ## 1.145.1
 
 **Retuschen behalten 16 Bit**

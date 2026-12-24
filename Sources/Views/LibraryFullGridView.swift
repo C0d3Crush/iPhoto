@@ -165,8 +165,6 @@ struct LibraryFullGridView: View {
             .contentShape(Rectangle())
             .onAppear { viewModel.requestVisibleThumbnail(at: idx) }
             .onTapGesture { handleTap(at: idx) }
-            // simultaneous: der Einzelklick wartet nicht auf das Doppelklick-Intervall.
-            .simultaneousGesture(TapGesture(count: 2).onEnded { viewModel.openInGallery(at: idx) })
             .contextMenu { ThumbnailContextMenu(doc: doc).environmentObject(viewModel) }
             .onDrag { NSItemProvider(object: doc.url as NSURL) }
     }
@@ -225,6 +223,7 @@ struct LibraryFullGridView: View {
     }
 
     private func handleTap(at index: Int) {
+        if viewModel.openIfDoubleClick(at: index) { return }
         let flags = viewModel.lastClickModifiers
         if flags.contains(.command) {
             viewModel.toggleSelection(at: index)

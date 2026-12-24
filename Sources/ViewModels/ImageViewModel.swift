@@ -162,6 +162,7 @@ class ImageViewModel: ObservableObject {
     // MARK: - Internal state (accessible from extension files via internal access)
 
     private(set) var lastClickModifiers: NSEvent.ModifierFlags = []
+    private(set) var lastClickCount = 0
     let metadataService = MetadataService()
     private var cancellables = Set<AnyCancellable>()
     private var publishCounts: [String: Int] = [:]
@@ -673,6 +674,7 @@ class ImageViewModel: ObservableObject {
 
         let mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             self?.lastClickModifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            self?.lastClickCount = event.clickCount
             return event
         }
         eventMonitors = [keyMonitor, mouseMonitor].compactMap { $0 }
