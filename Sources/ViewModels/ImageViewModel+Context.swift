@@ -383,8 +383,9 @@ extension ImageViewModel {
     func collapsedStackMembers(for doc: ImageDocument) -> [ImageDocument]? {
         guard stackCounts[doc.id] != nil, !isStackExpanded(doc),
               let ids = stackMembersByLeader[doc.id], ids.count >= 2 else { return nil }
-        let byID = Dictionary(collection.documents.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let members = ids.compactMap { byID[$0] }
+        let members = ids.compactMap { id in
+            collection.documentIndexByID[id].map { collection.documents[$0] }
+        }
         return members.count >= 2 ? members : nil
     }
 

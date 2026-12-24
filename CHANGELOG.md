@@ -2,6 +2,16 @@
 
 ---
 
+## 1.137.36
+
+**Bewertungstasten wirken auf die ganze Auswahl**
+
+- 0–9 setzen Sterne und Farblabel jetzt für alle ausgewählten Bilder, nicht nur für das aktuelle.
+- Eingeklappte Stapel werden per Tastatur (auch P/X) und Panel wie im Kontextmenü als Ganzes behandelt.
+- Die Kürzel greifen auch bei aktiver Feststelltaste und auf dem Ziffernblock.
+
+---
+
 ## 1.137.35
 
 **⌘Z holt Bilder aus dem Papierkorb zurück**

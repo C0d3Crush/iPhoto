@@ -190,6 +190,12 @@ test("⌘Z nimmt die jüngste Aktion zurück (#219)") {
     try assert(UndoOrder.latest(compare: nil, trash: nil, save: nil) == nil)
 }
 
+test("Bewertung wirkt auf Auswahl, sonst Stapel, sonst Einzelbild (#208)") {
+    try assert(TargetScope.indices(target: 1, selected: [1, 3], stack: [1, 2]).sorted() == [1, 3])
+    try assert(TargetScope.indices(target: 1, selected: [1], stack: [1, 2]) == [1, 2])
+    try assert(TargetScope.indices(target: 5, selected: [1, 3], stack: nil) == [5])
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

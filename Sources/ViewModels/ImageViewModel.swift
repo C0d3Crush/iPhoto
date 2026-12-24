@@ -627,7 +627,8 @@ class ImageViewModel: ObservableObject {
             case 6 where cmdShiftDown && !textFieldFocused:
                 DispatchQueue.main.async { self.performRedo() }; return nil
             default:
-                guard mods.isEmpty, !textFieldFocused else { return event }
+                // Feststelltaste und Ziffernblock sind keine Kurzbefehl-Modifier
+                guard mods.subtracting([.capsLock, .numericPad]).isEmpty, !textFieldFocused else { return event }
                 let char = event.characters ?? ""
                 if char == "\\" {
                     DispatchQueue.main.async { self.adj.showOriginal.toggle() }

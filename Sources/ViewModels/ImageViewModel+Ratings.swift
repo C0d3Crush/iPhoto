@@ -8,48 +8,20 @@ extension ImageViewModel {
     /// Seriell, damit schnelle Änderungen in Eingabe-Reihenfolge im Katalog landen.
     static let catalogWriteQueue = DispatchQueue(label: "iphoto.catalog.write", qos: .userInitiated)
 
+    // Tastatur, Panel und Kontextmenü teilen sich denselben Wirkbereich (#208).
     func setRating(_ r: Int) {
-        let prev = visibleDocuments
-        let idx = collection.currentIndex
-        guard idx < collection.documents.count else { return }
-        var doc = collection.documents[idx]
-        doc.rating = r
-        collection.documents[idx] = doc
-        persistRating(at: idx)
-        advanceIfCurrentExcluded(previousVisible: prev)
-        Log.info("EVENT rating value=\(r)")
+        guard let doc = collection.currentDocument else { return }
+        setRating(r, for: doc)
     }
 
     func toggleFlag(_ flag: FlagStatus) {
-        let prev = visibleDocuments
-        let indices = collection.selectedIndices.isEmpty
-            ? (collection.currentIndex < collection.documents.count ? [collection.currentIndex] : [])
-            : Array(collection.selectedIndices)
-        guard !indices.isEmpty else { return }
-        let allSet = indices.allSatisfy { collection.documents[$0].flagStatus == flag }
-        let newStatus: FlagStatus = allSet ? .none : flag
-        // Batch all mutations into one array write → one didSet / one index-cache rebuild (#4).
-        var docs = collection.documents
-        for idx in indices { docs[idx].flagStatus = newStatus }
-        collection.documents = docs
-        persistRatings(at: indices, label: "Markierungen speichern…", icon: "flag.fill")
-        advanceIfCurrentExcluded(previousVisible: prev)
-        Log.info("EVENT flag status=\(newStatus.rawValue) count=\(indices.count)")
+        guard let doc = collection.currentDocument else { return }
+        setFlagStatus(flag, for: doc)
     }
 
     func setColorLabel(_ label: ColorLabel) {
-        let prev = visibleDocuments
-        let idx = collection.currentIndex
-        guard idx < collection.documents.count else { return }
-        let cur = collection.documents[idx].colorLabel
-        let newLabel: ColorLabel = (cur == label) ? .none : label
-        var doc = collection.documents[idx]
-        doc.colorLabel = newLabel
-        collection.documents[idx] = doc
-        persistRating(at: idx)
-        applyFinderColorLabel(newLabel, to: collection.documents[idx].url)
-        advanceIfCurrentExcluded(previousVisible: prev)
-        Log.info("EVENT color-label label=\(newLabel.rawValue)")
+        guard let doc = collection.currentDocument else { return }
+        setColorLabel(label, for: doc)
     }
 
     func advanceIfCurrentExcluded(previousVisible: [ImageDocument]) {
@@ -68,13 +40,10 @@ extension ImageViewModel {
 
     private func affectedIndices(for doc: ImageDocument) -> [Int] {
         guard let idx = collection.documentIndexByID[doc.id] else { return [] }
-        if collection.selectedIndices.contains(idx) && collection.selectedIndices.count > 1 {
-            return Array(collection.selectedIndices).filter { $0 < collection.documents.count }
-        }
-        if let members = collapsedStackMembers(for: doc) {
-            return members.compactMap { collectionIndex(for: $0) }
-        }
-        return [idx]
+        return TargetScope.indices(
+            target: idx, selected: collection.selectedIndices,
+            stack: collapsedStackMembers(for: doc)?.compactMap { collectionIndex(for: $0) }
+        ).filter { $0 < collection.documents.count }
     }
 
     func setRating(_ r: Int, for doc: ImageDocument) {
@@ -86,6 +55,7 @@ extension ImageViewModel {
         collection.documents = docs
         persistRatings(at: indices, label: "Bewertungen speichern…", icon: "star.fill")
         advanceIfCurrentExcluded(previousVisible: prev)
+        Log.info("EVENT rating value=\(r) count=\(indices.count)")
     }
 
     func setFlagStatus(_ flag: FlagStatus, for doc: ImageDocument) {
@@ -99,6 +69,7 @@ extension ImageViewModel {
         collection.documents = docs
         persistRatings(at: indices, label: "Markierungen speichern…", icon: "flag.fill")
         advanceIfCurrentExcluded(previousVisible: prev)
+        Log.info("EVENT flag status=\(newStatus.rawValue) count=\(indices.count)")
     }
 
     func setColorLabel(_ label: ColorLabel, for doc: ImageDocument) {
@@ -114,6 +85,7 @@ extension ImageViewModel {
         for url in urls { applyFinderColorLabel(newLabel, to: url) }
         persistRatings(at: indices, label: "Farb-Labels speichern…", icon: "tag.fill")
         advanceIfCurrentExcluded(previousVisible: prev)
+        Log.info("EVENT color-label label=\(newLabel.rawValue) count=\(indices.count)")
     }
 
     private func applyFinderColorLabel(_ label: ColorLabel, to url: URL) {
@@ -124,20 +96,6 @@ extension ImageViewModel {
             values.labelNumber = label.finderLabelNumber
             var mutableURL = accessURL
             try? mutableURL.setResourceValues(values)
-        }
-    }
-
-    private func persistRating(at idx: Int) {
-        guard idx < collection.documents.count else { return }
-        invalidateVisibleOrder()
-        let doc = collection.documents[idx]
-        let url   = doc.url
-        let path  = doc.url.path
-        let rating = doc.rating, flag = doc.flagStatus.rawValue, colorLabel = doc.colorLabel.rawValue
-        // Always persist asynchronously — no sync SQLite on main (#4).
-        Self.catalogWriteQueue.async {
-            CatalogStore.shared.saveRating(path: path, rating: rating,
-                                           flag: flag, colorLabel: colorLabel)
         }
     }
 
