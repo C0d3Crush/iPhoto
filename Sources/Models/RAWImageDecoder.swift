@@ -291,11 +291,15 @@ struct RAWImageDecoder {
     private static func materialize(_ image: CGImage, keepDepth: Bool = false) -> CGImage? {
         let w = image.width, h = image.height
         guard w > 0, h > 0 else { return image }
-        let space = CGColorSpaceCreateDeviceRGB()
         let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
-        guard let ctx = CGContext(data: nil, width: w, height: h,
-                                  bitsPerComponent: keepDepth && image.bitsPerComponent > 8 ? 16 : 8, bytesPerRow: 0,
-                                  space: space, bitmapInfo: bitmapInfo) else {
+        let depth = keepDepth && image.bitsPerComponent > 8 ? 16 : 8
+        func context(_ space: CGColorSpace) -> CGContext? {
+            CGContext(data: nil, width: w, height: h, bitsPerComponent: depth, bytesPerRow: 0,
+                      space: space, bitmapInfo: bitmapInfo)
+        }
+        // keepDepth decodes also keep their profile; some spaces cannot back a context.
+        let own = keepDepth ? image.colorSpace.flatMap { $0.model == .rgb ? context($0) : nil } : nil
+        guard let ctx = own ?? context(CGColorSpaceCreateDeviceRGB()) else {
             Log.error("ERROR decoder materialize-ctx-failed size=\(w)x\(h)")
             return nil
         }
@@ -321,7 +325,8 @@ struct RAWImageDecoder {
         Log.trace("CIContext.createCGImage: \(Int(ci.extent.width))×\(Int(ci.extent.height))")
         let deep = keepDepth && image.bitsPerComponent > 8
         let result = sharedSRGBCIContext.createCGImage(ci, from: ci.extent, format: deep ? .RGBA16 : .RGBA8,
-                                                       colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+                                                       colorSpace: (keepDepth ? image.colorSpace : nil)
+                                                           ?? CGColorSpace(name: CGColorSpace.sRGB))
         iphotoBreadcrumb("applyExifOrientation: done")
         // CIContext can return nil on macOS 11 under memory pressure. Fall back to materializing
         // the lazy CGImage (source still alive here) rather than returning the dangling original

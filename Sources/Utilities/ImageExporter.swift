@@ -69,7 +69,8 @@ struct ImageExporter {
         to url: URL,
         format: ExportFormat,
         quality: Double,
-        sourceURL: URL?  // no default: a forgotten argument silently dropped all metadata
+        sourceURL: URL?,  // no default: a forgotten argument silently dropped all metadata
+        keepProfile: Bool = false  // lossless retouches stay in the source's colour space
     ) throws {
         let exportSingleStart = Date()
         guard let dest = CGImageDestinationCreateWithURL(
@@ -97,7 +98,8 @@ struct ImageExporter {
         let t0 = Date()
         // Use 16-bit output for lossless formats when source has >8 bpc (e.g. RAW → TIFF/PNG).
         let use16bit = !format.supportsQuality && image.bitsPerComponent > 8
-        let srgbImage = convertToSRGB(image, use16bit: use16bit) ?? image
+        let keep = keepProfile && !format.supportsQuality && image.colorSpace?.model == .rgb
+        let srgbImage = keep ? image : convertToSRGB(image, use16bit: use16bit) ?? image
         Log.debug(String(format: "sRGB-Konvertierung: %.1f ms %dbit (%@)",
                          Date().timeIntervalSince(t0) * 1000, use16bit ? 16 : 8,
                          url.lastPathComponent))

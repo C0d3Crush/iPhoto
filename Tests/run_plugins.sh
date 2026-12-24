@@ -352,6 +352,23 @@ EOF
 then pass "inpaint behält 16 Bit außerhalb der Maske"
 else fail "inpaint 16 Bit" "$OUT"; fi
 
+if OUT=$("$BIN" inpaint "$SAVE/tief.png" --exposure 0.1 --mask "$TMPDIR/mask_top.png" --python /bin/sh \
+        --cmt "$FAKE_CMT" --checkpoint "$FAKE_CMT/checkpoints" 2>&1) \
+    && sips -g bitsPerSample "$SAVE/tief_inpaint_2.png" | grep -q "bitsPerSample: 16"; then
+    pass "inpaint mit Anpassung behält 16 Bit"
+else fail "inpaint Anpassung 16 Bit" "$OUT"; fi
+
+sips -s format tiff --matchTo "/System/Library/ColorSync/Profiles/Display P3.icc" "$INPUT_PNG" --out "$SAVE/p3.tif" >/dev/null
+p3_inpaint() {
+    "$BIN" inpaint "$SAVE/p3.tif" --mask "$TMPDIR/mask_top.png" --python /bin/sh \
+        --cmt "$FAKE_CMT" --checkpoint "$FAKE_CMT/checkpoints" "$@" 2>&1
+}
+if OUT=$(p3_inpaint && p3_inpaint --exposure 0.1) \
+    && sips -g profile "$SAVE/p3_inpaint.tiff" | grep -q "P3" \
+    && sips -g profile "$SAVE/p3_inpaint_2.tiff" | grep -q "P3"; then
+    pass "inpaint behält das Farbprofil, auch mit Anpassung"
+else fail "inpaint Farbprofil" "$OUT"; fi
+
 chmod -x "$FAKE_CMT/run_inpaint.sh"
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png"); then fail "inpaint ohne Startskript" "Exitcode 0: $OUT"
 else echo "$OUT" | grep -q "chmod +x run_inpaint.sh" && pass "inpaint nicht ausführbares Startskript wird erklärt" || fail "inpaint ohne Startskript" "$OUT"; fi

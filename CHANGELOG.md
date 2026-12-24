@@ -2,6 +2,16 @@
 
 ---
 
+## 1.145.2
+
+**Retuschen behalten Farbprofil und Bittiefe**
+
+- Retuschierte TIFF- und PNG-Fotos behalten ihr Farbprofil, z. B. Display P3 (#184).
+- Auch mit aktiven Anpassungen bleiben 16 Bit erhalten.
+- `iphoto-cli inpaint` kennt `--exposure`.
+
+---
+
 ## 1.146.0
 
 **Inpaint mit LaMa**

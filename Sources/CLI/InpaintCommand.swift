@@ -23,7 +23,16 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
     let cg: CGImage
     let mask: CGImage
     do {
-        cg = try decodeOffMain(url: input, keepDepth: true)
+        if let exposure = args.exposure {
+            var snap = AdjustmentState()
+            snap.exposure = exposure
+            cg = try offMain {
+                try AdjustmentRenderer.renderForExport(document: ImageDocument(url: input),
+                                                       adjustments: snap, keepDepth: true)
+            }
+        } else {
+            cg = try decodeOffMain(url: input, keepDepth: true)
+        }
         let raw: CGImage
         if let maskPath = args.maskPath {
             raw = try decodeOffMain(url: URL(fileURLWithPath: maskPath))
@@ -73,7 +82,7 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
             withIntermediateDirectories: true
         )
         try ImageExporter.exportSingle(image: result, to: outURL, format: format,
-                                       quality: args.quality, sourceURL: input)
+                                       quality: args.quality, sourceURL: input, keepProfile: true)
         if args.jsonOutput {
             let obj: [String: Any] = ["input": input.lastPathComponent, "output": outURL.path, "ok": true]
             if let d = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]),

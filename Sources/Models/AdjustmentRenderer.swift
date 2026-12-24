@@ -38,10 +38,12 @@ enum AdjustmentRenderer {
     }
 
     /// Rendert ein Dokument mit Anpassungen in voller Auflösung (für Export).
-    static func renderForExport(document: ImageDocument, adjustments snap: AdjustmentState) throws -> CGImage {
+    static func renderForExport(document: ImageDocument, adjustments snap: AdjustmentState,
+                                keepDepth: Bool = false) throws -> CGImage {
         var ci: CIImage
         var exposureApplied = false
         var wbApplied = false
+        var source: CGImage?
 
         if document.isRAW,
            let raw = rawPipeline(url: document.url, snap: snap, scale: 1.0, draftMode: false) {
@@ -50,17 +52,26 @@ enum AdjustmentRenderer {
             wbApplied = raw.wbApplied
         } else {
             let cg: CGImage
-            if let cached = document.cgImage {
+            if !keepDepth, let cached = document.cgImage {
                 cg = cached
             } else {
-                cg = try RAWImageDecoder.decode(url: document.url)
+                cg = try RAWImageDecoder.decode(url: document.url, keepDepth: keepDepth)
             }
+            if keepDepth { source = cg }
             ci = CIImage(cgImage: cg)
         }
 
         ci = pipeline(ci, snap: snap, exposureApplied: exposureApplied, wbApplied: wbApplied)
 
-        guard let out = context.createCGImage(ci, from: ci.extent) else {
+        let rendered: CGImage?
+        if let source = source {
+            rendered = context.createCGImage(ci, from: ci.extent,
+                                             format: source.bitsPerComponent > 8 ? .RGBA16 : .RGBA8,
+                                             colorSpace: source.colorSpace)
+        } else {
+            rendered = context.createCGImage(ci, from: ci.extent)
+        }
+        guard let out = rendered else {
             throw ExportError.cannotLoadImage(document.filename)
         }
         return out
