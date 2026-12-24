@@ -2,6 +2,16 @@
 
 ---
 
+## 1.138.0
+
+**Optional automatisch weiter nach dem Bewerten**
+
+- Neuer Schalter unter Einstellungen → Kürzel: Nach 0–9, P oder X springt iPhoto zum nächsten Bild (Standard: aus).
+- Bei Mehrfachauswahl und im Vergleichsmodus wird nicht weitergesprungen.
+- Auch per CLI: `iphoto-cli config set culling.autoAdvance true|false`.
+
+---
+
 ## 1.137.36
 
 **Bewertungstasten wirken auf die ganze Auswahl**

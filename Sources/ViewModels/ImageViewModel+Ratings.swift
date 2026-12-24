@@ -24,6 +24,17 @@ extension ImageViewModel {
         setColorLabel(label, for: doc)
     }
 
+    /// Bewerten per Taste; optional bei Einzelauswahl zum nächsten Bild (#209).
+    func markByKey(_ mark: () -> Void) {
+        let before = collection.currentDocument?.id
+        mark()
+        // Fiel das Bild aus dem intelligenten Ordner, wurde schon weitergeschaltet.
+        guard AppConfig.defaults.bool(forKey: AppConfig.autoAdvanceKey), !compare.active,
+              collection.selectedIndices.count <= 1,
+              collection.currentDocument?.id == before else { return }
+        next()
+    }
+
     func advanceIfCurrentExcluded(previousVisible: [ImageDocument]) {
         guard case .smartFolder = navSelection else { return }
         guard let cur = collection.currentDocument else { return }

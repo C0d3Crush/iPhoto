@@ -77,6 +77,9 @@ func runConfig(_ args: [String]) -> Int32 {
         if key == PrefetchQuality.key, PrefetchQuality(rawValue: rawValue) == nil {
             fputs("Fehler: \(key) erwartet preview oder full\n", stderr); return 1
         }
+        if key == AppConfig.autoAdvanceKey, !["true", "false"].contains(rawValue.lowercased()) {
+            fputs("Fehler: \(key) erwartet true oder false\n", stderr); return 1
+        }
         if rawValue.lowercased() == "true" {
             AppConfig.defaults.set(true, forKey: key)
         } else if rawValue.lowercased() == "false" {

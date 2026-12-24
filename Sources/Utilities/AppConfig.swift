@@ -31,6 +31,9 @@ enum PrefetchQuality: String, CaseIterable {
 
 struct AppConfig {
 
+    /// Nach 0–9/P/X zum nächsten Bild springen (#209), Standard aus.
+    static let autoAdvanceKey = "culling.autoAdvance"
+
     static let appBundleID = "com.c0d3cru5h.iPhoto12"
 
     static var defaults: UserDefaults {
@@ -60,6 +63,7 @@ struct AppConfig {
         "navtoolbar.showSearch",
         ThumbnailQuality.key,
         PrefetchQuality.key,
+        autoAdvanceKey,
         // Entwickler
         "settings.geekMode",
     ]

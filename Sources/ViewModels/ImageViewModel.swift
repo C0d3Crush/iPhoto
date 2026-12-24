@@ -636,21 +636,21 @@ class ImageViewModel: ObservableObject {
                 }
                 switch char {
                 case "p", "P":
-                    DispatchQueue.main.async { self.toggleFlag(.pick) }; return nil
+                    DispatchQueue.main.async { self.markByKey { self.toggleFlag(.pick) } }; return nil
                 case "x", "X":
-                    DispatchQueue.main.async { self.toggleFlag(.reject) }; return nil
+                    DispatchQueue.main.async { self.markByKey { self.toggleFlag(.reject) } }; return nil
                 case "0", "1", "2", "3", "4", "5":
                     if let r = Int(char) {
-                        DispatchQueue.main.async { self.setRating(r) }; return nil
+                        DispatchQueue.main.async { self.markByKey { self.setRating(r) } }; return nil
                     }
                 case "6":
-                    DispatchQueue.main.async { self.setColorLabel(.red) }; return nil
+                    DispatchQueue.main.async { self.markByKey { self.setColorLabel(.red) } }; return nil
                 case "7":
-                    DispatchQueue.main.async { self.setColorLabel(.yellow) }; return nil
+                    DispatchQueue.main.async { self.markByKey { self.setColorLabel(.yellow) } }; return nil
                 case "8":
-                    DispatchQueue.main.async { self.setColorLabel(.green) }; return nil
+                    DispatchQueue.main.async { self.markByKey { self.setColorLabel(.green) } }; return nil
                 case "9":
-                    DispatchQueue.main.async { self.setColorLabel(.blue) }; return nil
+                    DispatchQueue.main.async { self.markByKey { self.setColorLabel(.blue) } }; return nil
                 default: break
                 }
                 return event

@@ -679,6 +679,7 @@ private struct BackupSettingsTab: View {
 }
 
 struct ShortcutsTab: View {
+    @AppStorage(AppConfig.autoAdvanceKey) private var autoAdvance = false
     struct ShortcutEntry: Identifiable {
         let id = UUID()
         let action: String
@@ -734,6 +735,7 @@ struct ShortcutsTab: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
+                Toggle("Nach Bewerten/Markieren (0–9, P, X) zum nächsten Bild springen", isOn: $autoAdvance)
                 ForEach(categories, id: \.self) { cat in
                     VStack(alignment: .leading, spacing: 0) {
                         Text(cat)
