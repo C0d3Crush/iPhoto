@@ -2,6 +2,17 @@
 
 ---
 
+## 1.147.0
+
+**Inpaint: Radierer, Strich zurück und Abbrechen**
+
+- Ein Ring zeigt die Pinselgröße, die jetzt bei jedem Zoom gleich groß bleibt (#189).
+- Zu viel gemalt? Mit dem Radierer oder „Strich zurück“ korrigieren.
+- Ein laufendes Inpaint lässt sich abbrechen, die Maske bleibt erhalten.
+- `iphoto-cli inpaint` kennt `--erase`.
+
+---
+
 ## 1.146.1
 
 **Retuschen behalten Farbprofil und Bittiefe**

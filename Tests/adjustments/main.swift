@@ -215,6 +215,17 @@ test("Inpaint-Maske skaliert von Preview auf Vollbild (#183)") {
     try assertEqual(full.rasterize()?.width, 400)
 }
 
+test("Inpaint-Radierer nimmt nur den überstrichenen Teil weg (#189)") {
+    var mask = MaskStrokes(size: CGSize(width: 100, height: 20))
+    mask.strokes.append(.init(radius: 8, points: [CGPoint(x: 0, y: 10), CGPoint(x: 100, y: 10)]))
+    mask.strokes.append(.init(radius: 10, points: [CGPoint(x: 80, y: 10)], erase: true))
+    let image = mask.scaled(to: CGSize(width: 200, height: 40)).rasterize()!
+    let data = image.dataProvider!.data! as Data
+    try assertEqual(data[20 * image.bytesPerRow + 40], 255)
+    try assertEqual(data[20 * image.bytesPerRow + 160], 0)
+    try assert(!mask.isEmpty)
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

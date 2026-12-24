@@ -575,6 +575,7 @@ struct DetailView: View {
                     fitToWindow: $viewModel.fitToWindowRequested,
                     maskModeEnabled: viewModel.inpaint.isMaskingMode,
                     brushRadius: viewModel.inpaint.brushRadius,
+                    isErasing: viewModel.inpaint.isErasing,
                     onMaskUpdate: { mask in viewModel.inpaint.pendingMask = mask },
                     onSwipe: handleSwipe,
                     onRotate: { $0 == .left ? viewModel.rotateLeft() : viewModel.rotateRight() }

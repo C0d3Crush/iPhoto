@@ -10,6 +10,7 @@ struct ZoomableScrollView: NSViewRepresentable {
     // Inpaint mask drawing
     var maskModeEnabled: Bool = false
     var brushRadius: CGFloat = 20.0
+    var isErasing: Bool = false
     var onMaskUpdate: ((MaskStrokes?) -> Void)? = nil
     var onSwipe: ((SwipeDetector.Direction) -> Void)? = nil
     var onRotate: ((RotationDetector.Direction) -> Void)? = nil
@@ -75,6 +76,7 @@ struct ZoomableScrollView: NSViewRepresentable {
         // Inpaint props (always update, cheap)
         scrollView.maskModeEnabled = maskModeEnabled
         scrollView.brushRadius = brushRadius
+        scrollView.isErasing = isErasing
         scrollView.onMaskUpdate = onMaskUpdate
         scrollView.onSwipe = onSwipe
         scrollView.onRotate = onRotate
@@ -187,8 +189,8 @@ private class MaskOverlayView: NSView {
     /// Pass all mouse events through to PanScrollView.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    func beginStroke(at point: NSPoint, radius: CGFloat) {
-        mask.strokes.append(.init(radius: radius, points: [point]))
+    func beginStroke(at point: NSPoint, radius: CGFloat, erase: Bool) {
+        mask.strokes.append(.init(radius: radius, points: [point], erase: erase))
         invalidate(from: point, to: point, radius: radius)
     }
 
@@ -202,6 +204,11 @@ private class MaskOverlayView: NSView {
     func rescale(to size: CGSize) {
         mask = mask.scaled(to: size)
         setFrameSize(size)
+        needsDisplay = true
+    }
+
+    func undoStroke() {
+        guard mask.strokes.popLast() != nil else { return }
         needsDisplay = true
     }
 
@@ -246,8 +253,13 @@ class PanScrollView: NSScrollView {
             window?.invalidateCursorRects(for: self)
         }
     }
-    var brushRadius: CGFloat = 20.0
+    /// Radius in screen points, so the brush looks the same at every zoom level.
+    var brushRadius: CGFloat = 20.0 {
+        didSet { if brushRadius != oldValue { window?.invalidateCursorRects(for: self) } }
+    }
+    var isErasing = false
     var onMaskUpdate: ((MaskStrokes?) -> Void)?
+    private var undoObserver: NSObjectProtocol?
 
     private weak var maskOverlay: MaskOverlayView?
     private var clearObserver: NSObjectProtocol?
@@ -307,10 +319,18 @@ class PanScrollView: NSScrollView {
             self?.maskOverlay?.clear()
             self?.onMaskUpdate?(nil)
         }
+        undoObserver = NotificationCenter.default.addObserver(
+            forName: .inpaintUndoStroke, object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let overlay = self?.maskOverlay else { return }
+            overlay.undoStroke()
+            self?.onMaskUpdate?(overlay.mask)
+        }
     }
 
     deinit {
         if let obs = clearObserver { NotificationCenter.default.removeObserver(obs) }
+        if let obs = undoObserver { NotificationCenter.default.removeObserver(obs) }
     }
 
     // Same document in another resolution keeps the mask; a changed aspect ratio (rotate, crop) cannot.
@@ -333,7 +353,22 @@ class PanScrollView: NSScrollView {
     // MARK: - Cursor
 
     override func resetCursorRects() {
-        addCursorRect(bounds, cursor: maskModeEnabled ? .crosshair : .openHand)
+        addCursorRect(bounds, cursor: maskModeEnabled ? brushCursor() : .openHand)
+    }
+
+    private func brushCursor() -> NSCursor {
+        let side = brushRadius * 2 + 4
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            // Dark ring under a light one stays visible on any picture.
+            for (color, width) in [(NSColor.black, CGFloat(3)), (NSColor.white, CGFloat(1))] {
+                color.setStroke()
+                let ring = NSBezierPath(ovalIn: rect.insetBy(dx: 2, dy: 2))
+                ring.lineWidth = width
+                ring.stroke()
+            }
+            return true
+        }
+        return NSCursor(image: image, hotSpot: NSPoint(x: side / 2, y: side / 2))
     }
 
     // MARK: - Zoom / Magnification
@@ -427,6 +462,6 @@ class PanScrollView: NSScrollView {
             docView.addSubview(overlay)
             maskOverlay = overlay
         }
-        maskOverlay?.beginStroke(at: point, radius: brushRadius)
+        maskOverlay?.beginStroke(at: point, radius: brushRadius / magnification, erase: isErasing)
     }
 }

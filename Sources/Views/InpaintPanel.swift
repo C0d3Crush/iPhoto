@@ -76,10 +76,12 @@ struct InpaintPanel: View {
             HStack {
                 label("Pinselgröße")
                 Spacer()
-                Text("\(Int(viewModel.inpaint.brushRadius)) px")
+                Text("\(Int(viewModel.inpaint.brushRadius)) pt")
                     .font(.caption2).foregroundColor(.secondary)
             }
-            Slider(value: $viewModel.inpaint.brushRadius, in: 5...200, step: 1)
+            Slider(value: $viewModel.inpaint.brushRadius, in: 5...100, step: 1)
+            Toggle("Radierer", isOn: $viewModel.inpaint.isErasing)
+                .font(.caption)
         }
     }
 
@@ -117,6 +119,13 @@ struct InpaintPanel: View {
 
             HStack(spacing: 6) {
                 inlineButton(
+                    label: "Strich zurück",
+                    icon: "arrow.uturn.backward",
+                    disabled: viewModel.inpaint.isRunning
+                ) {
+                    NotificationCenter.default.post(name: .inpaintUndoStroke, object: nil)
+                }
+                inlineButton(
                     label: "Maske löschen",
                     icon: "trash",
                     disabled: viewModel.inpaint.isRunning
@@ -130,11 +139,17 @@ struct InpaintPanel: View {
                 if viewModel.inpaint.resultImage != nil {
                     inlineButton(
                         label: "Zurücksetzen",
-                        icon: "arrow.uturn.backward",
+                        icon: "arrow.counterclockwise",
                         disabled: viewModel.inpaint.isRunning
                     ) {
                         viewModel.clearInpaint()
                     }
+                }
+            }
+
+            if viewModel.inpaint.isRunning {
+                inlineButton(label: "Abbrechen", icon: "xmark.circle", disabled: false) {
+                    viewModel.cancelInpaint()
                 }
             }
 

@@ -111,7 +111,8 @@ private func inpaintTarget(_ url: URL, requested: ExportFormat?) -> (URL, Export
 private func strokeMask(_ specs: [String], width: Int, height: Int) -> CGImage? {
     var mask = MaskStrokes(size: CGSize(width: width, height: height))
     for spec in specs {
-        let parts = spec.split(separator: ":")
+        let erase = spec.hasPrefix("-")
+        let parts = spec.dropFirst(erase ? 1 : 0).split(separator: ":")
         let pairs = parts.count == 2
             ? parts[1].split(separator: ";").map { $0.split(separator: ",").compactMap { Double($0) } } : []
         guard let radius = parts.first.flatMap({ Double($0) }), radius > 0,
@@ -121,7 +122,7 @@ private func strokeMask(_ specs: [String], width: Int, height: Int) -> CGImage? 
         }
         mask.strokes.append(.init(radius: CGFloat(radius), points: pairs.map {
             CGPoint(x: $0[0], y: Double(height) - $0[1])
-        }))
+        }, erase: erase))
     }
     return mask.rasterize()
 }

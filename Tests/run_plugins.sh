@@ -420,6 +420,8 @@ else echo "$OUT" | grep -q "lama|cmt" && pass "inpaint lehnt unbekannte --engine
 chmod +x "$FAKE_CMT/run_inpaint.sh"
 if OUT=$(run_fake_inpaint --stroke "10:1,1;3,3" 2>&1); then pass "inpaint --stroke rastert Striche als Maske"
 else fail "inpaint --stroke" "$OUT"; fi
+if OUT=$(run_fake_inpaint --stroke "10:1,1" --erase "20:1,1" 2>&1); then fail "inpaint --erase" "Exitcode 0: $OUT"
+else echo "$OUT" | grep -q "leer" && pass "inpaint --erase radiert die Maske wieder aus" || fail "inpaint --erase" "$OUT"; fi
 if OUT=$(run_fake_inpaint --stroke "kaputt" 2>&1); then fail "inpaint ungültiger Strich" "$OUT"
 else echo "$OUT" | grep -q "ungültiger Strich" && pass "inpaint lehnt ungültigen Strich ab" || fail "inpaint ungültiger Strich" "$OUT"; fi
 

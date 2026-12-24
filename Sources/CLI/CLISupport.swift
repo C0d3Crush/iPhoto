@@ -194,6 +194,10 @@ func parseArgs(_ args: [String]) -> CLIArgs? {
             i += 1
             guard i < args.count else { fputs("Fehler: --stroke braucht radius:x,y[;x,y…]\n", stderr); return nil }
             result.strokes.append(args[i])
+        case "--erase":
+            i += 1
+            guard i < args.count else { fputs("Fehler: --erase braucht radius:x,y[;x,y…]\n", stderr); return nil }
+            result.strokes.append("-" + args[i])
         case "--mask":
             i += 1
             guard i < args.count else { fputs("Fehler: --mask braucht einen Pfad\n", stderr); return nil }

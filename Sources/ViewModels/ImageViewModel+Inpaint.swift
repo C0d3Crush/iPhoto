@@ -9,7 +9,8 @@ final class InpaintState: ObservableObject {
     @Published var resultImage: CGImage? = nil
     @Published var errorMessage: String? = nil
     @Published var statusMessage: String? = nil
-    @Published var brushRadius: CGFloat = 30.0
+    @Published var brushRadius: CGFloat = 20.0
+    @Published var isErasing: Bool = false
 
     // Written by PanScrollView (mask-drawing canvas), read on inpaint submission.
     var pendingMask: MaskStrokes? = nil
@@ -133,6 +134,15 @@ extension ImageViewModel {
         }
     }
 
+    /// Stops the running job; mask and earlier result stay.
+    func cancelInpaint() {
+        inpaint.runToken      = UUID()
+        inpaint.cancelProcess?()
+        inpaint.cancelProcess = nil
+        inpaint.isRunning     = false
+        inpaint.statusMessage = "Abgebrochen"
+    }
+
     func clearInpaint() {
         inpaint.runToken      = UUID()   // invalidates any in-flight completion
         inpaint.cancelProcess?()         // terminate subprocess if running
@@ -171,4 +181,5 @@ extension ImageViewModel {
 
 extension Notification.Name {
     static let inpaintClearMask = Notification.Name("iPhoto.inpaintClearMask")
+    static let inpaintUndoStroke = Notification.Name("iPhoto.inpaintUndoStroke")
 }
