@@ -112,6 +112,7 @@ extension ImageViewModel {
     }
 
     func deletePerson(_ person: PersonRecord) {
+        let index = people.people.firstIndex { $0.id == person.id } ?? 0
         DispatchQueue.global(qos: .userInitiated).async {
             CatalogStore.shared.deletePerson(id: person.id)
         }
@@ -119,6 +120,25 @@ extension ImageViewModel {
         let freed = people.facesPerPerson[person.id] ?? []
         people.facesPerPerson.removeValue(forKey: person.id)
         people.unassignedFaces.append(contentsOf: freed)
+        let message = "Person „\(person.name ?? "Unbekannt")“ gelöscht (\(freed.count) Gesichter)"
+        undoNotices.append(UndoNotice(message: message) { [weak self] in
+            self?.restorePerson(person, faces: freed, at: index)
+        })
+    }
+
+    private func restorePerson(_ person: PersonRecord, faces: [FaceRecord], at index: Int) {
+        // Inzwischen neu zugeordnete Gesichter bleiben bei ihrer neuen Person.
+        let taken = Set(people.facesPerPerson.values.joined().map { $0.id })
+        let restored = faces.filter { !taken.contains($0.id) }
+        let ids = Set(restored.map { $0.id })
+        people.people.insert(person, at: min(index, people.people.count))
+        people.facesPerPerson[person.id] = restored
+        people.unassignedFaces.removeAll { ids.contains($0.id) }
+        DispatchQueue.global(qos: .userInitiated).async {
+            CatalogStore.shared.insertPerson(person)
+            CatalogStore.shared.batchUpdateFaceClusters(
+                Dictionary(uniqueKeysWithValues: ids.map { ($0, Optional(person.id)) }))
+        }
     }
 
     // MARK: - Clustering

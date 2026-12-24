@@ -2,6 +2,16 @@
 
 ---
 
+## 1.140.1
+
+**Löschen von Versionen, Personen und Alben ist umkehrbar**
+
+- Gelöschte Bildversionen landen im macOS-Papierkorb statt endgültig entfernt zu werden
+- Nach dem Löschen einer Person oder eines Albums (auch mehrerer) erscheint unten ein Hinweis mit „Rückgängig"; er bleibt stehen, bis er geschlossen wird
+- `version delete` gibt den Papierkorb-Pfad aus
+
+---
+
 ## 1.140.0
 
 **Papierkorb ohne Rückfrage, mit „Rückgängig“**

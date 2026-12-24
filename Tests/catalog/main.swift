@@ -582,6 +582,33 @@ test("ImageCollection: Sammel-Update schreibt nur einmal") {
     try assert(c.documentsRevision == rev + 1, "ohne Treffer kein Write")
 }
 
+test("Album: Löschen und Wiederherstellen") {
+    let store = freshStore(name: "album_undo")
+    let paths = ["/tmp/u1.jpg", "/tmp/u2.jpg"]
+    store.saveAlbum(id: "a1", name: "Urlaub")
+    for (i, p) in paths.enumerated() { store.addImage(path: p, toAlbum: "a1", order: i) }
+    store.deleteAlbum(id: "a1")
+    try assert(store.allAlbums().isEmpty, "gelöscht")
+    store.saveAlbum(id: "a1", name: "Urlaub")
+    for (i, p) in paths.enumerated() { store.addImage(path: p, toAlbum: "a1", order: i) }
+    try assertEqual(store.allAlbums().map { $0.name }, ["Urlaub"])
+    try assertEqual(store.images(inAlbum: "a1"), paths)
+}
+
+test("Person: Löschen und Wiederherstellen") {
+    let store = freshStore(name: "person_undo")
+    let person = PersonRecord(id: "p1", name: "Anna", coverFaceID: "f1")
+    store.insertPerson(person)
+    store.insertFaces([FaceRecord(id: "f1", imagePath: "/tmp/u1.jpg", clusterID: "p1",
+                                  bbox: .zero, confidence: 1, embeddingData: nil)])
+    store.deletePerson(id: "p1")
+    try assert(store.allPeople().isEmpty && store.allFaces()[0].clusterID == nil, "gelöscht")
+    store.insertPerson(person)
+    store.batchUpdateFaceClusters(["f1": "p1"])
+    try assertEqual(store.allPeople().map { $0.name ?? "" }, ["Anna"])
+    try assert(store.allFaces()[0].clusterID == "p1", "Zuordnung zurück")
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

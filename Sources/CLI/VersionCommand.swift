@@ -138,13 +138,18 @@ func runVersion(_ args: [String]) -> Int32 {
         guard let meta = versions.first(where: { $0.id.uuidString == versionIDStr }) else {
             fputs("Version nicht gefunden: \(versionIDStr)\n", stderr); return 1
         }
-        store.deleteVersion(meta, for: url)
+        var trashed: URL?
+        store.deleteVersion(meta, for: url) { trashed = $0 }
+        store.waitUntilIdle()
+        guard let trashURL = trashed else {
+            fputs("Fehler: Version konnte nicht in den Papierkorb verschoben werden\n", stderr); return 1
+        }
         if jsonMode {
-            let obj: [String: Any] = ["id": versionIDStr, "ok": true]
+            let obj: [String: Any] = ["id": versionIDStr, "ok": true, "trashPath": trashURL.path]
             if let d = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]),
                let s = String(data: d, encoding: .utf8) { print(s) }
         } else {
-            print("Version \(versionIDStr) gelöscht")
+            print("Version \(versionIDStr) in den Papierkorb verschoben: \(trashURL.path)")
         }
         return 0
 

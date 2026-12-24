@@ -230,7 +230,9 @@ else pass "version restore (übersprungen — Backup nicht verfügbar)"; fi
 # version delete
 if [ -n "$VERSION_ID" ]; then
     VDEL=$("$BIN" version delete "$INPUT" "$VERSION_ID" 2>&1)
-    if echo "$VDEL" | grep -q "gelöscht"; then pass "version delete"; else fail "version delete" "$VDEL"; fi
+    VTRASH=$(echo "$VDEL" | sed -n 's/.*in den Papierkorb verschoben: //p')
+    if [ -n "$VTRASH" ] && [ -f "$VTRASH" ]; then pass "version delete (liegt im Papierkorb)"; rm -f "$VTRASH"
+    else fail "version delete" "$VDEL"; fi
 fi
 
 # version backup --json
@@ -255,6 +257,8 @@ fi
 # version delete --json
 if [ -n "$VID2" ]; then
     VDEL_JSON=$("$BIN" version delete "$INPUT" "$VID2" --json 2>&1)
+    VTRASH2=$(echo "$VDEL_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin)['trashPath'])" 2>/dev/null) || VTRASH2=""
+    [ -n "$VTRASH2" ] && rm -f "$VTRASH2"
     if echo "$VDEL_JSON" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('ok')==True" 2>/dev/null; then
         pass "version delete --json (ok=true)"
     else fail "version delete --json" "$VDEL_JSON"; fi

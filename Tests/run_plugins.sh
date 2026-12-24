@@ -5059,10 +5059,18 @@ else
 fi
 if ! grep -q 'In den Papierkorb\|"In Papierkorb"' "$ROOT/Sources/ViewModels/ImageViewModel+Selection.swift" \
    && grep -q 'showTrashNotice(count:' "$ROOT/Sources/ViewModels/ImageViewModel+Selection.swift" \
-   && grep -q 'overlay(trashHint' "$ROOT/Sources/Views/ContentView.swift"; then
+   && grep -q 'overlay(undoHint' "$ROOT/Sources/Views/ContentView.swift"; then
     pass "Papierkorb ohne Dialog, mit Rückgängig-Hinweis"
 else
     fail "Papierkorb-Hinweis" "Dialog noch vorhanden oder Hinweis fehlt"
+fi
+
+if grep -q 'trashItem' "$ROOT/Sources/Utilities/VersionStore.swift" \
+   && grep -q 'restoreAlbums(removed)' "$ROOT/Sources/ViewModels/ImageViewModel+Albums.swift" \
+   && grep -q 'restorePerson(person' "$ROOT/Sources/ViewModels/ImageViewModel+People.swift"; then
+    pass "Version/Person/Album löschen ist umkehrbar"
+else
+    fail "Löschen umkehrbar" "Papierkorb oder Rückgängig fehlt"
 fi
 
 # ---------------------------------------------------------------------------

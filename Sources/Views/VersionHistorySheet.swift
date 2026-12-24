@@ -106,7 +106,7 @@ struct VersionHistorySheet: View {
                     .foregroundColor(.secondary)
             }
             .buttonStyle(PlainButtonStyle())
-            .help("Version löschen")
+            .help("Version in den Papierkorb legen")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -143,8 +143,9 @@ struct VersionHistorySheet: View {
     private func deleteVersion(_ meta: ImageVersionMeta) {
         guard let docURL = viewModel.collection.currentDocument?.url else { return }
         let (accessURL, stop) = BookmarkStore.shared.access(url: docURL)
-        VersionStore.shared.deleteVersion(meta, for: accessURL)
-        stop()
-        viewModel.loadVersionsForCurrentImage()
+        VersionStore.shared.deleteVersion(meta, for: accessURL) { _ in
+            stop()
+            DispatchQueue.main.async { viewModel.loadVersionsForCurrentImage() }
+        }
     }
 }

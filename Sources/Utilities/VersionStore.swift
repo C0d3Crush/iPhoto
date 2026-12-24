@@ -116,18 +116,27 @@ final class VersionStore {
         versionDir(for: url).appendingPathComponent("\(meta.id).\(meta.ext)")
     }
 
-    func deleteVersion(_ meta: ImageVersionMeta, for url: URL) {
+    // Verschiebt die Version in den macOS-Papierkorb; schlägt das fehl, bleibt der Index-Eintrag.
+    func deleteVersion(_ meta: ImageVersionMeta, for url: URL, completion: ((URL?) -> Void)? = nil) {
         // Run deletion on BG queue to keep main thread free (#64).
         queue.async {
-            try? FileManager.default.removeItem(at: self.versionURL(meta, for: url))
-            let idx = self.indexURL(for: url)
-            guard let data = try? Data(contentsOf: idx),
-                  var list = try? JSONDecoder().decode([ImageVersionMeta].self, from: data)
-            else { return }
+            var trashed: NSURL?
+            do {
+                try FileManager.default.trashItem(at: self.versionURL(meta, for: url), resultingItemURL: &trashed)
+            } catch {
+                Log.error("ERROR version-trash detail=\(error.localizedDescription)")
+                completion?(nil)
+                return
+            }
+            var list = self.loadVersions(for: url)
             list.removeAll { $0.id == meta.id }
-            try? JSONEncoder().encode(list).write(to: idx, options: .atomic)
+            try? JSONEncoder().encode(list).write(to: self.indexURL(for: url), options: .atomic)
+            completion?(trashed as URL?)
         }
     }
+
+    // Für die CLI: wartet, bis anstehende Löschvorgänge abgeschlossen sind.
+    func waitUntilIdle() { queue.sync {} }
 
     func thumbnail(for meta: ImageVersionMeta, url: URL) -> CGImage? {
         try? RAWImageDecoder.thumbnail(url: versionURL(meta, for: url))

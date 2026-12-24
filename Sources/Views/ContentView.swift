@@ -371,7 +371,7 @@ struct ContentView: View {
 
                 ZStack { mainContent }
                     .overlay(errorBanner, alignment: .top)
-                    .overlay(trashHint, alignment: .bottom)
+                    .overlay(undoHint, alignment: .bottom)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 if viewModel.inspectorVisible {
@@ -405,13 +405,13 @@ struct ContentView: View {
         }
     }
 
-    @ViewBuilder private var trashHint: some View {
-        if let notice = viewModel.trashNotice {
+    @ViewBuilder private var undoHint: some View {
+        if let notice = viewModel.undoNotices.last {
             HStack(spacing: 10) {
-                Text("\(notice.count) \(notice.count == 1 ? "Bild" : "Bilder") im Papierkorb")
+                Text(notice.message)
                     .font(.callout)
-                Button("Rückgängig") { viewModel.undoTrash() }
-                Button(action: { viewModel.trashNotice = nil }) {
+                Button("Rückgängig") { viewModel.performUndo(notice) }
+                Button(action: { viewModel.undoNotices.removeAll { $0.id == notice.id } }) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundColor(.secondary)
                 }

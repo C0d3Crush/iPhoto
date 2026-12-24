@@ -46,14 +46,7 @@ extension ImageViewModel {
 
     func deleteAlbum(_ album: Album) {
         Log.info("EVENT album-delete name=\(album.name) count=\(album.photoURLs.count)")
-        removeAlbumFromFilesystem(album)
-        library.albums.removeAll { $0.id == album.id }
-        if navSelection == .album(album.id) { navSelection = .library as NavSelection? }
-        library.saveAlbums()
-        let idStr = album.id.uuidString
-        DispatchQueue.global(qos: .userInitiated).async {
-            CatalogStore.shared.deleteAlbum(id: idStr)
-        }
+        removeAlbums([album], message: "Album „\(album.name)“ gelöscht (\(album.photoURLs.count) Fotos)")
     }
 
     func deleteSelectedSidebarAlbums() {
@@ -61,16 +54,41 @@ extension ImageViewModel {
         guard ids.count > 1 else { return }
         let toDelete = library.albums.filter { ids.contains($0.id) }
         Log.info("EVENT album-delete-batch count=\(toDelete.count)")
-        for album in toDelete { removeAlbumFromFilesystem(album) }
-        let idStrs = toDelete.map { $0.id.uuidString }
-        DispatchQueue.global(qos: .userInitiated).async {
-            for idStr in idStrs { CatalogStore.shared.deleteAlbum(id: idStr) }
-        }
+        removeAlbums(toDelete, message: "\(toDelete.count) Alben gelöscht")
+        sidebarSelectedAlbumIDs = []
+        sidebarAnchorAlbumID = nil
+    }
+
+    private func removeAlbums(_ albums: [Album], message: String) {
+        let ids = Set(albums.map { $0.id })
+        let removed = library.albums.enumerated().filter { ids.contains($0.element.id) }
+            .map { (index: $0.offset, album: $0.element) }
+        guard !removed.isEmpty else { return }
+        for album in albums { removeAlbumFromFilesystem(album) }
         library.albums.removeAll { ids.contains($0.id) }
         if case .album(let id) = navSelection, ids.contains(id) { navSelection = .library }
         library.saveAlbums()
-        sidebarSelectedAlbumIDs = []
-        sidebarAnchorAlbumID = nil
+        DispatchQueue.global(qos: .userInitiated).async {
+            for id in ids { CatalogStore.shared.deleteAlbum(id: id.uuidString) }
+        }
+        undoNotices.append(UndoNotice(message: message) { [weak self] in self?.restoreAlbums(removed) })
+    }
+
+    private func restoreAlbums(_ removed: [(index: Int, album: Album)]) {
+        var albums = library.albums
+        for entry in removed { albums.insert(entry.album, at: min(entry.index, albums.count)) }
+        library.albums = albums
+        library.saveAlbums()
+        DispatchQueue.global(qos: .userInitiated).async {
+            for (_, album) in removed {
+                let id = album.id.uuidString
+                CatalogStore.shared.saveAlbum(id: id, name: album.name)
+                for (order, url) in album.photoURLs.enumerated() {
+                    CatalogStore.shared.addImage(path: url.path, toAlbum: id, order: order)
+                }
+            }
+        }
+        for entry in removed { syncAlbumToFilesystem(entry.album) }
     }
 
     func renameAlbum(_ album: Album, to name: String) {

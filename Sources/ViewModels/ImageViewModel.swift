@@ -3,9 +3,12 @@ import Combine
 import AppKit
 import CoreImage
 
-struct TrashNotice {
+struct UndoNotice {
     let id = UUID()
-    let count: Int
+    let message: String
+    // Nur der Papierkorb-Hinweis läuft ab; dort liegen die Dateien weiterhin im Papierkorb.
+    var expires = false
+    let undo: () -> Void
 }
 
 class ImageViewModel: ObservableObject {
@@ -22,7 +25,7 @@ class ImageViewModel: ObservableObject {
     @Published var errorMessage: String? = nil                   { didSet { dispatchPrecondition(condition: .onQueue(.main)) } }
     // Fehler aus Aktionen (Speichern, Export, Bibliothek): bleibt bis zum Schließen, auch über Bildwechsel.
     @Published var bannerError: String? = nil                    { didSet { dispatchPrecondition(condition: .onQueue(.main)) } }
-    @Published var trashNotice: TrashNotice? = nil
+    @Published var undoNotices: [UndoNotice] = []
     @Published var fitToWindowRequested: Bool = false
     @Published var showExportSheet: Bool = false
     @Published var tetherMode: Bool = false

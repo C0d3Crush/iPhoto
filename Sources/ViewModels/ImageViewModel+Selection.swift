@@ -102,11 +102,17 @@ extension ImageViewModel {
     }
 
     private func showTrashNotice(count: Int) {
-        let notice = TrashNotice(count: count)
-        trashNotice = notice
+        let notice = UndoNotice(message: "\(count) \(count == 1 ? "Bild" : "Bilder") im Papierkorb",
+                                expires: true) { [weak self] in self?.undoTrash() }
+        undoNotices.append(notice)
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
-            if self?.trashNotice?.id == notice.id { self?.trashNotice = nil }
+            self?.undoNotices.removeAll { $0.id == notice.id }
         }
+    }
+
+    func performUndo(_ notice: UndoNotice) {
+        undoNotices.removeAll { $0.id == notice.id }
+        notice.undo()
     }
 
     func undoTrash() {
@@ -138,7 +144,7 @@ extension ImageViewModel {
         collection.selectedIndices = []
         invalidateVisibleOrder()
         selectNeighborAfterExclusion(previousVisible: prev, excludedIDs: ids)
-        trashNotice = nil
+        undoNotices.removeAll { $0.expires }
         refreshAnalysisGroups()
     }
 
