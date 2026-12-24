@@ -1,10 +1,10 @@
 import SwiftUI
 import AppKit
 
-private struct YearGroup: Identifiable {
-    let year: String
+private struct GridSection: Identifiable {
+    let title: String
     let documents: [ImageDocument]
-    var id: String { year }
+    var id: String { title }
 }
 
 struct LibraryFullGridView: View {
@@ -39,8 +39,8 @@ struct LibraryFullGridView: View {
         viewModel.navSelection = .album(target)
     }
 
-    private var yearGroups: [YearGroup] {
-        viewModel.yearGroups.map { YearGroup(year: $0.year, documents: $0.documents) }
+    private var sections: [GridSection] {
+        viewModel.gridSections.map { GridSection(title: $0.title, documents: $0.documents) }
     }
 
     private static let countFormatter: NumberFormatter = {
@@ -94,12 +94,12 @@ struct LibraryFullGridView: View {
                                 eloRangeBanner(lo: lo, hi: hi)
                             }
                             let pad: CGFloat = cellWidth < 50 ? 0 : 8
-                            let groups = yearGroups
-                            let useYears = groups.count > 1 || (groups.count == 1 && groups[0].year != "Ohne Datum")
+                            let groups = sections
+                            let useSections = groups.count > 1 || (groups.count == 1 && groups[0].title != EventGrouping.undatedTitle)
                             VStack(alignment: .leading, spacing: 0) {
-                                if useYears {
+                                if useSections {
                                     ForEach(groups) { group in
-                                        yearSectionHeader(group.year)
+                                        sectionHeader(group.title)
                                             .padding(.horizontal, pad)
                                             .padding(.top, pad > 0 ? pad : 4)
                                         LazyVGrid(columns: columns, spacing: 0) {
@@ -170,9 +170,9 @@ struct LibraryFullGridView: View {
             .onDrag { NSItemProvider(object: doc.url as NSURL) }
     }
 
-    private func yearSectionHeader(_ year: String) -> some View {
+    private func sectionHeader(_ title: String) -> some View {
         HStack {
-            Text(year)
+            Text(title)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(.primary)
             Spacer()
@@ -193,7 +193,13 @@ struct LibraryFullGridView: View {
         let colSpacing = cellSpacing
         let cols = max(1, Int((clipWidth - 24 + colSpacing) / (itemWidth + colSpacing)))
         viewModel.gridColumnCount = cols
-        scroller.centerRow(position: pos, count: count, columns: cols, verticalPadding: 12)
+        if viewModel.sortsByDate,
+           let r = EventGrouping.row(counts: viewModel.gridSections.map { $0.documents.count },
+                                     position: pos, columns: cols) {
+            scroller.centerRow(position: r.row * cols, count: r.total * cols, columns: cols, verticalPadding: 12)
+        } else {
+            scroller.centerRow(position: pos, count: count, columns: cols, verticalPadding: 12)
+        }
     }
 
     private func eloRangeBanner(lo: Double, hi: Double) -> some View {

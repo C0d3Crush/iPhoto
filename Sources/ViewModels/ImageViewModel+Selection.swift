@@ -303,25 +303,27 @@ extension ImageViewModel {
     }
 
     func navigateByRow(forward: Bool) {
-        let cols = max(1, gridColumnCount)
-        let visible = visibleDocuments
-        guard let cur = collection.currentDocument,
-              let visPos = visiblePosition(for: cur.id) else { return }
-        let target = forward ? visPos + cols : visPos - cols
-        guard target >= 0 && target < visible.count,
-              let idx = collectionIndex(for: visible[target]) else { return }
-        selectDocument(at: idx)
+        if let idx = rowNeighbor(forward: forward) { selectDocument(at: idx) }
     }
 
     func extendSelectionByRow(forward: Bool) {
+        if let idx = rowNeighbor(forward: forward) { extendSelection(to: idx) }
+    }
+
+    private func rowNeighbor(forward: Bool) -> Int? {
         let cols = max(1, gridColumnCount)
         let visible = visibleDocuments
         guard let cur = collection.currentDocument,
-              let visPos = visiblePosition(for: cur.id) else { return }
-        let target = forward ? visPos + cols : visPos - cols
-        guard target >= 0 && target < visible.count,
-              let idx = collectionIndex(for: visible[target]) else { return }
-        extendSelection(to: idx)
+              let visPos = visiblePosition(for: cur.id) else { return nil }
+        let target: Int?
+        if sortsByDate {
+            target = EventGrouping.verticalTarget(counts: gridSections.map { $0.documents.count },
+                                                  position: visPos, columns: cols, forward: forward)
+        } else {
+            target = forward ? visPos + cols : visPos - cols
+        }
+        guard let t = target, t >= 0, t < visible.count else { return nil }
+        return collectionIndex(for: visible[t])
     }
 
     func extendSelectionToPrevious() {

@@ -28,6 +28,7 @@ echo "==> Kompiliere iphoto-librarystore-test …"
     "$ROOT/Sources/Models/Album.swift" \
     "$ROOT/Sources/Models/WatchedFolder.swift" \
     "$ROOT/Sources/Models/SmartFolder.swift" \
+    "$ROOT/Sources/Models/EventGrouping.swift" \
     "$ROOT/Sources/Models/ImageDocument.swift" \
     "$ROOT/Sources/Models/MetadataEntry.swift" \
     "$ROOT/Sources/Models/DetectedVolume.swift" \

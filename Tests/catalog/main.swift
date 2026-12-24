@@ -609,6 +609,18 @@ test("Person: Löschen und Wiederherstellen") {
     try assert(store.allFaces()[0].clusterID == "p1", "Zuordnung zurück")
 }
 
+test("Ereignisgruppen: Tage, ohne Datum zuletzt, Zeilensprung") {
+    let items: [String?] = [nil, "2024:05:17 10:00:00", "2024-06-01T08:30:00", "2024:05:17 11:00:00"]
+    let sections = EventGrouping.sections(items, day: { $0.flatMap(EventGrouping.dayKey) })
+    try assertEqual(sections.map { $0.day ?? "-" }, ["2024-05-17", "2024-06-01", "-"])
+    try assertEqual(sections.map { $0.items.count }, [2, 1, 1])
+    try assertEqual(EventGrouping.title(forDay: nil), "Ohne Datum")
+    try assert(EventGrouping.verticalTarget(counts: [5, 2], position: 2, columns: 3, forward: true) == 4, "kurze Zeile")
+    try assert(EventGrouping.verticalTarget(counts: [5, 2], position: 4, columns: 3, forward: true) == 6, "nächster Abschnitt")
+    try assert(EventGrouping.verticalTarget(counts: [5, 2], position: 6, columns: 3, forward: false) == 4, "zurück")
+    try assert(EventGrouping.row(counts: [5, 2], position: 6, columns: 3)?.row == 2, "Zeile")
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

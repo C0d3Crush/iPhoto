@@ -87,38 +87,45 @@ extension ImageViewModel {
     func invalidateVisibleOrder() {
         visibleOrderVersion &+= 1
         visiblePositionCache = nil
-        yearGroupsCache = nil
+        gridSectionsCache = nil
     }
 
-    /// Year-groups for LibraryFullGridView, cached per visibleDocuments (#7).
-    /// Avoids O(N) regrouping on every SwiftUI body re-evaluation.
-    var yearGroups: [(year: String, documents: [ImageDocument])] {
+    var sortsByDate: Bool { sortCriterion == .dateAsc || sortCriterion == .dateDesc }
+
+    /// Abschnitte für LibraryFullGridView: Aufnahmetage bei Datumssortierung, sonst Jahre.
+    /// Cached per visibleDocuments (#7), no regrouping per SwiftUI body evaluation.
+    var gridSections: [(title: String, documents: [ImageDocument])] {
         dispatchPrecondition(condition: .onQueue(.main))
         let key = VisibleOrderKey(count: collection.documents.count, nav: navSelection,
                                   sort: sortCriterion, shuffle: shuffledOrder,
                                   version: visibleOrderVersion, expanded: expandedStacks,
                                   search: searchQuery)
-        if let cached = yearGroupsCache,
-           key == yearGroupsCacheKey,
-           yearGroupsCacheRevision == collection.documentsRevision {
+        if let cached = gridSectionsCache,
+           key == gridSectionsCacheKey,
+           gridSectionsCacheRevision == collection.documentsRevision {
             return cached
         }
         let docs = visibleDocuments
         let start = CFAbsoluteTimeGetCurrent()
-        var grouped: [String: [ImageDocument]] = [:]
-        for doc in docs {
-            let year = doc.captureYear.map(String.init) ?? "Ohne Datum"
-            grouped[year, default: []].append(doc)
+        let result: [(title: String, documents: [ImageDocument])]
+        if sortsByDate {
+            result = EventGrouping.sections(docs) { $0.captureDay }
+                .map { (title: EventGrouping.title(forDay: $0.day), documents: $0.items) }
+        } else {
+            var grouped: [String: [ImageDocument]] = [:]
+            for doc in docs {
+                grouped[doc.captureYear.map(String.init) ?? EventGrouping.undatedTitle, default: []].append(doc)
+            }
+            let sorted = grouped.keys.sorted { a, b in
+                if a == EventGrouping.undatedTitle { return false }
+                if b == EventGrouping.undatedTitle { return true }
+                return a > b
+            }
+            result = sorted.map { (title: $0, documents: grouped[$0]!) }
         }
-        let sorted = grouped.keys.sorted { a, b in
-            if a == "Ohne Datum" { return false }
-            if b == "Ohne Datum" { return true }
-            return a > b
-        }
-        let result = sorted.map { (year: $0, documents: grouped[$0]!) }
-        yearGroupsCache = result
-        yearGroupsCacheKey = key
-        yearGroupsCacheRevision = collection.documentsRevision
+        gridSectionsCache = result
+        gridSectionsCacheKey = key
+        gridSectionsCacheRevision = collection.documentsRevision
         Log.perf(String(format: "GRID-GROUP %d %.1fms", docs.count, (CFAbsoluteTimeGetCurrent() - start) * 1000))
         return result
     }
@@ -423,18 +430,19 @@ extension ImageViewModel {
             // of N log N individual queue.sync calls inside the comparator (#10).
             let t0 = Date()
             let catalogDates = CatalogStore.shared.dateTakenByPath()
-            let keyed: [(doc: ImageDocument, key: String)] = docs.map { doc in
-                let k: String
+            // Ohne Datum immer ans Ende, passend zur Abschnitts-Gliederung im Raster.
+            let keyed: [(doc: ImageDocument, key: String, dated: Bool)] = docs.map { doc in
                 if let v = doc.metadata.first(where: { $0.key == "exif.DateTimeOriginal" })?.value, !v.isEmpty {
-                    k = v
-                } else {
-                    k = catalogDates[doc.url.path] ?? doc.filename
+                    return (doc, v, true)
                 }
-                return (doc, k)
+                if let v = catalogDates[doc.url.path] { return (doc, v, true) }
+                return (doc, doc.filename, false)
             }
-            let sorted = sortCriterion == .dateAsc
-                ? keyed.sorted { $0.key < $1.key }
-                : keyed.sorted { $0.key > $1.key }
+            let ascending = sortCriterion == .dateAsc
+            let sorted = keyed.sorted { a, b in
+                if a.dated != b.dated { return a.dated }
+                return ascending ? a.key < b.key : a.key > b.key
+            }
             Log.perf(String(format: "SORT dateSort %d docs %.0f ms", docs.count, Date().timeIntervalSince(t0) * 1000))
             return sorted.map { $0.doc }
         case .ratingDesc:

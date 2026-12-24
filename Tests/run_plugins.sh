@@ -2438,6 +2438,20 @@ else
     fail "catalog timeline --by day" "Exit $CT_EXIT: $CT_OUT"
 fi
 
+CT_EXIT=0
+CT_OUT=$(ct catalog events --asc --json 2>&1) || CT_EXIT=$?
+if [ $CT_EXIT -eq 0 ] && echo "$CT_OUT" | python3 -c "
+import sys,json
+e=json.load(sys.stdin)['events']
+assert [x['day'] for x in e]==['2024-05-17','2024-06-01',None]
+assert [x['title'] for x in e]==['17. Mai 2024','1. Juni 2024','Ohne Datum']
+assert [len(x['files']) for x in e]==[1,1,1]
+" 2>/dev/null; then
+    pass "catalog events --asc --json (Tagesgruppen, ohne Datum zuletzt)"
+else
+    fail "catalog events --json" "Exit $CT_EXIT: $CT_OUT"
+fi
+
 # Fehlerpfade
 CT_ERR=0
 ct catalog timeline --by week > /dev/null 2>&1 || CT_ERR=$?

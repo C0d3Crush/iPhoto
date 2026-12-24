@@ -409,6 +409,38 @@ func runCatalog(_ args: [String]) -> Int32 {
         }
         return 0
 
+    case "events":
+        // catalog events [--asc] [--json] — Abschnitte nach Aufnahmetag wie im Raster
+        let rest = Array(args.dropFirst())
+        guard rest.allSatisfy({ $0 == "--json" || $0 == "--asc" }) else {
+            fputs("Verwendung: iphoto-cli catalog events [--asc] [--json]\n", stderr); return 1
+        }
+        let asc = rest.contains("--asc")
+        let ordered = catalog.allImages()
+            .map { r -> (name: String, day: String?, date: String) in
+                let raw = r.dateTaken ?? ""
+                return (r.filename, EventGrouping.dayKey(raw), raw)
+            }
+            .sorted { a, b in
+                // erst Tag, dann Uhrzeit — ISO und EXIF trennen verschieden
+                let x = (a.day ?? "", String(a.date.dropFirst(11))), y = (b.day ?? "", String(b.date.dropFirst(11)))
+                return asc ? x < y : x > y
+            }
+        let sections = EventGrouping.sections(ordered) { $0.day }
+        if jsonMode {
+            let arr: [[String: Any]] = sections.map {
+                ["title": EventGrouping.title(forDay: $0.day), "day": $0.day as Any? ?? NSNull(),
+                 "files": $0.items.map { $0.name }] as [String: Any]
+            }
+            if let d = try? JSONSerialization.data(withJSONObject: ["events": arr], options: [.prettyPrinted, .sortedKeys]),
+               let s = String(data: d, encoding: .utf8) { print(s) }
+        } else if ordered.isEmpty {
+            print("(keine Bilder im Katalog)")
+        } else {
+            for s in sections { print("\(EventGrouping.title(forDay: s.day))  (\(s.items.count))") }
+        }
+        return 0
+
     case "orphans":
         // catalog orphans [--fix] [--json]
         // Integritäts-Check: Bewertungen, Papierkorb-, Album-, Anpassungs- und Gesichts-Zeilen,

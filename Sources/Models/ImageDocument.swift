@@ -42,11 +42,15 @@ struct ImageDocument: Identifiable {
             exifHDR = nil
             exifSequence = nil
             captureYear = nil
+            captureDay = nil
             for entry in metadata {
                 if entry.key == "exif.HDR" { exifHDR = entry.value == "Ja" }
                 else if entry.key == "exif.SequenceNumber" { exifSequence = Int(entry.value) }
                 else if entry.key == "exif.DateTimeOriginal", entry.value.count >= 4,
-                        let y = Int(entry.value.prefix(4)), y > 1800 { captureYear = y }
+                        let y = Int(entry.value.prefix(4)), y > 1800 {
+                    captureYear = y
+                    captureDay = EventGrouping.dayKey(entry.value)
+                }
             }
         }
     }
@@ -54,6 +58,7 @@ struct ImageDocument: Identifiable {
     private(set) var exifHDR: Bool? = nil
     private(set) var exifSequence: Int? = nil
     private(set) var captureYear: Int? = nil
+    private(set) var captureDay: String? = nil
     let isVideo: Bool
     var rating: Int = 0
     var flagStatus: FlagStatus = .none

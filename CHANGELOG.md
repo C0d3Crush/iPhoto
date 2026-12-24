@@ -2,6 +2,17 @@
 
 ---
 
+## 1.142.0
+
+**Raster nach Aufnahmetagen gegliedert**
+
+- Bei Sortierung nach Datum zeigt das Raster eine Überschrift je Aufnahmetag statt nur je Jahr
+- Bilder ohne Aufnahmedatum stehen in einer eigenen Gruppe am Ende
+- Pfeil hoch/runter und das Mitscrollen berücksichtigen die Abschnitte
+- CLI: `iphoto-cli catalog events [--asc] [--json]`
+
+---
+
 ## 1.141.0
 
 **Zeit bis zum scharfen Bild wird gemessen**

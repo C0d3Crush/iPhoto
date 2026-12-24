@@ -163,6 +163,7 @@ func printUsage() {
       iphoto-cli catalog prune [--dry-run] [--json]
       iphoto-cli catalog cameras [--json]
       iphoto-cli catalog timeline [--by year|month|day] [--json]
+      iphoto-cli catalog events [--asc] [--json]
       iphoto-cli catalog orphans [--fix] [--json]
       iphoto-cli catalog formats [--json]
       iphoto-cli catalog largest [--limit N] [--json]
