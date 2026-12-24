@@ -2,7 +2,7 @@
 
 ---
 
-## 1.145.2
+## 1.146.1
 
 **Retuschen behalten Farbprofil und Bittiefe**
 

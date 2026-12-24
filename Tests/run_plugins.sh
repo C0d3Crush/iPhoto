@@ -352,7 +352,7 @@ EOF
 then pass "inpaint behält 16 Bit außerhalb der Maske"
 else fail "inpaint 16 Bit" "$OUT"; fi
 
-if OUT=$("$BIN" inpaint "$SAVE/tief.png" --exposure 0.1 --mask "$TMPDIR/mask_top.png" --python /bin/sh \
+if OUT=$("$BIN" inpaint "$SAVE/tief.png" --exposure 0.1 --mask "$TMPDIR/mask_top.png" --engine cmt --python /bin/sh \
         --cmt "$FAKE_CMT" --checkpoint "$FAKE_CMT/checkpoints" 2>&1) \
     && sips -g bitsPerSample "$SAVE/tief_inpaint_2.png" | grep -q "bitsPerSample: 16"; then
     pass "inpaint mit Anpassung behält 16 Bit"
@@ -360,7 +360,7 @@ else fail "inpaint Anpassung 16 Bit" "$OUT"; fi
 
 sips -s format tiff --matchTo "/System/Library/ColorSync/Profiles/Display P3.icc" "$INPUT_PNG" --out "$SAVE/p3.tif" >/dev/null
 p3_inpaint() {
-    "$BIN" inpaint "$SAVE/p3.tif" --mask "$TMPDIR/mask_top.png" --python /bin/sh \
+    "$BIN" inpaint "$SAVE/p3.tif" --mask "$TMPDIR/mask_top.png" --engine cmt --python /bin/sh \
         --cmt "$FAKE_CMT" --checkpoint "$FAKE_CMT/checkpoints" "$@" 2>&1
 }
 if OUT=$(p3_inpaint && p3_inpaint --exposure 0.1) \
