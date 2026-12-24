@@ -3241,6 +3241,25 @@ ES_ERR=0
 IPHOTO_CATALOG_DB="$TMPDIR/elo_suggest_empty.db" "$BIN" elo suggest > /dev/null 2>&1 || ES_ERR=$?
 if [ $ES_ERR -ne 0 ]; then pass "elo suggest (leerer Katalog → Fehler)"; else fail "elo suggest (leer)" "Hätte fehlschlagen sollen"; fi
 
+ES_ERR=0
+es elo suggest --series > /dev/null 2>&1 || ES_ERR=$?
+if [ $ES_ERR -ne 0 ]; then pass "elo suggest --series (keine Serie → Fehler)"; else fail "elo suggest --series (leer)" "Hätte fehlschlagen sollen"; fi
+
+# Zwei Serien: a+b und c+d — ELO-nächste Gegner (a/d) liegen bewusst in verschiedenen Serien
+for spec in a:1 b:2 c:1 d:2; do
+    sqlite3 "$ES_DB" "INSERT INTO images (id,path,filename,imported_at,sequence_number) VALUES ('${spec%:*}','/tmp/es_${spec%:*}.jpg','es_${spec%:*}.jpg','2026-01-01',${spec#*:})"
+done
+ES_OUT=$(es elo suggest --series --include-trashed --json 2>/dev/null) || true
+if echo "$ES_OUT" | python3 -c "
+import sys,json; a=json.load(sys.stdin)
+got={frozenset((x['left']['path'][-5], x['right']['path'][-5])) for x in a}
+assert got=={frozenset('ab'), frozenset('cd')}
+" 2>/dev/null; then
+    pass "elo suggest --series (Paare nur innerhalb einer Serie)"
+else
+    fail "elo suggest --series" "$ES_OUT"
+fi
+
 echo ""
 
 # ---------------------------------------------------------------------------

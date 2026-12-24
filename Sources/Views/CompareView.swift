@@ -61,8 +61,12 @@ struct CompareView: View {
                         .foregroundColor(.secondary)
                     Text(viewModel.compare.isPreparing ? "Vergleich wird vorbereitet …"
                          : viewModel.compare.allComparedToday ? "Alle Bilder wurden heute schon verglichen. Morgen wieder!"
+                         : viewModel.compareSeriesOnly ? "Keine Serie mit mindestens zwei Bildern in dieser Ansicht."
                          : "Mindestens zwei Bilder nötig, um zu vergleichen.")
                         .foregroundColor(.secondary)
+                    if viewModel.compareSeriesOnly && !viewModel.compare.isPreparing {
+                        Button("Alle Bilder vergleichen") { viewModel.compareSeriesOnly = false }
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -75,6 +79,9 @@ struct CompareView: View {
             Label("Bildvergleich", systemImage: "arrow.left.arrow.right")
                 .font(.headline)
             Spacer()
+            Toggle("Nur Serien", isOn: $viewModel.compareSeriesOnly)
+                .font(.caption)
+                .help("Nur Bilder derselben Serie gegeneinander vergleichen")
             if viewModel.compareDailyLimit > 0 {
                 let remaining = max(0, viewModel.compareDailyLimit - viewModel.compare.dailyCount)
                 Text("\(remaining) / \(viewModel.compareDailyLimit)")

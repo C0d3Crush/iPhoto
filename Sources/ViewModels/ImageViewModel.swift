@@ -43,6 +43,12 @@ class ImageViewModel: ObservableObject {
         didSet { UserDefaults.standard.set(compareFeatureEnabled, forKey: "feature.compareEnabled") }
     }
     /// Maximale Duelle pro Tag. 0 = unbegrenzt. Erstes Starten: Default 50.
+    @Published var compareSeriesOnly: Bool = AppConfig.defaults.bool(forKey: AppConfig.compareSeriesOnlyKey) {
+        didSet {
+            AppConfig.defaults.set(compareSeriesOnly, forKey: AppConfig.compareSeriesOnlyKey)
+            if compare.active { nextComparePair() }
+        }
+    }
     @Published var comparePerImageDailyLimit: Bool =
         UserDefaults.standard.object(forKey: "compare.perImageDailyLimit") as? Bool ?? true {
         didSet {

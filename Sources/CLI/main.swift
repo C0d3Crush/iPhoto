@@ -77,6 +77,7 @@ func printUsage() {
       iphoto-cli config set prefetch.quality preview|full
       iphoto-cli config set culling.autoAdvance true|false
       iphoto-cli config set compare.showElo true|false
+      iphoto-cli config set compare.seriesOnly true|false
       iphoto-cli metadata get <bildpfad> [--json]
       iphoto-cli metadata set <bildpfad> [--title X] [--caption X] [--keywords X]
                               [--copyright X] [--creator X] [--date "YYYY:MM:DD HH:MM:SS"]
@@ -138,7 +139,7 @@ func printUsage() {
       iphoto-cli elo today [--json]
       iphoto-cli elo predict <links> <rechts> [--json]
       iphoto-cli elo stats [--bucket N] [--json]
-      iphoto-cli elo suggest [--count N] [--include-trashed] [--json]
+      iphoto-cli elo suggest [--count N] [--series] [--include-trashed] [--json]
       iphoto-cli adjustments list [--json]
       iphoto-cli adjustments get <bildpfad> [--json]
       iphoto-cli adjustments delete <bildpfad> [--json]

@@ -2,6 +2,16 @@
 
 ---
 
+## 1.139.0
+
+**Duell: optional nur innerhalb von Serien**
+
+- Neuer Schalter „Nur Serien“ im Bildvergleich: Duelle treten nur zwischen Bildern derselben Serie an (standardmäßig aus)
+- Gibt es keine passende Serie, erklärt die Ansicht das und bietet den Wechsel zu allen Bildern an
+- CLI: `elo suggest --series` und `config set compare.seriesOnly true|false`
+
+---
+
 ## 1.138.2
 
 **Inpaint rechnet auf dem richtigen Bild**

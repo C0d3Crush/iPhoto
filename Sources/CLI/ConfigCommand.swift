@@ -77,7 +77,7 @@ func runConfig(_ args: [String]) -> Int32 {
         if key == PrefetchQuality.key, PrefetchQuality(rawValue: rawValue) == nil {
             fputs("Fehler: \(key) erwartet preview oder full\n", stderr); return 1
         }
-        if [AppConfig.autoAdvanceKey, AppConfig.showEloKey].contains(key), !["true", "false"].contains(rawValue.lowercased()) {
+        if [AppConfig.autoAdvanceKey, AppConfig.showEloKey, AppConfig.compareSeriesOnlyKey].contains(key), !["true", "false"].contains(rawValue.lowercased()) {
             fputs("Fehler: \(key) erwartet true oder false\n", stderr); return 1
         }
         if rawValue.lowercased() == "true" {

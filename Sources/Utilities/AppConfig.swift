@@ -35,6 +35,7 @@ struct AppConfig {
     static let autoAdvanceKey = "culling.autoAdvance"
     /// ELO-Hinweise während des Duells zeigen (#214), Standard aus.
     static let showEloKey = "compare.showElo"
+    static let compareSeriesOnlyKey = "compare.seriesOnly"
 
     static let appBundleID = "com.c0d3cru5h.iPhoto12"
 
@@ -66,7 +67,7 @@ struct AppConfig {
         ThumbnailQuality.key,
         PrefetchQuality.key,
         autoAdvanceKey,
-        showEloKey,
+        showEloKey, compareSeriesOnlyKey,
         // Entwickler
         "settings.geekMode",
     ]

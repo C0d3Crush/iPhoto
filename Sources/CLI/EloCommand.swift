@@ -277,6 +277,25 @@ func runElo(_ args: [String]) -> Int32 {
         if !includeTrashed {
             for p in catalog.trashedPaths() { pool.removeValue(forKey: p) }
         }
+        // --series: nur Bilder eines Serienbild-Stapels, Gegner aus demselben Stapel.
+        var series: [String: Int]?
+        if args.contains("--series") {
+            var pathByID: [UUID: String] = [:]
+            let items = catalog.allImagesWithSeqNumbers().filter { pool[$0.path] != nil }.map { e -> StackDetector.Item in
+                let id = UUID()
+                pathByID[id] = e.path
+                return StackDetector.Item(id: id, filename: e.filename, seq: e.seq)
+            }
+            var map: [String: Int] = [:]
+            for (n, ids) in StackDetector.detect(items).membersByLeader.values.enumerated() {
+                for id in ids { map[pathByID[id]!] = n }
+            }
+            pool = pool.filter { map[$0.key] != nil }
+            series = map
+            guard pool.count >= 2 else {
+                fputs("Fehler: Keine Serie mit mindestens 2 Bildern im Katalog\n", stderr); return 1
+            }
+        }
         guard pool.count >= 2 else {
             fputs("Fehler: Mindestens 2 Bilder im Katalog nötig (gefunden: \(pool.count))\n", stderr); return 1
         }
@@ -290,12 +309,13 @@ func runElo(_ args: [String]) -> Int32 {
             guard !used.contains(anchor.key) else { continue }
             var best: (key: String, value: (elo: Double, matches: Int))?
             var bestDist = Double.infinity
-            for cand in anchors where cand.key != anchor.key && !used.contains(cand.key) {
+            for cand in anchors where cand.key != anchor.key && !used.contains(cand.key)
+                && series?[cand.key] == series?[anchor.key] {
                 let dist = abs(cand.value.elo - anchor.value.elo)
                 // anchors ist bereits nach (matches, path) sortiert → erster Treffer gewinnt bei Gleichstand
                 if dist < bestDist { best = cand; bestDist = dist }
             }
-            guard let partner = best else { break }
+            guard let partner = best else { continue }
             used.insert(anchor.key); used.insert(partner.key)
             pairs.append((anchor.key, partner.key, anchor.value, partner.value))
         }

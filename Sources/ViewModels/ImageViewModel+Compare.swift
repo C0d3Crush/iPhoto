@@ -92,7 +92,21 @@ extension ImageViewModel {
     func nextComparePair() {
         iphotoBreadcrumb("nextComparePair: start")
         guard !compare.isPreparing else { return }
-        var candidates = visibleDocuments.filter {
+        // Serien-Modus: eingeklappte Stapel zeigen nur den Anführer, daher aus der Collection auffüllen.
+        var seriesByID: [UUID: UUID] = [:]
+        var pooled = visibleDocuments
+        if compareSeriesOnly {
+            var members: [ImageDocument] = []
+            for leader in pooled {
+                for id in stackMembersByLeader[leader.id] ?? [] {
+                    guard let idx = collection.documentIndexByID[id] else { continue }
+                    seriesByID[id] = leader.id
+                    members.append(collection.documents[idx])
+                }
+            }
+            pooled = members
+        }
+        var candidates = pooled.filter {
             !$0.isTrashed && !$0.isBackedUp && !compare.failedPreviewURLs.contains($0.url)
         }
         compare.allComparedToday = false
@@ -100,6 +114,11 @@ extension ImageViewModel {
         if comparePerImageDailyLimit && !compare.comparedToday.isEmpty && candidates.count >= 2 {
             candidates = candidates.filter { !compare.comparedToday.contains($0.url.path) }
             compare.allComparedToday = candidates.count < 2
+        }
+        if compareSeriesOnly {
+            var sizes: [UUID: Int] = [:]
+            for doc in candidates { sizes[seriesByID[doc.id]!, default: 0] += 1 }
+            candidates = candidates.filter { sizes[seriesByID[$0.id]!]! >= 2 }
         }
         guard candidates.count >= 2 else {
             compare.leftID = nil
@@ -111,15 +130,18 @@ extension ImageViewModel {
         let minMatches = candidates.map(\.eloMatches).min() ?? 0
         let leastPlayed = candidates.filter { $0.eloMatches <= minMatches + 2 }
         let pool = leastPlayed.count >= 2 ? leastPlayed : candidates
-        guard let anchor = pool.randomElement() else { return }
+        // Überspringen soll im Serien-Modus nicht in derselben Zweier-Serie hängen bleiben.
+        let lastSeries = Set(compare.lastPair.compactMap { seriesByID[$0] })
+        let fresh = pool.filter { !lastSeries.contains(seriesByID[$0.id] ?? $0.id) }
+        guard let anchor = (fresh.isEmpty ? pool : fresh).randomElement() else { return }
 
         // Partner: nächstgelegenes ELO (exkl. Anchor, möglichst nicht das letzte Paar)
-        let others = candidates.filter { $0.id != anchor.id }
+        let others = candidates.filter { $0.id != anchor.id && seriesByID[$0.id] == seriesByID[anchor.id] }
         let closer: (ImageDocument, ImageDocument) -> Bool = {
             abs($0.elo - anchor.elo) < abs($1.elo - anchor.elo)
         }
         var partner = others.min(by: closer)!
-        if candidates.count > 2,
+        if others.count > 1,
            Set([anchor.id, partner.id]) == compare.lastPair,
            let alt = others.filter({ $0.id != partner.id }).min(by: closer) {
             partner = alt
