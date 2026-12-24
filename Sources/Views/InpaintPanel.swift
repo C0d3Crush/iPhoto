@@ -184,6 +184,8 @@ struct InpaintPanel: View {
                     .buttonStyle(BorderlessButtonStyle())
                     .font(.caption2)
             }
+            Text("Neue Anpassungen werden erst nach „Zurücksetzen“ sichtbar.")
+                .font(.caption2).foregroundColor(.secondary)
         }
     }
 

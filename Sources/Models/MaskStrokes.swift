@@ -12,6 +12,16 @@ struct MaskStrokes {
 
     var isEmpty: Bool { strokes.isEmpty }
 
+    /// Same strokes on another resolution of the same picture.
+    func scaled(to newSize: CGSize) -> MaskStrokes {
+        guard newSize != size, size.width > 0, size.height > 0 else { return self }
+        let sx = newSize.width / size.width, sy = newSize.height / size.height
+        return MaskStrokes(size: newSize, strokes: strokes.map { stroke in
+            Stroke(radius: stroke.radius * sx,
+                   points: stroke.points.map { CGPoint(x: $0.x * sx, y: $0.y * sy) })
+        })
+    }
+
     /// Paints in white resp. `color`; strokes outside `clip` are skipped.
     func draw(in ctx: CGContext, color: CGColor, clip: CGRect) {
         ctx.setFillColor(color)

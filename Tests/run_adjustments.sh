@@ -30,6 +30,7 @@ mkdir -p "$ROOT/build"
     "$ROOT/Sources/Models/TargetScope.swift" \
     "$ROOT/Sources/Models/DuelSides.swift" \
     "$ROOT/Sources/Utilities/CropGeometry.swift" \
+    "$ROOT/Sources/Models/MaskStrokes.swift" \
     "$ROOT/Tests/adjustments/main.swift" \
     -o "$BIN"
 echo ""

@@ -526,6 +526,7 @@ struct DetailView: View {
                            ?? viewModel.currentImage) {
                 ZoomableScrollView(
                     image: image,
+                    documentID: viewModel.collection.currentDocument?.id,
                     zoomFactor: $viewModel.zoomFactor,
                     fitToWindow: $viewModel.fitToWindowRequested,
                     maskModeEnabled: viewModel.inpaint.isMaskingMode,

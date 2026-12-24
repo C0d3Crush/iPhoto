@@ -206,6 +206,15 @@ test("Duell-Anker erscheint links wie rechts (#213)") {
     try assert((400...600).contains(anchorLeft))
 }
 
+test("Inpaint-Maske skaliert von Preview auf Vollbild (#183)") {
+    var mask = MaskStrokes(size: CGSize(width: 100, height: 50))
+    mask.strokes.append(.init(radius: 5, points: [CGPoint(x: 10, y: 20)]))
+    let full = mask.scaled(to: CGSize(width: 400, height: 200))
+    try assertEqual(full.strokes[0].radius, 20)
+    try assertEqual(full.strokes[0].points[0], CGPoint(x: 40, y: 80))
+    try assertEqual(full.rasterize()?.width, 400)
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

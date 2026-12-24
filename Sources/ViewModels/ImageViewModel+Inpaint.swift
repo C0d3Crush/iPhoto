@@ -39,7 +39,7 @@ final class InpaintState: ObservableObject {
 extension ImageViewModel {
 
     func startInpaint() {
-        guard let image = adj.adjustedImage ?? currentImage else {
+        guard let doc = collection.currentDocument else {
             inpaint.errorMessage = "Kein Bild geladen"
             return
         }
@@ -49,7 +49,14 @@ extension ImageViewModel {
         }
 
         let token = UUID()
-        let url   = collection.currentDocument?.url
+        let url   = doc.url
+        // A further pass continues on the last result; the displayed image may only be a preview.
+        let base  = inpaint.resultImage
+        var snap  = adj.adjustments
+        let neutral = AdjustmentState()
+        for case let key as WritableKeyPath<AdjustmentState, Double> in adj.bypassedAdjustments {
+            snap[keyPath: key] = neutral[keyPath: key]
+        }
         inpaint.runToken  = token
         inpaint.runURL    = url
         inpaint.isRunning    = true
@@ -64,7 +71,18 @@ extension ImageViewModel {
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             do {
-                guard let maskImage = strokes.rasterize() else {
+                let (accessURL, stopAccess) = BookmarkStore.shared.access(url: url)
+                defer { stopAccess() }
+                let image: CGImage
+                if let base = base {
+                    image = base
+                } else if snap != neutral {
+                    image = try AdjustmentRenderer.renderForExport(document: doc, adjustments: snap)
+                } else {
+                    image = try doc.cgImage ?? RAWImageDecoder.decode(url: accessURL)
+                }
+                let size = CGSize(width: image.width, height: image.height)
+                guard let maskImage = strokes.scaled(to: size).rasterize() else {
                     throw InpaintProcessor.InpaintError.imageConversionFailed
                 }
                 let result = try InpaintProcessor.run(image: image, mask: maskImage, config: config,
@@ -84,6 +102,9 @@ extension ImageViewModel {
                     self.inpaint.statusMessage = "Ergebnis bereit"
                     self.inpaint.isMaskingMode = false
                     self.inpaint.cancelProcess = nil
+                    // Applied strokes must not be repeated by the next pass.
+                    self.inpaint.pendingMask = nil
+                    NotificationCenter.default.post(name: .inpaintClearMask, object: nil)
                 }
             } catch {
                 DispatchQueue.main.async { [weak self] in

@@ -2,6 +2,16 @@
 
 ---
 
+## 1.138.2
+
+**Inpaint rechnet auf dem richtigen Bild**
+
+- Inpaint arbeitet immer in voller Auflösung, auch wenn erst eine Vorschau angezeigt wird oder Anpassungen aktiv sind (#183).
+- Ein weiterer Durchgang baut auf dem letzten Ergebnis auf, statt die erste Retusche zu verwerfen.
+- Die gemalte Maske bleibt erhalten, wenn dasselbe Bild in höherer Auflösung nachgeladen wird.
+
+---
+
 ## 1.138.1
 
 **Duell verteilt die Seiten zufällig**

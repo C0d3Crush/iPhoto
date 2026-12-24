@@ -3,6 +3,7 @@ import AppKit
 
 struct ZoomableScrollView: NSViewRepresentable {
     let image: CGImage
+    var documentID: UUID? = nil
     @Binding var zoomFactor: CGFloat
     @Binding var fitToWindow: Bool
     var alwaysFitOnImageChange: Bool = false
@@ -88,7 +89,12 @@ struct ZoomableScrollView: NSViewRepresentable {
             coordinator.imageView?.image = nsImage
             coordinator.imageView?.frame = NSRect(origin: .zero, size: newSize)
 
-            scrollView.resetMask()
+            if coordinator.lastDocumentID == documentID {
+                scrollView.rescaleMask(to: newSize)
+            } else {
+                coordinator.lastDocumentID = documentID
+                scrollView.resetMask()
+            }
 
             if fitToWindow || alwaysFitOnImageChange {
                 coordinator.fitToWindow()
@@ -120,6 +126,7 @@ struct ZoomableScrollView: NSViewRepresentable {
         weak var imageView: NSImageView?
         weak var scrollView: PanScrollView?
         var lastCGImage: CGImage?
+        var lastDocumentID: UUID?
 
         init(zoomFactor: Binding<CGFloat>) { self.zoomFactor = zoomFactor }
 
@@ -190,6 +197,12 @@ private class MaskOverlayView: NSView {
         guard i >= 0, let last = mask.strokes[i].points.last else { return }
         mask.strokes[i].points.append(point)
         invalidate(from: last, to: point, radius: mask.strokes[i].radius)
+    }
+
+    func rescale(to size: CGSize) {
+        mask = mask.scaled(to: size)
+        setFrameSize(size)
+        needsDisplay = true
     }
 
     func clear() {
@@ -300,7 +313,16 @@ class PanScrollView: NSScrollView {
         if let obs = clearObserver { NotificationCenter.default.removeObserver(obs) }
     }
 
-    // Called by ZoomableScrollView.updateNSView when a new image is set.
+    // Same document in another resolution keeps the mask; a changed aspect ratio (rotate, crop) cannot.
+    func rescaleMask(to size: NSSize) {
+        guard let overlay = maskOverlay else { return }
+        let old = overlay.mask.size
+        guard abs(old.width / old.height - size.width / size.height) < 0.01 else { return resetMask() }
+        overlay.rescale(to: size)
+        onMaskUpdate?(overlay.mask)
+    }
+
+    // Called by ZoomableScrollView.updateNSView when another document is shown.
     func resetMask() {
         guard let overlay = maskOverlay else { return }
         overlay.removeFromSuperview()
