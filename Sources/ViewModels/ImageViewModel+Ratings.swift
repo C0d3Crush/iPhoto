@@ -25,6 +25,23 @@ extension ImageViewModel {
     }
 
     /// Bewerten per Taste; optional bei Einzelauswahl zum nächsten Bild (#209).
+    /// Kürzel ohne Modifier; stehen auch in der Menüleiste.
+    static let plainShortcutKeys: Set<String> = ["p", "P", "x", "X", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "\\"]
+
+    func applyPlainShortcut(_ key: String) {
+        switch key {
+        case "\\":     adj.showOriginal.toggle()
+        case "p", "P": markByKey { toggleFlag(.pick) }
+        case "x", "X": markByKey { toggleFlag(.reject) }
+        case "6":      markByKey { setColorLabel(.red) }
+        case "7":      markByKey { setColorLabel(.yellow) }
+        case "8":      markByKey { setColorLabel(.green) }
+        case "9":      markByKey { setColorLabel(.blue) }
+        default:
+            if let r = Int(key), (0...5).contains(r) { markByKey { setRating(r) } }
+        }
+    }
+
     func markByKey(_ mark: () -> Void) {
         let before = collection.currentDocument?.id
         mark()

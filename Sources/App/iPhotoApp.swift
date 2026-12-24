@@ -84,6 +84,17 @@ struct iPhotoApp: App {
                     NotificationCenter.default.post(name: .flagRejectRequested, object: nil)
                 }
                 .keyboardShortcut("x", modifiers: [])
+                Divider()
+                ForEach(0...5, id: \.self) { stars in
+                    shortcutButton(stars == 0 ? "Keine Bewertung" : String(repeating: "★", count: stars), "\(stars)")
+                }
+                Divider()
+                ForEach(Array(["Rot", "Gelb", "Grün", "Blau"].enumerated()), id: \.offset) { i, color in
+                    shortcutButton("Farblabel \(color)", "\(i + 6)")
+                }
+            }
+            CommandGroup(after: .toolbar) {
+                shortcutButton("Original ein-/ausblenden", "\\")
             }
             CommandMenu("Speicher") {
                 Button("Ausgewählte sichern") {
@@ -135,6 +146,13 @@ struct iPhotoApp: App {
         }
     }
 
+    private func shortcutButton(_ title: String, _ key: String) -> some View {
+        Button(title) {
+            NotificationCenter.default.post(name: .plainShortcutRequested, object: key)
+        }
+        .keyboardShortcut(KeyEquivalent(Character(key)), modifiers: [])
+    }
+
     private var projectPicker: some View {
         ProjectPickerView(
             onOpen: { project in
@@ -169,6 +187,7 @@ extension Notification.Name {
     static let clearCollection          = Notification.Name("clearCollection")
     static let flagPickRequested        = Notification.Name("flagPickRequested")
     static let flagRejectRequested      = Notification.Name("flagRejectRequested")
+    static let plainShortcutRequested   = Notification.Name("plainShortcutRequested")
     static let undoRequested            = Notification.Name("undoRequested")
     static let redoRequested            = Notification.Name("redoRequested")
     static let backupRequested          = Notification.Name("backupRequested")

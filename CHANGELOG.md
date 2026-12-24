@@ -2,6 +2,16 @@
 
 ---
 
+## 1.144.0
+
+**Bewertungs- und Label-Kürzel in der Menüleiste**
+
+- Das Menü „Markieren“ zeigt jetzt auch Sterne (0–5) und Farblabels (6–9) mit ihren Kürzeln
+- „Original ein-/ausblenden“ steht mit Kürzel im Menü „Darstellung“
+- Buchstaben und Ziffern, die zugleich Kürzel sind, werden in Textfeldern normal eingetippt
+
+---
+
 ## 1.143.2
 
 **Größere Klickziele**

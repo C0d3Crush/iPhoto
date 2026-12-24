@@ -403,6 +403,13 @@ class ImageViewModel: ObservableObject {
             .sink { [weak self] _ in self?.toggleFlag(.reject) }
             .store(in: &cancellables)
 
+        NotificationCenter.default.publisher(for: .plainShortcutRequested)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] note in
+                if let key = note.object as? String { self?.applyPlainShortcut(key) }
+            }
+            .store(in: &cancellables)
+
         NotificationCenter.default.publisher(for: .exportRequested)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.showExportSheet = true }
@@ -585,7 +592,16 @@ class ImageViewModel: ObservableObject {
                 default: break
                 }
             }
-            if textFieldFocused { return event }
+            if textFieldFocused {
+                // Sonst greift sich das Menü Kürzel ohne Modifier und das Zeichen fehlt im Textfeld.
+                if realMods.subtracting(.capsLock).isEmpty,
+                   Self.plainShortcutKeys.contains(event.characters ?? ""),
+                   let textView = NSApp.keyWindow?.firstResponder as? NSTextView {
+                    textView.keyDown(with: event)
+                    return nil
+                }
+                return event
+            }
             switch event.keyCode {
             case 123: // ←
                 if self.sidebarNavigationFocused {
@@ -647,28 +663,9 @@ class ImageViewModel: ObservableObject {
                 // Feststelltaste und Ziffernblock sind keine Kurzbefehl-Modifier
                 guard mods.subtracting([.capsLock, .numericPad]).isEmpty, !textFieldFocused else { return event }
                 let char = event.characters ?? ""
-                if char == "\\" {
-                    DispatchQueue.main.async { self.adj.showOriginal.toggle() }
+                if Self.plainShortcutKeys.contains(char) {
+                    DispatchQueue.main.async { self.applyPlainShortcut(char) }
                     return nil
-                }
-                switch char {
-                case "p", "P":
-                    DispatchQueue.main.async { self.markByKey { self.toggleFlag(.pick) } }; return nil
-                case "x", "X":
-                    DispatchQueue.main.async { self.markByKey { self.toggleFlag(.reject) } }; return nil
-                case "0", "1", "2", "3", "4", "5":
-                    if let r = Int(char) {
-                        DispatchQueue.main.async { self.markByKey { self.setRating(r) } }; return nil
-                    }
-                case "6":
-                    DispatchQueue.main.async { self.markByKey { self.setColorLabel(.red) } }; return nil
-                case "7":
-                    DispatchQueue.main.async { self.markByKey { self.setColorLabel(.yellow) } }; return nil
-                case "8":
-                    DispatchQueue.main.async { self.markByKey { self.setColorLabel(.green) } }; return nil
-                case "9":
-                    DispatchQueue.main.async { self.markByKey { self.setColorLabel(.blue) } }; return nil
-                default: break
                 }
                 return event
             }
