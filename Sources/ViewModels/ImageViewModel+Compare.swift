@@ -125,8 +125,7 @@ extension ImageViewModel {
             partner = alt
         }
 
-        compare.leftID = anchor.id
-        compare.rightID = partner.id
+        (compare.leftID, compare.rightID) = DuelSides.assign(anchor.id, partner.id)
         compare.lastPair = Set([anchor.id, partner.id])
         ensureComparePreview(forID: anchor.id)
         ensureComparePreview(forID: partner.id)

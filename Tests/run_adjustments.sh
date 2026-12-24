@@ -28,6 +28,7 @@ mkdir -p "$ROOT/build"
     "$ROOT/Sources/Models/LocalAdjustment.swift" \
     "$ROOT/Sources/Models/AdjustmentHistory.swift" \
     "$ROOT/Sources/Models/TargetScope.swift" \
+    "$ROOT/Sources/Models/DuelSides.swift" \
     "$ROOT/Sources/Utilities/CropGeometry.swift" \
     "$ROOT/Tests/adjustments/main.swift" \
     -o "$BIN"

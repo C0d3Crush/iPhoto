@@ -2,6 +2,14 @@
 
 ---
 
+## 1.138.1
+
+**Duell verteilt die Seiten zufällig**
+
+- Welches Bild links und rechts steht, entscheidet jetzt der Zufall; bisher standen selten verglichene Bilder immer links.
+
+---
+
 ## 1.138.0
 
 **Optional automatisch weiter nach dem Bewerten**

@@ -196,6 +196,16 @@ test("Bewertung wirkt auf Auswahl, sonst Stapel, sonst Einzelbild (#208)") {
     try assert(TargetScope.indices(target: 5, selected: [1, 3], stack: nil) == [5])
 }
 
+test("Duell-Anker erscheint links wie rechts (#213)") {
+    var anchorLeft = 0
+    for _ in 0..<1000 {
+        let pair = DuelSides.assign("anchor", "partner")
+        try assert(Set([pair.left, pair.right]) == ["anchor", "partner"])
+        if pair.left == "anchor" { anchorLeft += 1 }
+    }
+    try assert((400...600).contains(anchorLeft))
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))
