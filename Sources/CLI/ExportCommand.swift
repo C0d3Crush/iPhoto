@@ -19,6 +19,9 @@ func runExport(_ args: CLIArgs) -> Int32 {
             return 1
         }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if let limit = args.cancelAfter {
+            return runCancellableExport(args, to: dir, cancelAfter: limit)
+        }
         let silent = args.jsonOutput
         var failed = 0
         for input in args.inputs {
@@ -51,6 +54,31 @@ func runExport(_ args: CLIArgs) -> Int32 {
         }
         return ok ? 0 : 1
     }
+}
+
+// Batch-Export der App mit Abbruch nach N Dateien (seriell, damit die Zahl exakt ist).
+private func runCancellableExport(_ args: CLIArgs, to dir: URL, cancelAfter: Int) -> Int32 {
+    let cancellation = ExportCancellation()
+    if cancelAfter == 0 { cancellation.cancel() }
+    var result: ExportResult?
+    let finished = DispatchSemaphore(value: 0)
+    ImageExporter.exportBatch(
+        documents: args.inputs.map { ImageDocument(url: $0) },
+        to: dir, format: args.format, quality: args.quality,
+        cancellation: cancellation, maxConcurrent: 1,
+        progressHandler: { done, _ in if done >= cancelAfter { cancellation.cancel() } },
+        completion: { result = $0; finished.signal() }
+    )
+    finished.wait()
+    guard let r = result else { return 1 }
+    if args.jsonOutput {
+        let obj: [String: Any] = ["total": r.total, "written": r.succeeded, "failed": r.failed.count, "skipped": r.skipped]
+        if let data = try? JSONSerialization.data(withJSONObject: obj, options: .sortedKeys),
+           let str = String(data: data, encoding: .utf8) { print(str) }
+    } else {
+        print("\(r.succeeded) von \(r.total) Datei(en) geschrieben, \(r.skipped) übersprungen")
+    }
+    return r.failed.isEmpty ? 0 : 1
 }
 
 // RAWImageDecoder verbietet den RAF-Embedded-Decode auf dem Main-Thread (Bugs #43/#44,

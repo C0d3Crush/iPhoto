@@ -11,6 +11,7 @@ func printUsage() {
     Verwendung:
       iphoto-cli export <eingabe> --format jpeg|png|tiff|heif [--output <pfad>] [--quality 0.9] [--json]
       iphoto-cli export <datei1> <datei2> ... --format jpeg --output-dir <ordner> [--json]
+      iphoto-cli export <datei1> <datei2> ... --output-dir <ordner> --cancel-after N [--json]
       iphoto-cli hdr <ordner> --output-dir <ziel>
       iphoto-cli info <eingabe> [--json]
       iphoto-cli hotpixel <ordner> [--output-dir <ziel>] [--json]

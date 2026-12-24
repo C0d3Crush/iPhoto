@@ -12,6 +12,7 @@ struct CLIArgs {
     var formatGiven = false
     var outputURL: URL? = nil
     var outputDir: URL? = nil
+    var cancelAfter: Int? = nil
     var quality: Double = 0.9
     var command: String = "export"
     var jsonOutput: Bool = false
@@ -75,6 +76,12 @@ func parseArgs(_ args: [String]) -> CLIArgs? {
             i += 1
             guard i < args.count else { fputs("Fehler: --output braucht einen Pfad\n", stderr); return nil }
             result.outputURL = URL(fileURLWithPath: args[i])
+        case "--cancel-after":
+            i += 1
+            guard i < args.count, let n = Int(args[i]), n >= 0 else {
+                fputs("Fehler: --cancel-after braucht eine Zahl ≥ 0\n", stderr); return nil
+            }
+            result.cancelAfter = n
         case "--output-dir":
             i += 1
             guard i < args.count else { fputs("Fehler: --output-dir braucht einen Pfad\n", stderr); return nil }

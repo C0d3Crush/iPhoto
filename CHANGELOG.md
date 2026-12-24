@@ -2,6 +2,16 @@
 
 ---
 
+## 1.139.2
+
+**Export lässt sich wirklich abbrechen**
+
+- „Abbrechen“ stoppt den laufenden Batch-Export: kein weiteres Bild wird begonnen, das Ergebnis nennt die Zahl der geschriebenen Dateien
+- Während die Zielauswahl offen ist, lässt sich kein zweiter Export starten
+- CLI: `export … --output-dir <ordner> --cancel-after N`
+
+---
+
 ## 1.139.1
 
 **Fehlermeldungen auch bei geöffnetem Bild sichtbar**

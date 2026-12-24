@@ -14,6 +14,9 @@ private class ExportState: ObservableObject {
     @Published var completedCount: Int = 0
     @Published var totalCount: Int = 0
     @Published var result: ExportResult? = nil
+    @Published var cancellation: ExportCancellation? = nil   // nur während eines Batch-Exports
+    @Published var cancelRequested = false
+    @Published var choosingTarget = false
 }
 
 struct ExportSheet: View {
@@ -108,13 +111,15 @@ struct ExportSheet: View {
 
             // Buttons
             HStack {
-                Button("Abbrechen") { isPresented = false }
+                Button("Abbrechen") { cancel() }
+                    .disabled(state.choosingTarget || state.cancelRequested
+                              || (isExporting && state.cancellation == nil))
 
                 Spacer()
 
                 Button(state.destination == .airdrop ? "Per AirDrop senden…" : "Exportieren…") { beginExport() }
                     .buttonStyle(DefaultButtonStyle())
-                    .disabled(isExporting)
+                    .disabled(isExporting || state.choosingTarget)
             }
         }
         .padding(24)
@@ -138,7 +143,8 @@ struct ExportSheet: View {
             VStack(alignment: .leading, spacing: 8) {
                 ProgressView(value: Double(state.completedCount),
                              total: Double(max(state.totalCount, 1)))
-                Text("\(state.completedCount) von \(state.totalCount) exportiert…")
+                Text(state.cancelRequested ? "Wird abgebrochen…"
+                     : "\(state.completedCount) von \(state.totalCount) exportiert…")
                     .font(.callout).foregroundColor(.secondary)
             }
         case .done:
@@ -155,7 +161,10 @@ struct ExportSheet: View {
     private func resultView(_ r: ExportResult) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(
-                r.failed.isEmpty
+                r.skipped > 0
+                    ? "Abgebrochen – \(r.succeeded) von \(r.total) Datei(en) geschrieben"
+                        + (r.failed.isEmpty ? "" : ", \(r.failed.count) fehlgeschlagen")
+                    : r.failed.isEmpty
                     ? "\(r.succeeded) Bild(er) erfolgreich exportiert"
                     : "\(r.succeeded) von \(r.total) erfolgreich – \(r.failed.count) fehlgeschlagen",
                 systemImage: r.failed.isEmpty ? "checkmark.circle" : "exclamationmark.triangle"
@@ -202,6 +211,27 @@ struct ExportSheet: View {
     }
 
     // MARK: - Export
+
+    private func cancel() {
+        guard isExporting, let cancellation = state.cancellation else {
+            isPresented = false
+            return
+        }
+        cancellation.cancel()
+        state.cancelRequested = true
+    }
+
+    private func startBatch() -> ExportCancellation {
+        let cancellation = ExportCancellation()
+        state.cancellation = cancellation
+        state.cancelRequested = false
+        return cancellation
+    }
+
+    private func finishBatch() {
+        state.cancellation = nil
+        state.cancelRequested = false
+    }
 
     /// Anpassungen für ein Dokument: aktuelle Session-Anpassungen fürs aktive Bild,
     /// sonst gespeicherte aus dem Katalog. Nil wenn neutral.
@@ -282,17 +312,25 @@ struct ExportSheet: View {
         state.completedCount = 0
 
         let adjProvider = batchAdjustmentsProvider(for: docs, currentURL: currentDocument?.url, currentAdj: currentAdjustments)
+        let cancellation = startBatch()
         ImageExporter.exportBatch(
             documents: docs,
             to: tempDir,
             format: fmt,
             quality: q,
+            cancellation: cancellation,
             adjustmentsProvider: adjProvider,
             progressHandler: { completed, _ in
                 DispatchQueue.main.async { state.completedCount = completed }
             },
             completion: { result in
                 DispatchQueue.main.async {
+                    finishBatch()
+                    if result.skipped > 0 {
+                        state.result = result
+                        state.phase = .done
+                        return
+                    }
                     let urls = docs.map { doc -> URL in
                         let stem = (doc.filename as NSString).deletingPathExtension
                         return tempDir.appendingPathComponent(stem)
@@ -325,7 +363,9 @@ struct ExportSheet: View {
         panel.title = "Bild exportieren"
         panel.prompt = "Exportieren"
 
+        state.choosingTarget = true
         panel.begin { response in
+            state.choosingTarget = false
             guard response == .OK, let url = panel.url else { return }
             state.phase = .exporting
             state.totalCount = 1
@@ -376,18 +416,22 @@ struct ExportSheet: View {
         let fmt = state.format
         let q = state.quality / 100.0
 
+        state.choosingTarget = true
         panel.begin { response in
+            state.choosingTarget = false
             guard response == .OK, let folder = panel.url else { return }
             state.phase = .exporting
             state.totalCount = docs.count
             state.completedCount = 0
 
             let adjProvider = batchAdjustmentsProvider(for: docs, currentURL: currentDocument?.url, currentAdj: currentAdjustments)
+            let cancellation = startBatch()
             ImageExporter.exportBatch(
                 documents: docs,
                 to: folder,
                 format: fmt,
                 quality: q,
+                cancellation: cancellation,
                 adjustmentsProvider: adjProvider,
                 progressHandler: { completed, _ in
                     DispatchQueue.main.async { state.completedCount = completed }
@@ -398,6 +442,7 @@ struct ExportSheet: View {
                         Log.error("ERROR export format=\(fmt.fileExtension) detail=\(result.failed.count) Dateien fehlgeschlagen")
                     }
                     DispatchQueue.main.async {
+                        finishBatch()
                         state.result = result
                         state.phase = .done
                     }

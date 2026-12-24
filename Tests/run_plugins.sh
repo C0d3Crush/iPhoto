@@ -5030,6 +5030,21 @@ else
     fail "Aktionsfehler-Banner" "Speicher-/Export-/Bibliotheksfehler müssen bannerError nutzen"
 fi
 
+# Batch-Export-Abbruch: nach N Dateien startet kein weiteres Bild (#217)
+EC_DIR="$TMPDIR/export_cancel"; mkdir -p "$EC_DIR/in"
+for n in 1 2 3 4 5; do cp "$INPUT_PNG" "$EC_DIR/in/c$n.png"; done
+for limit in 2 0; do
+    EC_OUT=$("$BIN" export "$EC_DIR"/in/c*.png --format jpeg --output-dir "$EC_DIR/out$limit" --cancel-after $limit --json 2>/dev/null) || true
+    if [ "$(ls "$EC_DIR/out$limit" 2>/dev/null | wc -l | tr -d ' ')" = "$limit" ] && echo "$EC_OUT" | python3 -c "
+import sys,json; d=json.load(sys.stdin); n=$limit
+assert d=={'total':5,'written':n,'failed':0,'skipped':5-n}
+" 2>/dev/null; then
+        pass "export --cancel-after $limit ($limit geschrieben, Rest übersprungen)"
+    else
+        fail "export --cancel-after $limit" "$EC_OUT"
+    fi
+done
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

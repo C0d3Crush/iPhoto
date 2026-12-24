@@ -52,6 +52,15 @@ struct ExportResult {
     let total: Int
     let succeeded: Int
     let failed: [(filename: String, reason: String)]
+    var skipped = 0   // wegen Abbruch nicht begonnen
+}
+
+/// Thread-sicherer Abbruch-Schalter für den Batch-Export; laufende Dateien werden noch fertig geschrieben.
+final class ExportCancellation {
+    private let lock = NSLock()
+    private var cancelled = false
+    var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+    func cancel() { lock.lock(); cancelled = true; lock.unlock() }
 }
 
 struct ImageExporter {

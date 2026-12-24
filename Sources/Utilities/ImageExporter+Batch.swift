@@ -7,6 +7,8 @@ extension ImageExporter {
         to folderURL: URL,
         format: ExportFormat,
         quality: Double,
+        cancellation: ExportCancellation = ExportCancellation(),
+        maxConcurrent: Int = 4,
         adjustmentsProvider: @escaping (ImageDocument) -> AdjustmentState? = { _ in nil },
         progressHandler: @escaping (Int, Int) -> Void,
         completion: @escaping (ExportResult) -> Void
@@ -32,9 +34,9 @@ extension ImageExporter {
                 assignments.append((doc, folderURL.appendingPathComponent(candidate)))
             }
 
-            // Parallel encode — up to 4 concurrent decode+write operations.
+            // Parallel encode — up to `maxConcurrent` decode+write operations.
             let opQueue = OperationQueue()
-            opQueue.maxConcurrentOperationCount = 4
+            opQueue.maxConcurrentOperationCount = maxConcurrent
             opQueue.qualityOfService = .userInitiated
 
             let lock = NSLock()
@@ -45,6 +47,7 @@ extension ImageExporter {
             for pair in assignments {
                 let doc = pair.doc; let outURL = pair.outURL
                 opQueue.addOperation {
+                    guard !cancellation.isCancelled else { return }
                     var localOK = false
                     var localErr: (String, String)? = nil
                     do {
@@ -73,7 +76,7 @@ extension ImageExporter {
             opQueue.waitUntilAllOperationsAreFinished()
             Log.perf(String(format: "EXPORT %d Dateien %.0f ms (%d ok, %d fehler)",
                            total, Date().timeIntervalSince(exportStart) * 1000, succeeded, failed.count))
-            completion(ExportResult(total: total, succeeded: succeeded, failed: failed))
+            completion(ExportResult(total: total, succeeded: succeeded, failed: failed, skipped: total - doneCount))
         }
     }
 }
