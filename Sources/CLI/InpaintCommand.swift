@@ -46,8 +46,9 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
     }
 
     let config = InpaintProcessor.Config(
+        engine:         args.engine,
         cmtDirectory:   args.cmtPath,
-        checkpointPath: args.checkpointPath,
+        checkpointPath: args.checkpointPath ?? args.engine.defaultCheckpoint,
         python3Path:    args.pythonPath,
         timeout:        args.inpaintTimeout
     )
@@ -56,7 +57,7 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
         try InpaintProcessor.validateSetup(config: config)
     } catch {
         fputs("Fehler: Inpaint-Setup ungültig — \(error.localizedDescription)\n", stderr)
-        fputs("Tipp: CMT (Ko & Kim, ICCV 2023) mit demo.py, run_inpaint.sh und checkpoints/places2.pth nach ~/.iPhoto/CMT legen\n", stderr)
+        if args.engine == .cmt { fputs("Tipp: CMT (Ko & Kim, ICCV 2023) mit demo.py, run_inpaint.sh und checkpoints/places2.pth nach ~/.iPhoto/CMT legen\n", stderr) }
         return 1
     }
 

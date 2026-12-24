@@ -2,6 +2,16 @@
 
 ---
 
+## 1.146.0
+
+**Inpaint mit LaMa**
+
+- LaMa ist das neue Standardmodell und liefert sichtbar bessere Füllungen; CMT bleibt im Inpaint-Panel und per `--engine cmt` wählbar
+- Einmalig nötig: `big-lama.pt` nach `~/.iPhoto/LaMa/` legen
+- Die Qualitätssuite prüft Zielwerte auf echten Fotos (Abstand zum klassischen Füllen, LPIPS, Dauer)
+
+---
+
 ## 1.145.2
 
 **Doppelklick öffnet die Galerie**

@@ -20,6 +20,14 @@ final class InpaintState: ObservableObject {
     // Cancel closure to terminate the subprocess when clearing mid-run.
     var cancelProcess: (() -> Void)? = nil
 
+    var engine: InpaintProcessor.Engine {
+        get { UserDefaults.standard.string(forKey: "inpaint.engine").flatMap(InpaintProcessor.Engine.init) ?? .lama }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "inpaint.engine") }
+    }
+    var lamaModelPath: String {
+        get { UserDefaults.standard.string(forKey: "inpaint.lamaModelPath") ?? InpaintProcessor.defaultLaMaPath }
+        set { UserDefaults.standard.set(newValue, forKey: "inpaint.lamaModelPath") }
+    }
     var cmtDirectory: String {
         get { UserDefaults.standard.string(forKey: "inpaint.cmtDirectory") ?? InpaintProcessor.defaultCMTDirectory }
         set { UserDefaults.standard.set(newValue, forKey: "inpaint.cmtDirectory") }
@@ -61,11 +69,12 @@ extension ImageViewModel {
         inpaint.runURL    = url
         inpaint.isRunning    = true
         inpaint.errorMessage = nil
-        inpaint.statusMessage = "CMT läuft… (kann je nach GPU/CPU einige Minuten dauern)"
+        inpaint.statusMessage = "\(inpaint.engine.title) läuft… (auf der CPU etwa 10–30 s)"
 
         let config = InpaintProcessor.Config(
+            engine:         inpaint.engine,
             cmtDirectory:   inpaint.cmtDirectory,
-            checkpointPath: inpaint.checkpointPath,
+            checkpointPath: inpaint.engine == .lama ? inpaint.lamaModelPath : inpaint.checkpointPath,
             python3Path:    inpaint.python3Path
         )
 

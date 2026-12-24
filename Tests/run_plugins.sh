@@ -188,7 +188,7 @@ printf '#!/bin/sh\ncp "$6/inpaint.png" "$8/"\n' > "$FAKE_CMT/run_inpaint.sh"
 chmod +x "$FAKE_CMT/run_inpaint.sh"
 
 run_fake_inpaint() {
-    "$BIN" inpaint "$INPUT_PNG" --output "$INPAINT_OUT" --python /bin/sh \
+    "$BIN" inpaint "$INPUT_PNG" --output "$INPAINT_OUT" --engine cmt --python /bin/sh \
         --cmt "$FAKE_CMT" --checkpoint "$FAKE_CMT/checkpoints" "$@" 2>&1
 }
 
@@ -296,7 +296,7 @@ if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png" --output "$TMPDIR/fmt"
     pass "inpaint --format jpeg wird beachtet"
 else fail "inpaint --format" "$OUT"; fi
 OUT=$(CFFIXED_USER_HOME="$TMPDIR" "$BIN" inpaint "$INPUT_PNG" --output "$NAMED" --mask "$TMPDIR/mask_white.png" 2>&1) || true
-if echo "$OUT" | grep -qE "python3\.10|\.iPhoto/CMT"; then pass "inpaint Standardpfade wie in der App"
+if echo "$OUT" | grep -qE "python3\.10|\.iPhoto/LaMa/big-lama\.pt"; then pass "inpaint Standardpfade wie in der App"
 else fail "inpaint Standardpfade" "$OUT"; fi
 
 SAVE="$TMPDIR/save"
@@ -305,7 +305,7 @@ cp "$INPUT_PNG" "$SAVE/foto.png"
 sips -s format tiff "$INPUT_PNG" --out "$SAVE/scan.tif" >/dev/null
 sips -s format jpeg "$INPUT_PNG" --out "$SAVE/bild.jpg" >/dev/null
 save_inpaint() {
-    "$BIN" inpaint "$SAVE/$1" --mask "$TMPDIR/mask_white.png" --python /bin/sh \
+    "$BIN" inpaint "$SAVE/$1" --mask "$TMPDIR/mask_white.png" --engine cmt --python /bin/sh \
         --cmt "$FAKE_CMT" --checkpoint "$FAKE_CMT/checkpoints" 2>&1
 }
 if OUT=$(save_inpaint foto.png && save_inpaint foto.png) && [ -s "$SAVE/foto_inpaint.png" ] && [ -s "$SAVE/foto_inpaint_2.png" ]; then
@@ -324,7 +324,7 @@ raw = (b'\x00' + struct.pack('>HHH', 0x8034, 0x4056, 0x2078) * 4) * 4
 open(sys.argv[1], 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 4, 4, 16, 2, 0, 0, 0))
     + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
 EOF
-if OUT=$("$BIN" inpaint "$SAVE/tief.png" --mask "$TMPDIR/mask_top.png" --python /bin/sh \
+if OUT=$("$BIN" inpaint "$SAVE/tief.png" --mask "$TMPDIR/mask_top.png" --engine cmt --python /bin/sh \
         --cmt "$FAKE_CMT" --checkpoint "$FAKE_CMT/checkpoints" 2>&1) && python3 - "$SAVE/tief_inpaint.png" <<'EOF'
 import struct, sys, zlib
 d = open(sys.argv[1], 'rb').read()
@@ -384,6 +384,20 @@ PY
 if OUT=$("$BIN" export "$TMPDIR/tief.png" --format png --output "$TMPDIR/tief_out.png" 2>&1) && [ "$(xxd -s 24 -l 1 -p "$TMPDIR/tief_out.png")" = "10" ]; then
     pass "export PNG behält 16 Bit"
 else fail "export 16 Bit" "$OUT"; fi
+
+# inpaint LaMa (Standard) — Fake-Python kopiert das Bild als Ergebnis
+printf '#!/bin/sh\ncp "$3" "$5"\n' > "$TMPDIR/fake_python"; chmod +x "$TMPDIR/fake_python"
+touch "$TMPDIR/fake_lama.pt"
+run_lama() {
+    "$BIN" inpaint "$INPUT_PNG" --output "$TMPDIR/lama_out" --mask "$TMPDIR/mask_white.png" \
+        --python "$TMPDIR/fake_python" "$@" 2>&1
+}
+if OUT=$(run_lama --checkpoint "$TMPDIR/fake_lama.pt") && [ -s "$TMPDIR/lama_out.png" ]; then pass "inpaint ohne --engine nutzt LaMa"
+else fail "inpaint LaMa" "$OUT"; fi
+if OUT=$(run_lama --checkpoint /nichtexistent.pt); then fail "inpaint ohne LaMa-Modell" "Exitcode 0: $OUT"
+else echo "$OUT" | grep -q "big-lama.pt" && pass "inpaint fehlendes LaMa-Modell nennt die Download-Quelle" || fail "inpaint ohne LaMa-Modell" "$OUT"; fi
+if OUT=$(run_lama --engine nix); then fail "inpaint unbekannte Engine" "Exitcode 0: $OUT"
+else echo "$OUT" | grep -q "lama|cmt" && pass "inpaint lehnt unbekannte --engine ab" || fail "inpaint unbekannte Engine" "$OUT"; fi
 
 # inpaint --stroke — Striche ersetzen die Masken-PNG
 chmod +x "$FAKE_CMT/run_inpaint.sh"

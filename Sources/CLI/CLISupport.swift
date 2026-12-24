@@ -48,7 +48,8 @@ struct CLIArgs {
     // inpaint flags
     var pythonPath: String = InpaintProcessor.defaultPython3Path
     var cmtPath: String = InpaintProcessor.defaultCMTDirectory
-    var checkpointPath: String = InpaintProcessor.defaultCheckpointPath
+    var checkpointPath: String? = nil     // default depends on the engine
+    var engine: InpaintProcessor.Engine = .lama
     var maskPath: String? = nil
     var inpaintTimeout: Double = 300
     var strokes: [String] = []
@@ -175,6 +176,12 @@ func parseArgs(_ args: [String]) -> CLIArgs? {
             i += 1
             guard i < args.count, let v = Double(args[i]) else { fputs("Fehler: --highlight braucht eine Zahl\n", stderr); return nil }
             result.highlightThreshold = v
+        case "--engine":
+            i += 1
+            guard i < args.count, let e = InpaintProcessor.Engine(rawValue: args[i].lowercased()) else {
+                fputs("Fehler: --engine erlaubt: lama|cmt\n", stderr); return nil
+            }
+            result.engine = e
         case "--python":
             i += 1
             guard i < args.count else { fputs("Fehler: --python braucht einen Pfad\n", stderr); return nil }

@@ -6,6 +6,8 @@ struct InpaintPanel: View {
     @State private var cmtDir:   String = ""
     @State private var ckptPath: String = ""
     @State private var py3Path:  String = ""
+    @State private var lamaPath: String = ""
+    @State private var engine = InpaintProcessor.Engine.lama
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -41,15 +43,29 @@ struct InpaintPanel: View {
                 .font(.system(size: 11, design: .monospaced))
                 .textFieldStyle(RoundedBorderTextFieldStyle())
 
-            label("CMT-Verzeichnis")
-            TextField("~/.iPhoto/CMT", text: $cmtDir, onCommit: saveSettings)
-                .font(.system(size: 11, design: .monospaced))
-                .textFieldStyle(RoundedBorderTextFieldStyle())
+            label("Modell")
+            Picker("", selection: Binding(get: { engine }, set: { engine = $0; saveSettings() })) {
+                ForEach(InpaintProcessor.Engine.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(SegmentedPickerStyle())
+            .labelsHidden()
 
-            label("Checkpoint (.pth)")
-            TextField("~/.iPhoto/CMT/checkpoints/places2.pth", text: $ckptPath, onCommit: saveSettings)
-                .font(.system(size: 11, design: .monospaced))
-                .textFieldStyle(RoundedBorderTextFieldStyle())
+            if engine == .lama {
+                label("LaMa-Modell (.pt)")
+                TextField(InpaintProcessor.defaultLaMaPath, text: $lamaPath, onCommit: saveSettings)
+                    .font(.system(size: 11, design: .monospaced))
+                    .textFieldStyle(RoundedBorderTextFieldStyle())
+            } else {
+                label("CMT-Verzeichnis")
+                TextField("~/.iPhoto/CMT", text: $cmtDir, onCommit: saveSettings)
+                    .font(.system(size: 11, design: .monospaced))
+                    .textFieldStyle(RoundedBorderTextFieldStyle())
+
+                label("Checkpoint (.pth)")
+                TextField("~/.iPhoto/CMT/checkpoints/places2.pth", text: $ckptPath, onCommit: saveSettings)
+                    .font(.system(size: 11, design: .monospaced))
+                    .textFieldStyle(RoundedBorderTextFieldStyle())
+            }
         }
     }
 
@@ -199,11 +215,15 @@ struct InpaintPanel: View {
         cmtDir   = viewModel.inpaint.cmtDirectory
         ckptPath = viewModel.inpaint.checkpointPath
         py3Path  = viewModel.inpaint.python3Path
+        lamaPath = viewModel.inpaint.lamaModelPath
+        engine   = viewModel.inpaint.engine
     }
 
     private func saveSettings() {
         viewModel.inpaint.cmtDirectory   = cmtDir
         viewModel.inpaint.checkpointPath = ckptPath
         viewModel.inpaint.python3Path    = py3Path
+        viewModel.inpaint.lamaModelPath  = lamaPath
+        viewModel.inpaint.engine         = engine
     }
 }

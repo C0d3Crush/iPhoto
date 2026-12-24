@@ -9,10 +9,19 @@ struct InpaintProcessor {
     static let defaultCMTDirectory = "~/.iPhoto/CMT"
     static let defaultCheckpointPath = "~/.iPhoto/CMT/checkpoints/places2.pth"
     static let defaultPython3Path = "/usr/local/bin/python3.10"
+    static let defaultLaMaPath = "~/.iPhoto/LaMa/big-lama.pt"
+    static let lamaDownloadURL = "https://github.com/Sanster/models/releases/download/add_big_lama/big-lama.pt"
+
+    enum Engine: String, CaseIterable {
+        case lama, cmt
+        var title: String { self == .lama ? "LaMa" : "CMT" }
+        var defaultCheckpoint: String { self == .lama ? defaultLaMaPath : defaultCheckpointPath }
+    }
 
     struct Config {
+        var engine: Engine = .lama
         var cmtDirectory: String
-        var checkpointPath: String
+        var checkpointPath: String   // weights of the selected engine
         var python3Path: String
         var timeout: TimeInterval = 300
     }
@@ -22,6 +31,7 @@ struct InpaintProcessor {
         case cmtNotFound(String)
         case wrapperNotExecutable(String)
         case checkpointNotFound(String)
+        case lamaNotFound(String)
         case writeFailed
         case processExited(Int32, String)
         case resultNotFound
@@ -35,9 +45,11 @@ struct InpaintProcessor {
             case .wrapperNotExecutable(let p):
                 return "Startskript fehlt oder ist nicht ausführbar: \(p)\nAnlegen mit Inhalt '#!/bin/sh' + 'exec python3 demo.py \"$@\"', dann: chmod +x run_inpaint.sh"
             case .checkpointNotFound(let p): return "Checkpoint nicht gefunden: \(p)"
+            case .lamaNotFound(let p):
+                return "LaMa-Modell nicht gefunden: \(p)\nLaden von \(InpaintProcessor.lamaDownloadURL)"
             case .writeFailed:             return "Temporäre Dateien konnten nicht geschrieben werden"
-            case .processExited(let c, let e): return "CMT beendet (Code \(c)): \(e.isEmpty ? "kein Output" : e)"
-            case .timedOut(let s):         return "CMT nach \(Int(s)) s ohne Ergebnis abgebrochen"
+            case .processExited(let c, let e): return "Inpaint-Prozess beendet (Code \(c)): \(e.isEmpty ? "kein Output" : e)"
+            case .timedOut(let s):         return "Inpaint nach \(Int(s)) s ohne Ergebnis abgebrochen"
             case .resultNotFound:          return "Kein Ergebnis-Bild im Output-Verzeichnis"
             case .imageConversionFailed:   return "Ergebnis-Bild konnte nicht geladen werden"
             }
@@ -49,6 +61,12 @@ struct InpaintProcessor {
         let python = expand(config.python3Path)
         guard fm.fileExists(atPath: python) else { throw InpaintError.python3NotFound(python) }
 
+        let ckpt = expand(config.checkpointPath)
+        if config.engine == .lama {
+            guard fm.fileExists(atPath: ckpt) else { throw InpaintError.lamaNotFound(ckpt) }
+            return
+        }
+
         let cmtDir = expand(config.cmtDirectory)
         let demo = (cmtDir as NSString).appendingPathComponent("demo.py")
         guard fm.fileExists(atPath: demo) else { throw InpaintError.cmtNotFound(demo) }
@@ -56,7 +74,6 @@ struct InpaintProcessor {
         let script = (cmtDir as NSString).appendingPathComponent("run_inpaint.sh")
         guard fm.isExecutableFile(atPath: script) else { throw InpaintError.wrapperNotExecutable(script) }
 
-        let ckpt = expand(config.checkpointPath)
         guard fm.fileExists(atPath: ckpt) else { throw InpaintError.checkpointNotFound(ckpt) }
     }
 
@@ -91,8 +108,10 @@ struct InpaintProcessor {
         guard let prepared = prepare(mask: grayMask, width: image.width, height: image.height)
         else { throw InpaintError.imageConversionFailed }
         guard let crop = prepared.crop else { return image }   // nothing painted
+        // LaMa widens the mask itself; the pre-widened one only serves CMT's nearest-neighbour resize.
+        let modelMask = config.engine == .lama ? prepared.mask : prepared.modelMask
         guard let imageCrop = image.cropping(to: crop),
-              let maskCrop = prepared.modelMask.cropping(to: crop),
+              let maskCrop = modelMask.cropping(to: crop),
               savePNG(eightBit(imageCrop), to: imgDir.appendingPathComponent("inpaint.png")),
               savePNG(maskCrop, to: maskDir.appendingPathComponent("inpaint.png"))
         else { throw InpaintError.writeFailed }
@@ -101,20 +120,31 @@ struct InpaintProcessor {
         let python = expand(config.python3Path)
         let ckpt   = expand(config.checkpointPath)
 
-        let wrapperScript = (cmtDir as NSString).appendingPathComponent("run_inpaint.sh")
-
         let task = Process()
-        task.executableURL = URL(fileURLWithPath: wrapperScript)
-        task.currentDirectoryURL = URL(fileURLWithPath: cmtDir)
-        task.arguments = [
-            "--ckpt",        ckpt,
-            "--img_path",    imgDir.path,
-            "--mask_path",   maskDir.path,
-            "--output_path", outDir.path
-        ]
+        switch config.engine {
+        case .lama:
+            let script = tmp.appendingPathComponent("lama.py")
+            try lamaScript.write(to: script, atomically: true, encoding: .utf8)
+            task.executableURL = URL(fileURLWithPath: python)
+            task.arguments = [
+                script.path, ckpt,
+                imgDir.appendingPathComponent("inpaint.png").path,
+                maskDir.appendingPathComponent("inpaint.png").path,
+                outDir.appendingPathComponent("inpaint.png").path
+            ]
+        case .cmt:
+            task.executableURL = URL(fileURLWithPath: (cmtDir as NSString).appendingPathComponent("run_inpaint.sh"))
+            task.currentDirectoryURL = URL(fileURLWithPath: cmtDir)
+            task.arguments = [
+                "--ckpt",        ckpt,
+                "--img_path",    imgDir.path,
+                "--mask_path",   maskDir.path,
+                "--output_path", outDir.path
+            ]
+        }
 
         // A file instead of pipes: nothing can block, even if a grandchild keeps the handle open.
-        let logURL = tmp.appendingPathComponent("cmt.log")
+        let logURL = tmp.appendingPathComponent("inpaint.log")
         guard fm.createFile(atPath: logURL.path, contents: nil) else { throw InpaintError.writeFailed }
         let log = try FileHandle(forWritingTo: logURL)
         task.standardError  = log
@@ -148,12 +178,34 @@ struct InpaintProcessor {
               let result = CGImageSourceCreateImageAtIndex(src, 0, nil)
         else { throw InpaintError.imageConversionFailed }
 
-        // CMT works at 256×256, so only its masked pixels may replace the original.
+        // Both models work on a downscaled crop, so only its masked pixels may replace the original.
         guard let composed = composite(result, at: crop, onto: image, mask: prepared.mask)
         else { throw InpaintError.imageConversionFailed }
         logPhase("composite")
         return composed
     }
+
+    // 512 px keeps an edit under 10 s on CPU; 1024 px is sharper on strokes but takes 20 s.
+    private static let lamaScript = """
+    import sys, cv2, numpy as np, torch
+    model, img_path, mask_path, out_path = sys.argv[1:5]
+    img = cv2.imread(img_path)
+    mask = cv2.imread(mask_path, 0)
+    h, w = mask.shape
+    scale = min(1.0, 512 / max(w, h))
+    size = tuple(max(int(round(v * scale / 8)) * 8, 64) for v in (w, h))
+    if scale < 1:
+        mask = cv2.dilate(mask, np.ones((5, 5), np.uint8))
+    small = cv2.resize(img, size, interpolation=cv2.INTER_AREA)
+    hole = cv2.resize(mask, size, interpolation=cv2.INTER_AREA) > 0
+    x = torch.from_numpy(small[..., ::-1].copy()).permute(2, 0, 1)[None].float() / 255
+    m = torch.from_numpy(hole.astype(np.float32))[None, None]
+    net = torch.jit.load(model, map_location="cpu").eval()
+    with torch.no_grad():
+        y = net(x, m)[0].permute(1, 2, 0).numpy()[..., ::-1]
+    y = cv2.resize(np.clip(y * 255, 0, 255).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+    cv2.imwrite(out_path, np.clip(y, 0, 255).round().astype(np.uint8))
+    """
 
     // MARK: - Helpers
 
@@ -176,7 +228,7 @@ struct InpaintProcessor {
         return (url, format)
     }
 
-    /// Mask at image size, the widened mask for the model, and the square region CMT gets to see.
+    /// Mask at image size, the widened mask for the model, and the square region the model gets to see.
     private static func prepare(mask: CGImage, width w: Int, height h: Int)
         -> (mask: CGImage, modelMask: CGImage, crop: CGRect?)? {
         let gray = CGColorSpaceCreateDeviceGray()
@@ -230,7 +282,7 @@ struct InpaintProcessor {
         else { return nil }
         ctx.draw(original, in: rect)
         ctx.clip(to: rect, mask: mask)
-        // demo.py ignores color profiles: its values are still in the original's space.
+        // The Python side ignores color profiles: its values are still in the original's space.
         // cropping(to:) counts from the top, the context from the bottom.
         let target = CGRect(x: crop.minX, y: rect.height - crop.maxY,
                             width: crop.width, height: crop.height)

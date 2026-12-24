@@ -3,7 +3,14 @@ import glob, os, subprocess, sys, tempfile, time
 import cv2
 import numpy as np
 
-cli, cmt, ckpt, python = sys.argv[1:5]
+cli, cmt, ckpt, python, engine, lama, photo_dir = sys.argv[1:8]
+engine_args = ["--engine", engine, "--checkpoint", lama if engine == "lama" else ckpt, "--cmt", cmt]
+
+try:  # optional perceptual metric: pip install lpips
+    import torch, lpips
+    perceptual = lpips.LPIPS(net="alex", spatial=True, verbose=False)
+except ImportError:
+    perceptual = None
 tmp = tempfile.mkdtemp(prefix="inpaint_suite_")
 failures = 0
 
@@ -72,9 +79,41 @@ def masks(h, w):
     return [("blob", blob), ("stroke", stroke), ("thin", thin)]
 
 
-scores = []
-for name, gt in synthetic() + external():
-    for kind, mask in masks(*gt.shape[:2]):
+def lpips_hole(res, gt, mask):
+    """Perceptual distance inside the hole, on a crop twice the mask size."""
+    ys, xs = np.nonzero(mask)
+    h, w = mask.shape
+    side = max(2 * max(np.ptp(xs) + 1, np.ptp(ys) + 1), 256)
+    cw, ch = min(side, w), min(side, h)
+    x = min(max((xs.min() + xs.max() + 1 - cw) // 2, 0), w - cw)
+    y = min(max((ys.min() + ys.max() + 1 - ch) // 2, 0), h - ch)
+    scale = min(1.0, 1024 / max(cw, ch))
+    size = (int(cw * scale), int(ch * scale))
+
+    def tensor(im):
+        small = cv2.resize(im[y:y + ch, x:x + cw], size, interpolation=cv2.INTER_AREA)
+        return torch.from_numpy(small[..., ::-1].copy()).permute(2, 0, 1)[None].float() / 127.5 - 1
+
+    with torch.no_grad():
+        dist = perceptual(tensor(res), tensor(gt))[0, 0].numpy()
+    hole = cv2.resize(mask[y:y + ch, x:x + cw], size, interpolation=cv2.INTER_NEAREST) > 0
+    return float(dist[hole].mean())
+
+
+def photos():
+    return [(os.path.basename(p), cv2.imread(p)) for p in sorted(glob.glob(os.path.join(photo_dir, "*.png")))]
+
+
+def photo_masks(h, w):
+    small = np.zeros((h, w), np.uint8)
+    cv2.circle(small, (w // 2, h // 2), min(h, w) // 25, 255, -1)
+    return [("object", small)] + masks(h, w)
+
+
+scores, targets = [], []
+cases = [(n, g, masks, False) for n, g in synthetic() + external()] + [(n, g, photo_masks, True) for n, g in photos()]
+for name, gt, make_masks, is_photo in cases:
+    for kind, mask in make_masks(*gt.shape[:2]):
         case = "%s/%s" % (name, kind)
         hole = mask > 0
         damaged = gt.copy()
@@ -85,8 +124,8 @@ for name, gt in synthetic() + external():
         if os.path.exists(out + ".png"):
             os.remove(out + ".png")
         start = time.time()
-        run = subprocess.run([cli, "inpaint", src, "--mask", msk, "--output", out, "--cmt", cmt,
-                              "--checkpoint", ckpt, "--python", python], capture_output=True, text=True)
+        run = subprocess.run([cli, "inpaint", src, "--mask", msk, "--output", out, "--python", python]
+                             + engine_args, capture_output=True, text=True)
         secs = time.time() - start
         res = cv2.imread(out + ".png")
         if run.returncode != 0 or res is None:
@@ -100,7 +139,9 @@ for name, gt in synthetic() + external():
         ns = cv2.inpaint(damaged, mask, 3, cv2.INPAINT_NS)
         cmt_db, mean_db, ns_db = (psnr(x, gt, hole) for x in (res, mean_fill, ns))
         scores.append((cmt_db, mean_db, ns_db))
-        print("%-22s %5.1f%% Loch | PSNR Loch CMT %5.2f  Mean %5.2f  NS %5.2f | gesamt %5.2f | "
+        if is_photo:
+            targets.append((cmt_db - ns_db, secs, lpips_hole(res, gt, mask) if perceptual else 0.0))
+        print("%-22s %5.1f%% Loch | PSNR Loch Modell %5.2f  Mean %5.2f  NS %5.2f | gesamt %5.2f | "
               "SSIM %.3f | KL %.3f | %.1fs" % (case, 100 * hole.mean(), cmt_db, mean_db, ns_db,
                                               psnr(res, gt), ssim(res, gt, hole), kl(res, hole), secs))
         outside = int(np.abs(res.astype(int) - damaged.astype(int))[~hole].max())
@@ -111,9 +152,20 @@ for name, gt in synthetic() + external():
 
 if scores:
     cmt_avg, mean_avg, ns_avg = np.mean(scores, axis=0)
-    print("\nMittel PSNR im Loch: CMT %.2f dB | Mean-Fill %.2f dB | Navier-Stokes %.2f dB"
+    print("\nMittel PSNR im Loch: Modell %.2f dB | Mean-Fill %.2f dB | Navier-Stokes %.2f dB"
           % (cmt_avg, mean_avg, ns_avg))
-    check(cmt_avg >= mean_avg, "CMT im Mittel mindestens so gut wie Mean-Fill",
+    check(cmt_avg >= mean_avg, "Modell im Mittel mindestens so gut wie Mean-Fill",
           "%.2f < %.2f dB" % (cmt_avg, mean_avg))
+if targets:
+    lead, secs, dist = np.array(targets).T
+    print("\nZiele auf %d Foto-Fällen (%s):" % (len(targets), engine))
+    check(lead.mean() >= 2.0, "mindestens 2 dB vor Navier-Stokes (%.2f dB)" % lead.mean(), "zu wenig")
+    check(np.median(secs) <= 10.0, "Median je Bearbeitung höchstens 10 s (%.1f s)" % np.median(secs), "zu langsam")
+    if perceptual:
+        check(dist.mean() <= 0.30, "LPIPS im Loch höchstens 0,30 (%.3f)" % dist.mean(), "zu unähnlich")
+    else:
+        print("  SKIP: LPIPS (pip install lpips)")
+else:
+    print("\nSKIP: Foto-Ziele (keine Fotos gefunden)")
 print("\nErgebnis: %d fehlgeschlagen" % failures)
 sys.exit(1 if failures else 0)

@@ -130,7 +130,7 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `ImageViewModel+People.swift` | Gesichtserkennung, Clustering, Namen |
 | `ImageViewModel+SmartFolders.swift` | Smart-Folder-Abfragen + Sync |
 | `ImageViewModel+HDR.swift` | HDR-Merge-Workflow |
-| `ImageViewModel+Inpaint.swift` | KI-Inpainting (Python/CMT-Bridge) |
+| `ImageViewModel+Inpaint.swift` | KI-Inpainting (Python-Bridge zu LaMa/CMT) |
 | `ImageViewModel+Compare.swift` | Side-by-Side-Vergleich |
 | `ImageViewModel+Backup.swift` | Backup-Einstellungen + Ausführung |
 | `ImageViewModel+Context.swift` | Kontextmenü-Aktionen |
@@ -223,7 +223,7 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `AppConfig.swift` | Key-Value-Konfigurationsdatei (`config.json`) |
 | `ProjectStore.swift` | Projekte laden/speichern (`projects.json`), zuletzt geöffnetes Projekt |
 | `PluginStore.swift` | Plugin-Verzeichnis einlesen, laden, auflisten |
-| `InpaintProcessor.swift` | Bridge zu Python/CMT-Inpainting-Skript |
+| `InpaintProcessor.swift` | Bridge zu Python: LaMa (Standard) oder CMT |
 | `LensFilters.swift` | Vignette + Verzeichnung via CoreImage |
 | `GridZoom.swift` | Feste Thumbnail-Stufen für Slider und Pinch im Raster |
 | `HotPixelCharts.swift` | Rendert die Diagramme der Hotpixel-Analyse |
@@ -489,7 +489,7 @@ iphoto-cli motif remove <tag> [--dry-run] [--json]
 
 # Weitere
 iphoto-cli hdr <ordner> --output-dir <ziel> [--json]
-iphoto-cli inpaint <datei> --mask <png> [--output <ziel>] [--python ...] [--cmt ...] [--checkpoint ...] [--timeout s] [--json]
+iphoto-cli inpaint <datei> --mask <png> [--output <ziel>] [--engine lama|cmt] [--python ...] [--checkpoint ...] [--cmt ...] [--timeout s] [--json]
 iphoto-cli query filters|parse|run [<suchtext>] [--blur-threshold N] [--include-trashed] [--json]
 iphoto-cli stack list|query [<bildpfad>] [--json]
 iphoto-cli trash list|mark|mark-rejected|restore|empty [--json]

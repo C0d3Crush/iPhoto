@@ -169,10 +169,14 @@ Kein Snapshot-Test — es wird nur "startet ohne Crash" verifiziert, nicht Pixel
 
 ## run_inpaint.sh
 
-Setup (App und CLI nutzen dieselben Standardpfade): CMT (Ko & Kim, ICCV 2023) mit `demo.py` nach `~/.iPhoto/CMT`, Checkpoint als `checkpoints/places2.pth` darin, dazu ein ausführbares `run_inpaint.sh` (`#!/bin/sh` + `exec python3 demo.py "$@"`).
+Setup (App und CLI nutzen dieselben Standardpfade): Python 3.10 mit `torch`, `cv2`, `numpy`.
 
-Läuft mit dem echten CMT-Modell (nicht in CI, SKIP ohne Installation). Bekannte Pixel werden verdeckt und mit dem Original verglichen.
+- **LaMa (Standard):** [big-lama.pt](https://github.com/Sanster/models/releases/download/add_big_lama/big-lama.pt) nach `~/.iPhoto/LaMa/big-lama.pt`.
+- **CMT (wählbar):** CMT (Ko & Kim, ICCV 2023) mit `demo.py` nach `~/.iPhoto/CMT`, Checkpoint als `checkpoints/places2.pth` darin, dazu ein ausführbares `run_inpaint.sh` (`#!/bin/sh` + `exec python3 demo.py "$@"`).
+
+Läuft mit dem echten Modell (nicht in CI, SKIP ohne Installation; `INPAINT_ENGINE=cmt` testet CMT). Bekannte Pixel werden verdeckt und mit dem Original verglichen.
 
 - FAIL: Pixel außerhalb der Maske geändert, verdecktes Objekt zu ≥ 5 % noch sichtbar, oder mittleres Loch-PSNR unter Mean-Fill.
+- FAIL auf den zehn macOS-Schreibtischbildern (3000 px, vier Maskenformen): weniger als 2 dB vor Navier-Stokes, Median über 10 s je Bearbeitung, oder LPIPS im Loch über 0,30 (braucht `pip install lpips`, sonst SKIP).
 - Nur Bericht: PSNR (Loch und gesamt) gegen Mean-Fill und Navier-Stokes, SSIM, KL (Helligkeit Loch gegen Umgebung).
 - Eigene Bilder: `INPAINT_IMAGES=<ordner> ./Tests/run_inpaint.sh`

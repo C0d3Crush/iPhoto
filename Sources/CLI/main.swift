@@ -29,7 +29,7 @@ func printUsage() {
       iphoto-cli preset import <datei.iphotorecipe> [--json]
       iphoto-cli preset delete <name>
       iphoto-cli analyse <datei|ordner> [--json] [--blur-threshold N] [--shadow N] [--highlight N]
-      iphoto-cli inpaint <datei> (--mask <png> | --stroke radius:x,y[;x,y…] …) [--output <ziel>] [--python /usr/local/bin/python3.10] [--cmt ~/.iPhoto/CMT] [--checkpoint ~/.iPhoto/CMT/checkpoints/places2.pth] [--format jpeg|png|tiff|heif] [--quality 0.0-1.0] [--timeout 300]
+      iphoto-cli inpaint <datei> (--mask <png> | --stroke radius:x,y[;x,y…] …) [--output <ziel>] [--engine lama|cmt] [--python /usr/local/bin/python3.10] [--checkpoint <modell>] [--cmt ~/.iPhoto/CMT] [--format jpeg|png|tiff|heif] [--quality 0.0-1.0] [--timeout 300]
       iphoto-cli plugins list [--json]
       iphoto-cli plugins dir
       iphoto-cli plugins status [--json]
@@ -205,7 +205,7 @@ func printUsage() {
     adjust:   Wendet Bildanpassungen an und exportiert das Ergebnis
     preset:   Zeigt Built-in-Presets oder wendet einen an
     analyse:  Analysiert Schärfe und Belichtung (Blur + Exposure)
-    inpaint:  KI-basiertes Inpainting via CMT (benötigt Python + CMT-Installation); --json
+    inpaint:  KI-basiertes Inpainting via LaMa (Standard) oder CMT (benötigt Python mit torch, cv2 und das Modell); --json
     plugins:  Listet installierte Plugins/Panels auf oder zeigt den Plugin-Ordner; dir --json; status/enable/disable schalten Panels an/aus
     album:    Alben erstellen, bearbeiten, umbenennen, Bilder hinzufügen/entfernen, in Ordner exportieren
     quality:  Qualitätsanalyse (Blur, Belichtung, Closed-Eye) scannen und lesen; list --sort blur|rating|elo
