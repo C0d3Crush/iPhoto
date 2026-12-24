@@ -176,6 +176,8 @@ CLI_SOURCES="\
     $ROOT/Sources/Models/Preset.swift \
     $ROOT/Sources/Models/EventGrouping.swift \
     $ROOT/Sources/Models/ThumbnailDescription.swift \
+    $ROOT/Sources/Models/ShortcutCatalog.swift \
+    $ROOT/Sources/CLI/ShortcutsCommand.swift \
     $ROOT/Sources/Models/ImageDocument.swift \
     $ROOT/Sources/Models/DetectedVolume.swift \
     $ROOT/Sources/Models/WatchedFolder.swift \

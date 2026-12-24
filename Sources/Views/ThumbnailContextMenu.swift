@@ -171,17 +171,16 @@ struct ThumbnailContextMenu: View {
     }
 
     @ViewBuilder private var colorLabelSection: some View {
-        colorLabelButton(.red,    name: "Rot",        shortcut: "R")
-        colorLabelButton(.yellow, name: "Gelb",       shortcut: "Y")
-        colorLabelButton(.green,  name: "Grün",       shortcut: "G")
-        colorLabelButton(.blue,   name: "Blau",       shortcut: "B")
+        colorLabelButton(.red,    name: "Rot",        shortcut: "6")
+        colorLabelButton(.yellow, name: "Gelb",       shortcut: "7")
+        colorLabelButton(.green,  name: "Grün",       shortcut: "8")
+        colorLabelButton(.blue,   name: "Blau",       shortcut: "9")
         Button {
             vm.setColorLabel(.none, for: doc)
         } label: {
-            mItem("Kein Label", shortcut: "L",
+            mItem("Kein Label",
                   icon: doc.colorLabel == .none ? "checkmark" : nil)
         }
-        .keyboardShortcut("l", modifiers: [])
     }
 
     private func colorLabelButton(_ label: ColorLabel, name: String, shortcut: String) -> some View {
@@ -191,7 +190,7 @@ struct ThumbnailContextMenu: View {
             mItem(name, shortcut: shortcut,
                   icon: doc.colorLabel == label ? "checkmark" : nil)
         }
-        .keyboardShortcut(KeyEquivalent(shortcut.lowercased().first ?? "?"), modifiers: [])
+        .keyboardShortcut(KeyEquivalent(Character(shortcut)), modifiers: [])
     }
 
     @ViewBuilder private var qualityOverrideSection: some View {

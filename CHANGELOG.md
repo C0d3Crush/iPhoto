@@ -2,6 +2,17 @@
 
 ---
 
+## 1.145.0
+
+**Kürzelübersicht im Hilfe-Menü**
+
+- „Tastenkürzel…“ im Hilfe-Menü zeigt alle Kürzel, auch Pfeiltasten, Vergleichsmodus und Original-Ansicht
+- Die Farblabel-Tasten werden in Übersicht und Kontextmenü richtig als 6–9 angezeigt (vorher R/Y/G/B/L)
+- Tooltips für Original-Ansicht und Vor/Zurück nennen die Taste
+- CLI: `iphoto-cli shortcuts [--json]`
+
+---
+
 ## 1.144.0
 
 **Bewertungs- und Label-Kürzel in der Menüleiste**

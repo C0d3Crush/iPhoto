@@ -75,6 +75,9 @@ struct iPhotoApp: App {
                 .keyboardShortcut("z", modifiers: [.command, .shift])
             }
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .help) {
+                Button("Tastenkürzel…") { ShortcutsWindow.show() }
+            }
             CommandMenu("Markieren") {
                 Button("Als Pick markieren") {
                     NotificationCenter.default.post(name: .flagPickRequested, object: nil)
@@ -177,6 +180,23 @@ struct iPhotoApp: App {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             showWhatsNew = true
         }
+    }
+}
+
+// Fenster und Inhalt entstehen erst beim ersten Öffnen.
+enum ShortcutsWindow {
+    private static var window: NSWindow?
+
+    static func show() {
+        if window == nil {
+            let w = NSWindow(contentViewController: NSHostingController(
+                rootView: ShortcutsTab().frame(width: 520, height: 500)))
+            w.title = "Tastenkürzel"
+            w.isReleasedWhenClosed = false
+            w.center()
+            window = w
+        }
+        window?.makeKeyAndOrderFront(nil)
     }
 }
 

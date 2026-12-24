@@ -145,13 +145,13 @@ struct ContentView: View {
                         Image(systemName: "chevron.left")
                     }
                     .disabled(!viewModel.collection.hasPrevious)
-                    .help("Vorheriges Bild")
+                    .help("Vorheriges Bild (⌘←)")
 
                     Button(action: { viewModel.next() }) {
                         Image(systemName: "chevron.right")
                     }
                     .disabled(!viewModel.collection.hasNext)
-                    .help("Nächstes Bild")
+                    .help("Nächstes Bild (→)")
                 }
             }
 

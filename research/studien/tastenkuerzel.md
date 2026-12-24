@@ -14,7 +14,7 @@
 |---|---|---|
 | Eindeutige Belegung | teilweise (⌘I doppelt) | #228 |
 | Kürzel in der Menüleiste sichtbar | teilweise (Sterne, Farblabel, Original fehlen) | #229 |
-| Übersicht und Tooltips | teilweise (keine Übersicht gefunden) | #230 |
+| Übersicht und Tooltips | erfüllt seit 1.145.0 (Korrektur: eine Übersicht gab es bereits in den Einstellungen, mit falschen Farblabel-Tasten) | #230 |
 | Einfache Tasten für häufige Aktionen | erfüllt (P, X, 0–9) | – |
 | Aktive Lernhilfen (Audio, gesperrte Menüs) | nicht relevant (stört den Arbeitsfluss; eigene Einschätzung) | – |
 

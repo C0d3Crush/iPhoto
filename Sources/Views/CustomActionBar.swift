@@ -21,7 +21,7 @@ enum ActionBarItem: String, CaseIterable, Hashable {
     var helpText: String {
         switch self {
         case .sort:        return "Sortierung"
-        case .eye:         return "Original / Anpassungen"
+        case .eye:         return "Original / Anpassungen (\\)"
         case .rotateLeft:  return "90° links drehen (⌘[)"
         case .rotateRight: return "90° rechts drehen (⌘])"
         case .zoomOut:     return "Verkleinern (⌘−)"

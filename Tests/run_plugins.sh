@@ -5130,6 +5130,25 @@ else
     fail "Löschen umkehrbar" "Papierkorb oder Rückgängig fehlt"
 fi
 
+echo "--- SHORTCUTS ---"
+SC_EXIT=0
+SC_OUT=$("$BIN" shortcuts --json 2>&1) || SC_EXIT=$?
+if [ $SC_EXIT -eq 0 ] && echo "$SC_OUT" | python3 -c "
+import sys,json
+g={x['category']:{e['action']:e['keys'] for e in x['entries']} for x in json.load(sys.stdin)['groups']}
+assert [g['Farblabel'][k] for k in ['Label Rot','Label Gelb','Label Grün','Label Blau']]==['6','7','8','9']
+assert g['Zoom und Ansicht']['Original ein-/ausblenden']==chr(92)
+assert g['Vergleichsmodus']['Gleich gut']=='↑'
+" 2>/dev/null; then
+    pass "shortcuts --json (Tasten des Monitors gelistet)"
+else
+    fail "shortcuts --json" "Exit $SC_EXIT: $SC_OUT"
+fi
+
+SC_EXIT=0
+"$BIN" shortcuts --bogus > /dev/null 2>&1 || SC_EXIT=$?
+if [ $SC_EXIT -ne 0 ]; then pass "shortcuts --bogus (→ Fehler)"; else fail "shortcuts --bogus" "Exit 0"; fi
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

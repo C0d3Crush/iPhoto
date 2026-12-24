@@ -15,6 +15,7 @@ func printUsage() {
       iphoto-cli hdr <ordner> --output-dir <ziel>
       iphoto-cli info <eingabe> [--json]
       iphoto-cli hotpixel <ordner> [--output-dir <ziel>] [--json]
+      iphoto-cli shortcuts [--json]
       iphoto-cli rating <datei> [--set 0-5] [--flag pick|reject|none] [--color red|yellow|green|blue|none] [--remove] [--json]
       iphoto-cli adjust <datei> --output <ziel> [--format jpeg|png|tiff|heif] [--quality 0.9]
                         [--exposure N] [--brightness N] [--contrast N] [--saturation N]
@@ -332,6 +333,9 @@ if firstArg == "config" {
 }
 if firstArg == "cache" {
     exit(runCache(Array(rawArgs.dropFirst(2))))
+}
+if firstArg == "shortcuts" {
+    exit(runShortcuts(Array(rawArgs.dropFirst(2))))
 }
 if firstArg == "project" {
     exit(runProject(Array(rawArgs.dropFirst(2))))

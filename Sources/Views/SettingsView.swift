@@ -680,74 +680,22 @@ private struct BackupSettingsTab: View {
 
 struct ShortcutsTab: View {
     @AppStorage(AppConfig.autoAdvanceKey) private var autoAdvance = false
-    struct ShortcutEntry: Identifiable {
-        let id = UUID()
-        let action: String
-        let shortcut: String
-        let category: String
-    }
-
-    private let entries: [ShortcutEntry] = [
-        // Navigation
-        ShortcutEntry(action: "Nächstes Bild",         shortcut: "→",       category: "Navigation"),
-        ShortcutEntry(action: "Vorheriges Bild",        shortcut: "←",       category: "Navigation"),
-        ShortcutEntry(action: "Importieren",            shortcut: "⌘I",      category: "Navigation"),
-        ShortcutEntry(action: "Exportieren",            shortcut: "⌘E",      category: "Navigation"),
-        ShortcutEntry(action: "Ansicht wählen",         shortcut: "⌘M",      category: "Navigation"),
-        ShortcutEntry(action: "Inspector ein-/ausblenden", shortcut: "⌥⌘I",  category: "Navigation"),
-        // Zoom
-        ShortcutEntry(action: "Vergrößern",             shortcut: "⌘=",      category: "Zoom"),
-        ShortcutEntry(action: "Verkleinern",            shortcut: "⌘−",      category: "Zoom"),
-        ShortcutEntry(action: "Originalgröße",          shortcut: "⌘0",      category: "Zoom"),
-        // Drehen
-        ShortcutEntry(action: "90° links drehen",       shortcut: "⌘[",      category: "Drehen"),
-        ShortcutEntry(action: "90° rechts drehen",      shortcut: "⌘]",      category: "Drehen"),
-        // Bewertung
-        ShortcutEntry(action: "Als Pick markieren",     shortcut: "P",       category: "Bewertung"),
-        ShortcutEntry(action: "Als Abgelehnt markieren",shortcut: "X",       category: "Bewertung"),
-        ShortcutEntry(action: "Bewertung 1–5",          shortcut: "1 – 5",   category: "Bewertung"),
-        ShortcutEntry(action: "Bewertung entfernen",    shortcut: "0",       category: "Bewertung"),
-        // Farblabels
-        ShortcutEntry(action: "Label Rot",              shortcut: "R",       category: "Farblabel"),
-        ShortcutEntry(action: "Label Gelb",             shortcut: "Y",       category: "Farblabel"),
-        ShortcutEntry(action: "Label Grün",             shortcut: "G",       category: "Farblabel"),
-        ShortcutEntry(action: "Label Blau",             shortcut: "B",       category: "Farblabel"),
-        ShortcutEntry(action: "Kein Label",             shortcut: "L",       category: "Farblabel"),
-        // Datei
-        ShortcutEntry(action: "In Papierkorb",          shortcut: "⌘⌫",     category: "Datei"),
-        ShortcutEntry(action: "Im Finder zeigen",       shortcut: "⌘R",      category: "Datei"),
-        ShortcutEntry(action: "Alle entfernen",         shortcut: "⌘⇧D",     category: "Datei"),
-        // Speicher
-        ShortcutEntry(action: "Als Backup sichern",     shortcut: "⌘B",      category: "Speicher"),
-        ShortcutEntry(action: "Papierkorb leeren",      shortcut: "⌘⇧⌫",    category: "Speicher"),
-        ShortcutEntry(action: "Duplikate prüfen",       shortcut: "⌘⇧U",     category: "Speicher"),
-        ShortcutEntry(action: "Backup-Ordner öffnen",   shortcut: "⌘⇧K",     category: "Speicher"),
-        // Bearbeiten
-        ShortcutEntry(action: "Rückgängig",             shortcut: "⌘Z",      category: "Bearbeiten"),
-        ShortcutEntry(action: "Wiederholen",            shortcut: "⌘⇧Z",     category: "Bearbeiten"),
-    ]
-
-    private var categories: [String] {
-        var seen = Set<String>()
-        return entries.compactMap { seen.insert($0.category).inserted ? $0.category : nil }
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Toggle("Nach Bewerten/Markieren (0–9, P, X) zum nächsten Bild springen", isOn: $autoAdvance)
-                ForEach(categories, id: \.self) { cat in
+                ForEach(ShortcutCatalog.groups, id: \.category) { group in
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(cat)
+                        Text(group.category)
                             .font(.headline)
                             .padding(.bottom, 6)
                         VStack(spacing: 0) {
-                            ForEach(entries.filter { $0.category == cat }) { entry in
+                            ForEach(group.entries, id: \.action) { entry in
                                 HStack {
                                     Text(entry.action)
                                         .font(.body)
                                     Spacer()
-                                    Text(entry.shortcut)
+                                    Text(entry.keys)
                                         .font(.system(.body, design: .monospaced))
                                         .foregroundColor(.secondary)
                                         .padding(.horizontal, 8)
