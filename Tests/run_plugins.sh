@@ -5045,6 +5045,26 @@ assert d=={'total':5,'written':n,'failed':0,'skipped':5-n}
     fi
 done
 
+# Papierkorb ist umkehrbar: kein modaler Dialog, dafür Rückgängig-Hinweis (#220)
+TN_DB="$TMPDIR/trash_notice.db"
+tn() { IPHOTO_CATALOG_DB="$TN_DB" "$BIN" trash "$@"; }
+tn mark /tmp/tn_a.jpg /tmp/tn_b.jpg > /dev/null 2>&1 || true
+TN_BEFORE=$(tn list --json 2>/dev/null | grep -c "tn_") || true
+tn restore /tmp/tn_a.jpg > /dev/null 2>&1 || true
+TN_AFTER=$(tn list 2>/dev/null) || true
+if [ "$TN_BEFORE" -ge 1 ] && ! echo "$TN_AFTER" | grep -q "tn_a" && echo "$TN_AFTER" | grep -q "tn_b"; then
+    pass "trash mark + restore (nur das gewählte Bild zurück)"
+else
+    fail "trash mark + restore" "$TN_AFTER"
+fi
+if ! grep -q 'In den Papierkorb\|"In Papierkorb"' "$ROOT/Sources/ViewModels/ImageViewModel+Selection.swift" \
+   && grep -q 'showTrashNotice(count:' "$ROOT/Sources/ViewModels/ImageViewModel+Selection.swift" \
+   && grep -q 'overlay(trashHint' "$ROOT/Sources/Views/ContentView.swift"; then
+    pass "Papierkorb ohne Dialog, mit Rückgängig-Hinweis"
+else
+    fail "Papierkorb-Hinweis" "Dialog noch vorhanden oder Hinweis fehlt"
+fi
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

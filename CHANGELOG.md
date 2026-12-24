@@ -2,6 +2,16 @@
 
 ---
 
+## 1.140.0
+
+**Papierkorb ohne Rückfrage, mit „Rückgängig“**
+
+- Verschieben in den iPhoto-Papierkorb fragt nicht mehr modal nach, sondern zeigt einen Hinweis mit „Rückgängig“ – in Haupt- und Analyse-Ansichten gleich
+- Nach dem Wiederherstellen aktualisieren sich die Analyse-Ansichten
+- Endgültiges Löschen fragt weiterhin nach; Pick-Schutz bleibt
+
+---
+
 ## 1.139.2
 
 **Export lässt sich wirklich abbrechen**

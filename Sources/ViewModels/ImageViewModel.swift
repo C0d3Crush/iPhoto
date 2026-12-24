@@ -3,6 +3,11 @@ import Combine
 import AppKit
 import CoreImage
 
+struct TrashNotice {
+    let id = UUID()
+    let count: Int
+}
+
 class ImageViewModel: ObservableObject {
 
     // MARK: - Published state
@@ -17,6 +22,7 @@ class ImageViewModel: ObservableObject {
     @Published var errorMessage: String? = nil                   { didSet { dispatchPrecondition(condition: .onQueue(.main)) } }
     // Fehler aus Aktionen (Speichern, Export, Bibliothek): bleibt bis zum Schließen, auch über Bildwechsel.
     @Published var bannerError: String? = nil                    { didSet { dispatchPrecondition(condition: .onQueue(.main)) } }
+    @Published var trashNotice: TrashNotice? = nil
     @Published var fitToWindowRequested: Bool = false
     @Published var showExportSheet: Bool = false
     @Published var tetherMode: Bool = false

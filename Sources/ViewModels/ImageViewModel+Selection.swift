@@ -15,7 +15,7 @@ extension ImageViewModel {
             }
             collection.selectedIndices = []
         default:
-            confirmTrashFiles()
+            trashSelection()
         }
     }
 
@@ -31,10 +31,10 @@ extension ImageViewModel {
                 }
             }
         }
-        confirmTrashFiles()
+        trashSelection()
     }
 
-    private func confirmTrashFiles() {
+    private func trashSelection() {
         let docs = collection.selectedIndices.sorted().compactMap {
             $0 < collection.documents.count ? collection.documents[$0] : nil
         }
@@ -45,19 +45,7 @@ extension ImageViewModel {
             deletePermanently(docs)
             return
         }
-        // Pick-geschützt: enthält die Auswahl ein Pick, wird komplett blockiert.
-        if showPickBlockedAlertIfNeeded(docs) { return }
-        let count = docs.count
-
-        let alert = NSAlert()
-        alert.messageText = count == 1 ? "Datei in den Papierkorb?" : "\(count) Dateien in den Papierkorb?"
-        alert.informativeText = count == 1
-            ? "Das Bild wird in den iPhoto-Papierkorb verschoben und kann dort wiederhergestellt werden."
-            : "Die \(count) Bilder werden in den iPhoto-Papierkorb verschoben und können dort wiederhergestellt werden."
-        alert.addButton(withTitle: "In Papierkorb")
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: "Abbrechen")
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        // Umkehrbar, daher ohne Rückfrage — Hinweis mit „Rückgängig“ kommt aus moveToAppTrash.
         moveToAppTrash(docs)
     }
 
@@ -110,6 +98,15 @@ extension ImageViewModel {
             nextComparePair()
         }
         selectNeighborAfterExclusion(previousVisible: prev, excludedIDs: ids)
+        showTrashNotice(count: docs.count)
+    }
+
+    private func showTrashNotice(count: Int) {
+        let notice = TrashNotice(count: count)
+        trashNotice = notice
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+            if self?.trashNotice?.id == notice.id { self?.trashNotice = nil }
+        }
     }
 
     func undoTrash() {
@@ -141,6 +138,18 @@ extension ImageViewModel {
         collection.selectedIndices = []
         invalidateVisibleOrder()
         selectNeighborAfterExclusion(previousVisible: prev, excludedIDs: ids)
+        trashNotice = nil
+        refreshAnalysisGroups()
+    }
+
+    // Analyse-Ansichten halten eigene Listen, die wiederhergestellte Bilder sonst nicht zeigen.
+    private func refreshAnalysisGroups() {
+        switch navSelection {
+        case .duplicates: detectDuplicates()
+        case .similar:    detectSimilarImages()
+        case .blurry, .underexposed, .overexposed, .closedEyes: refreshQualityLists()
+        default: break
+        }
     }
 
     func emptyTrash() {
@@ -390,7 +399,7 @@ extension ImageViewModel {
             default:
                 collection.selectedIndices = Set(members.compactMap { collectionIndex(for: $0) })
                 collection.currentIndex = idx
-                confirmTrashFiles()
+                trashSelection()
             }
             return
         }
@@ -399,7 +408,7 @@ extension ImageViewModel {
             removeFromAlbum(doc, albumID: id)
         default:
             collection.select(index: idx)
-            confirmTrashFiles()
+            trashSelection()
         }
     }
 

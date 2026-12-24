@@ -371,6 +371,7 @@ struct ContentView: View {
 
                 ZStack { mainContent }
                     .overlay(errorBanner, alignment: .top)
+                    .overlay(trashHint, alignment: .bottom)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 if viewModel.inspectorVisible {
@@ -400,6 +401,26 @@ struct ContentView: View {
             .padding(10)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color(NSColor.controlBackgroundColor)))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.orange.opacity(0.6), lineWidth: 1))
+            .padding(10)
+        }
+    }
+
+    @ViewBuilder private var trashHint: some View {
+        if let notice = viewModel.trashNotice {
+            HStack(spacing: 10) {
+                Text("\(notice.count) \(notice.count == 1 ? "Bild" : "Bilder") im Papierkorb")
+                    .font(.callout)
+                Button("Rückgängig") { viewModel.undoTrash() }
+                Button(action: { viewModel.trashNotice = nil }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(PlainButtonStyle())
+                .help("Hinweis schließen")
+            }
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color(NSColor.controlBackgroundColor)))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
             .padding(10)
         }
     }
