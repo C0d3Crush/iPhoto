@@ -64,8 +64,9 @@ struct ThumbnailCell: View, Equatable {
     var isOver:   Bool = false
     var isEyesClosed: Bool = false
     var isBestInStack: Bool = false
+    var onOpen: (() -> Void)? = nil
 
-    // onStackToggle fehlt bewusst: hängt nur an item.id.
+    // onStackToggle/onOpen fehlen bewusst: hängen nur am Dokument.
     static func == (a: ThumbnailCell, b: ThumbnailCell) -> Bool {
         a.item == b.item && a.badges == b.badges && a.isSelected == b.isSelected
             && a.thumbnailWidth == b.thumbnailWidth && a.stackCount == b.stackCount
@@ -79,6 +80,28 @@ struct ThumbnailCell: View, Equatable {
     private var cornerR: CGFloat { showDetails ? 4 : 0 }
 
     var body: some View {
+        if stackCount > 1 {
+            accessibleCell
+                .accessibilityAction(named: Text(isStackExpanded ? "Stapel zuklappen" : "Stapel aufklappen")) { onStackToggle?() }
+        } else {
+            accessibleCell
+        }
+    }
+
+    private var accessibleCell: some View {
+        cell
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(ThumbnailDescription.label(
+                filename: item.filename, rating: item.rating, flag: item.flagStatus, color: item.colorLabel,
+                isHDR: item.isHDR, edited: item.hasPersistedAdjustments, stackCount: stackCount,
+                blurry: isBlurry, under: isUnder, over: isOver,
+                eyesClosed: isEyesClosed, bestInStack: isBestInStack)))
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { onOpen?() }
+    }
+
+    @ViewBuilder
+    private var cell: some View {
         if showDetails {
             detailedCell
         } else {

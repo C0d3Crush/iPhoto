@@ -33,7 +33,8 @@ struct LibraryGridView: View {
                                           isStackMember: viewModel.stackLeaderByMember[doc.id].map { $0 != doc.id } ?? false,
                                           onStackToggle: { [url = doc.url] in viewModel.toggleStack(leaderURL: url) },
                                           isBlurry: q.blur, isUnder: q.under, isOver: q.over,
-                                          isEyesClosed: q.eyes)
+                                          isEyesClosed: q.eyes,
+                                          onOpen: { if let i = viewModel.collectionIndex(for: doc) { viewModel.selectDocument(at: i) } })
                                 .equatable()
                                 .frame(width: cellWidth)
                                 .contentShape(Rectangle())

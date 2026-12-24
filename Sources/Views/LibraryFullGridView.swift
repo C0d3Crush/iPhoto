@@ -158,7 +158,8 @@ struct LibraryFullGridView: View {
                       onStackToggle: { [url = doc.url] in viewModel.toggleStack(leaderURL: url) },
                       isBlurry: q.blur, isUnder: q.under, isOver: q.over,
                       isEyesClosed: q.eyes,
-                      isBestInStack: viewModel.bestInStackIDs.contains(doc.id))
+                      isBestInStack: viewModel.bestInStackIDs.contains(doc.id),
+                      onOpen: { if let i = viewModel.collectionIndex(for: doc) { viewModel.openInGallery(at: i) } })
             .equatable()
             .frame(width: cellWidth + cellSpacing)
             .contentShape(Rectangle())

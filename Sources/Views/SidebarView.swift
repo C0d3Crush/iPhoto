@@ -15,7 +15,8 @@ struct SidebarView: View {
                     let q = viewModel.qualityFlags(for: doc)
                     ThumbnailCell(item: ThumbnailItem(doc), badges: badges.visibility, isSelected: isSelected,
                                   isBlurry: q.blur, isUnder: q.under, isOver: q.over,
-                                  isEyesClosed: q.eyes)
+                                  isEyesClosed: q.eyes,
+                                  onOpen: { if let i = viewModel.collectionIndex(for: doc) { viewModel.selectDocument(at: i) } })
                         .equatable()
                         .frame(width: 156)
                         .contentShape(Rectangle())

@@ -2452,6 +2452,28 @@ else
     fail "catalog events --json" "Exit $CT_EXIT: $CT_OUT"
 fi
 
+CT_EXIT=0
+ct rating "$CT_A" --set 4 --flag pick --color red > /dev/null 2>&1 || true
+CT_OUT=$(ct catalog describe "$CT_A" --json 2>&1) || CT_EXIT=$?
+if [ $CT_EXIT -eq 0 ] && echo "$CT_OUT" | python3 -c "
+import sys,json
+l=json.load(sys.stdin)['images']
+assert len(l)==1
+assert l[0]['label']==l[0]['file']+', 4 Sterne, als Pick markiert, Farblabel Rot'
+" 2>/dev/null; then
+    pass "catalog describe (VoiceOver-Text mit Status)"
+else
+    fail "catalog describe" "Exit $CT_EXIT: $CT_OUT"
+fi
+
+CT_EXIT=0
+ct catalog describe /gibt/es/nicht.png > /dev/null 2>&1 || CT_EXIT=$?
+if [ $CT_EXIT -ne 0 ]; then
+    pass "catalog describe unbekannte Datei (→ Fehler)"
+else
+    fail "catalog describe unbekannte Datei" "Exit 0"
+fi
+
 # Fehlerpfade
 CT_ERR=0
 ct catalog timeline --by week > /dev/null 2>&1 || CT_ERR=$?

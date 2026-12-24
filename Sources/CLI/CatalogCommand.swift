@@ -441,6 +441,37 @@ func runCatalog(_ args: [String]) -> Int32 {
         }
         return 0
 
+    case "describe":
+        // catalog describe [<datei>] [--json] — VoiceOver-Text der Rasterzellen (ohne Qualitäts-Badges)
+        let files = args.dropFirst().filter { $0 != "--json" }
+        guard files.count <= 1, !files.contains(where: { $0.hasPrefix("-") }) else {
+            fputs("Verwendung: iphoto-cli catalog describe [<datei>] [--json]\n", stderr); return 1
+        }
+        var images = catalog.allImages()
+        if let file = files.first {
+            let path = URL(fileURLWithPath: file).standardizedFileURL.path
+            images = images.filter { $0.path == path || $0.filename == file }
+            guard !images.isEmpty else { fputs("Nicht im Katalog: \(file)\n", stderr); return 1 }
+        }
+        let ratings = catalog.allRatings()
+        let edits = catalog.loadAdjustments(paths: images.map { $0.path })
+        let described = images.map { img -> (name: String, label: String) in
+            let r = ratings[img.path]
+            return (img.filename, ThumbnailDescription.label(
+                filename: img.filename, rating: r?.rating ?? 0,
+                flag: FlagStatus(rawValue: r?.flag ?? "") ?? .none,
+                color: ColorLabel(rawValue: r?.colorLabel ?? "") ?? .none,
+                edited: edits[img.path] != nil))
+        }
+        if jsonMode {
+            let arr = described.map { ["file": $0.name, "label": $0.label] }
+            if let d = try? JSONSerialization.data(withJSONObject: ["images": arr], options: [.prettyPrinted, .sortedKeys]),
+               let s = String(data: d, encoding: .utf8) { print(s) }
+        } else {
+            for d in described { print(d.label) }
+        }
+        return 0
+
     case "orphans":
         // catalog orphans [--fix] [--json]
         // Integritäts-Check: Bewertungen, Papierkorb-, Album-, Anpassungs- und Gesichts-Zeilen,

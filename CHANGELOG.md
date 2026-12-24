@@ -2,6 +2,16 @@
 
 ---
 
+## 1.143.0
+
+**Vorschaubilder mit VoiceOver-Beschreibung**
+
+- VoiceOver liest zu jedem Vorschaubild Dateiname, Bewertung, Flag, Farblabel und Badges vor und meldet die Auswahl
+- Vorschaubilder lassen sich mit VoiceOver öffnen, Stapel auf- und zuklappen
+- CLI: `iphoto-cli catalog describe [<datei>] [--json]`
+
+---
+
 ## 1.142.0
 
 **Raster nach Aufnahmetagen gegliedert**
