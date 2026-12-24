@@ -104,6 +104,7 @@ final class ImageLoadingOrchestrator {
     // Switch-Latenz sind sonst unsichtbar, bis der User es merkt.
     var switchStartedAt: Date? = nil
     var switchLoggedFirstFrame: Bool = false
+    private var switchLoggedSharp = false
 
     // Computes per-channel (R, G, B) averages as 0–100 % from a CGImage on a BG thread (#31).
     static func computeColorRatios(_ cgImg: CGImage) -> (Double?, Double?, Double?) {
@@ -128,14 +129,20 @@ final class ImageLoadingOrchestrator {
         return (rSum / n, gSum / n, bSum / n)
     }
 
-    // Loggt Millisekunden seit `switchStartedAt` mit Kategorielabel (cache/preview/full).
-    // Nur der *erste* Frame pro Switch zählt — sonst überschriebe der spätere
-    // Full-Res-Decode die eigentliche Nutzer-Wahrnehmung des Bild-Switchens.
+    // Loggt Millisekunden seit `switchStartedAt`: einmal für den ersten Frame (mit Kategorielabel) —
+    // sonst überschriebe der spätere Full-Res-Decode die Wahrnehmung des Wechsels — und einmal
+    // als `sharp` für den ersten beurteilbaren Frame (alles außer dem hochskalierten Thumbnail).
     func logSwitchDisplay(_ label: String, url: URL) {
-        guard let t0 = switchStartedAt, !switchLoggedFirstFrame else { return }
-        switchLoggedFirstFrame = true
+        guard let t0 = switchStartedAt else { return }
         let ms = -t0.timeIntervalSinceNow * 1000
-        Log.info(String(format: "SWITCH %@ %.1f ms: %@", label, ms, url.lastPathComponent))
+        if !switchLoggedFirstFrame {
+            switchLoggedFirstFrame = true
+            Log.info(String(format: "SWITCH %@ %.1f ms: %@", label, ms, url.lastPathComponent))
+        }
+        if !switchLoggedSharp && label != "thumbnail-hit" {
+            switchLoggedSharp = true
+            Log.info(String(format: "SWITCH sharp %.1f ms: %@", ms, url.lastPathComponent))
+        }
     }
 
     // Zusatzmetrik: Dauer vom Full-Res-Decode-Start bis zum on-screen Frame.
@@ -163,6 +170,7 @@ final class ImageLoadingOrchestrator {
         guard doc.url != currentlyLoadingURL || doc.cgImage == nil else { return }
         switchStartedAt = Date()
         switchLoggedFirstFrame = false
+        switchLoggedSharp = false
         currentlyLoadingURL = doc.url
         host.evictDistantImages(keepRadius: 3)
         host.resetAdjustments()
@@ -536,6 +544,13 @@ final class ImageLoadingOrchestrator {
                         doc.cgImage = image
                         doc.imageSize = CGSize(width: image.width, height: image.height)
                         host.collection.documents[idx] = doc
+                        // Nutzer wartet bereits auf dieses Bild: Frame anzeigen und messen.
+                        if host.collection.currentDocument?.url == url {
+                            host.isLoading = false
+                            host.adj.displayImageVersion = UUID()
+                            self.logSwitchDisplay("full-res", url: url)
+                            if host.hasActiveAdjustments { host.applyAdjustments() }
+                        }
                     }
                 }
             }

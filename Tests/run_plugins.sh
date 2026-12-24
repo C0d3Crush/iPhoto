@@ -2915,6 +2915,27 @@ else
     fail "perf switch --label" "Exit $PF_EXIT: $PF_OUT"
 fi
 
+PERF_SHARP_LOG="$TMPDIR/perf_sharp.log"
+cat > "$PERF_SHARP_LOG" <<'LOGEOF'
+[2026-11-06 12:00:00.000] [INFO ] [x] SWITCH thumbnail-hit 8.0 ms: a.raf
+[2026-11-06 12:00:02.000] [INFO ] [x] SWITCH sharp 2200.0 ms: a.raf
+[2026-11-06 12:00:03.000] [INFO ] [x] SWITCH cache-hit 3.0 ms: b.raf
+[2026-11-06 12:00:03.001] [INFO ] [x] SWITCH sharp 3.0 ms: b.raf
+LOGEOF
+PF_EXIT=0
+PF_OUT=$("$BIN" perf switch --log "$PERF_SHARP_LOG" --json 2>&1) || PF_EXIT=$?
+if [ $PF_EXIT -eq 0 ] && echo "$PF_OUT" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+L={r['label']:r for r in d['labels']}
+assert L['sharp']['count']==2 and L['sharp']['max_ms']==2200.0, L['sharp']
+assert d['switches']['count']==2 and d['switches']['max_ms']==8.0, d['switches']
+" 2>/dev/null; then
+    pass "perf switch: sharp als eigene Zeile, nicht als zusätzlicher Switch"
+else
+    fail "perf switch sharp" "Exit $PF_EXIT: $PF_OUT"
+fi
+
 PF_EXIT=0
 PF_OUT=$(IPHOTO_LOG_FILE="$PERF_LOG" "$BIN" perf switch 2>&1) || PF_EXIT=$?
 if [ $PF_EXIT -eq 0 ] && echo "$PF_OUT" | grep -q "cache-hit" && echo "$PF_OUT" | grep -q "= switches"; then

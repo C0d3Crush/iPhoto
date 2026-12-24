@@ -2,6 +2,16 @@
 
 ---
 
+## 1.141.0
+
+**Zeit bis zum scharfen Bild wird gemessen**
+
+- Jeder Bildwechsel protokolliert zusätzlich `SWITCH sharp`, sobald Preview oder Vollbild sichtbar ist
+- `iphoto-cli perf switch` wertet `sharp` als eigene Zeile aus, ohne die Zahl der Wechsel zu erhöhen
+- Kam das Vollbild des aktuellen Bildes aus dem Vorausladen, werden Anzeige und Ladeanzeige jetzt sofort aktualisiert
+
+---
+
 ## 1.140.1
 
 **Löschen von Versionen, Personen und Alben ist umkehrbar**

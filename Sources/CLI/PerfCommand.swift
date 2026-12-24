@@ -122,7 +122,7 @@ func runPerf(_ args: [String]) -> Int32 {
         // Gruppieren nach Label (ein Durchlauf, Dictionary statt firstIndex-Suche).
         var byLabel: [String: [Double]] = [:]
         for s in samples { byLabel[s.label, default: []].append(s.ms) }
-        let order = ["cache-hit", "thumbnail-hit", "preview-hit", "preview-decoded", "full-res", "full-res-decode"]
+        let order = ["cache-hit", "thumbnail-hit", "preview-hit", "preview-decoded", "full-res", "sharp", "full-res-decode"]
         let labels = byLabel.keys.sorted {
             let a = order.firstIndex(of: $0) ?? order.count, b = order.firstIndex(of: $1) ?? order.count
             return a != b ? a < b : $0 < $1
@@ -139,8 +139,8 @@ func runPerf(_ args: [String]) -> Int32 {
             row["label"] = l
             rows.append(row)
         }
-        // "switches" = echte Bildwechsel; full-res-decode ist eine Decoder-Teilmessung.
-        let switchValues = samples.filter { $0.label != "full-res-decode" }.map { $0.ms }
+        // "switches" = echte Bildwechsel; sharp und full-res-decode sind Zusatzmessungen.
+        let switchValues = samples.filter { $0.label != "full-res-decode" && $0.label != "sharp" }.map { $0.ms }
         let total = stats(switchValues)
         let slow = slowest > 0 ? Array(samples.sorted { $0.ms > $1.ms }.prefix(slowest)) : []
 
