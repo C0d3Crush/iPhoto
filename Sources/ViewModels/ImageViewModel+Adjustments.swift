@@ -178,7 +178,7 @@ extension ImageViewModel {
             } catch {
                 Log.error("Rezept exportieren fehlgeschlagen: \(error)")
                 DispatchQueue.main.async {
-                    self?.errorMessage = "Rezept exportieren fehlgeschlagen: \(error.localizedDescription)"
+                    self?.bannerError = "Rezept exportieren fehlgeschlagen: \(error.localizedDescription)"
                 }
             }
         }

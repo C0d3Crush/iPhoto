@@ -15,6 +15,8 @@ class ImageViewModel: ObservableObject {
     @Published var zoomFactor: CGFloat = 1.0
     @Published var isLoading: Bool = false                       { didSet { dispatchPrecondition(condition: .onQueue(.main)) } }
     @Published var errorMessage: String? = nil                   { didSet { dispatchPrecondition(condition: .onQueue(.main)) } }
+    // Fehler aus Aktionen (Speichern, Export, Bibliothek): bleibt bis zum Schließen, auch über Bildwechsel.
+    @Published var bannerError: String? = nil                    { didSet { dispatchPrecondition(condition: .onQueue(.main)) } }
     @Published var fitToWindowRequested: Bool = false
     @Published var showExportSheet: Bool = false
     @Published var tetherMode: Bool = false
@@ -260,7 +262,7 @@ class ImageViewModel: ObservableObject {
         if ProjectStore.shared.lastProject != nil {
             isProjectMode = true
         }
-        library.onError = { [weak self] msg in self?.errorMessage = msg }
+        library.onError = { [weak self] msg in self?.bannerError = msg }
         library.loadAlbums()
         library.loadAlbumFolders()
         library.loadSmartFolders()

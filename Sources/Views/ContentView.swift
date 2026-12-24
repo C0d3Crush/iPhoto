@@ -370,6 +370,7 @@ struct ContentView: View {
                 }
 
                 ZStack { mainContent }
+                    .overlay(errorBanner, alignment: .top)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 if viewModel.inspectorVisible {
@@ -378,6 +379,28 @@ struct ContentView: View {
                         .environmentObject(viewModel)
                 }
             }
+        }
+    }
+
+    @ViewBuilder private var errorBanner: some View {
+        if let message = viewModel.bannerError {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundColor(.orange)
+                Text(message)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(action: { viewModel.bannerError = nil }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(PlainButtonStyle())
+                .help("Meldung schließen")
+            }
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color(NSColor.controlBackgroundColor)))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.orange.opacity(0.6), lineWidth: 1))
+            .padding(10)
         }
     }
 

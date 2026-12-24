@@ -2,6 +2,15 @@
 
 ---
 
+## 1.139.1
+
+**Fehlermeldungen auch bei geöffnetem Bild sichtbar**
+
+- Fehler beim Speichern, beim Rezept-Export und in der Bibliothek erscheinen als Banner über dem Inhalt
+- Das Banner bleibt beim Bildwechsel stehen, bis es geschlossen wird, und blockiert die Bedienung nicht
+
+---
+
 ## 1.139.0
 
 **Duell: optional nur innerhalb von Serien**

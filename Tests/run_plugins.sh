@@ -5021,6 +5021,15 @@ else
     fail "Tastenkürzel eindeutig" "$DUP_OUT"
 fi
 
+# Aktionsfehler gehören ins Banner: errorMessage ist bei geladenem Bild unsichtbar (#216)
+if ! grep -qE 'errorMessage = .*fehlgeschlagen' "$ROOT"/Sources/ViewModels/ImageViewModel+{Save,Adjustments}.swift \
+   && grep -q 'bannerError = msg' "$ROOT/Sources/ViewModels/ImageViewModel.swift" \
+   && grep -q 'overlay(errorBanner' "$ROOT/Sources/Views/ContentView.swift"; then
+    pass "Aktionsfehler erscheinen im Banner"
+else
+    fail "Aktionsfehler-Banner" "Speicher-/Export-/Bibliotheksfehler müssen bannerError nutzen"
+fi
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

@@ -26,7 +26,7 @@ extension ImageViewModel {
     }
 
     // Gemeinsames Gerüst aller Datei-Schreiboperationen: BG-Queue, Security-Scoped-Access,
-    // isSavingToFile-Handling; Fehler landen in Log und errorMessage (UI).
+    // isSavingToFile-Handling; Fehler landen in Log und bannerError (UI).
     // `work` läuft auf dem BG-Thread und liefert die Main-Thread-Fortsetzung für den Erfolgsfall.
     private func performFileOperation(on url: URL, errorLabel: String,
                                       work: @escaping (URL) throws -> (() -> Void)) {
@@ -46,7 +46,7 @@ extension ImageViewModel {
                 Log.error("\(errorLabel) fehlgeschlagen: \(error.localizedDescription)")
                 DispatchQueue.main.async { [weak self] in
                     self?.versions.isSavingToFile = false
-                    self?.errorMessage = "\(errorLabel) fehlgeschlagen: \(error.localizedDescription)"
+                    self?.bannerError = "\(errorLabel) fehlgeschlagen: \(error.localizedDescription)"
                 }
             }
         }
