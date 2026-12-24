@@ -11,6 +11,7 @@ struct MetadataPanel: View {
 }
 
 private struct MetadataPanelContent: View {
+    @AppStorage(AppConfig.showEloKey) private var showElo = false
     @EnvironmentObject var viewModel: ImageViewModel
     @State private var editedEntries: [MetadataEntry] = []
     @State private var collapsedCategories: Set<MetadataCategory> = []
@@ -45,7 +46,7 @@ private struct MetadataPanelContent: View {
         var out: [MetadataEntry] = []
         let flags = viewModel.qualityFlags(for: doc)
 
-        if doc.eloMatches > 0 {
+        if doc.eloMatches > 0 && (showElo || !viewModel.compare.active) {
             out.append(MetadataEntry(
                 displayName: "ELO",
                 key: "quality.elo",

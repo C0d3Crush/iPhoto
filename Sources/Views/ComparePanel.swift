@@ -2,11 +2,12 @@ import SwiftUI
 
 struct ComparePanel: View {
     @EnvironmentObject var viewModel: ImageViewModel
+    @AppStorage(AppConfig.showEloKey) private var showElo = false
 
     private var distributionChart: some View {
         let elos = viewModel.visibleDocuments.map { $0.elo }
-        let leftElo  = viewModel.compareLeftDocument?.elo
-        let rightElo = viewModel.compareRightDocument?.elo
+        let leftElo  = showElo ? viewModel.compareLeftDocument?.elo : nil
+        let rightElo = showElo ? viewModel.compareRightDocument?.elo : nil
         let pts = CompareView.kdePoints(elos: elos)
         return EloAreaGraph(points: pts, leftElo: leftElo, rightElo: rightElo) { lo, hi in
             viewModel.stopCompareMode()

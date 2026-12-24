@@ -8,7 +8,7 @@ struct CompareView: View {
     @State private var rightZoom: CGFloat = 1.0
     @State private var leftFit: Bool = false
     @State private var rightFit: Bool = false
-    @State private var distributionCollapsed: Bool = false
+    @AppStorage(AppConfig.showEloKey) private var showElo = false
     @State private var paneInfoCollapsed: Bool = false
 
     var body: some View {
@@ -30,26 +30,28 @@ struct CompareView: View {
 
                 Divider()
                 HStack(spacing: 0) {
-                    if !distributionCollapsed {
+                    if showElo {
                         distributionPanel
                     }
                     Spacer(minLength: 0)
                     Button(action: {
-                        withAnimation(.easeInOut(duration: 0.18)) {
-                            distributionCollapsed.toggle()
-                        }
+                        withAnimation(.easeInOut(duration: 0.18)) { showElo.toggle() }
                     }) {
-                        Image(systemName: distributionCollapsed ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(.secondary)
-                            .frame(width: 28, height: distributionCollapsed ? 20 : nil)
-                            .contentShape(Rectangle())
+                        HStack(spacing: 4) {
+                            if !showElo { Text("ELO anzeigen").font(.caption) }
+                            Image(systemName: showElo ? "chevron.down" : "chevron.up")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                        .foregroundColor(.secondary)
+                        .frame(minWidth: 28, minHeight: 20, maxHeight: showElo ? .infinity : nil)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(PlainButtonStyle())
-                    .help(distributionCollapsed ? "ELO-Verteilung einblenden" : "ELO-Verteilung ausblenden")
+                    .help(showElo ? "ELO-Werte und Verteilung ausblenden" : "ELO-Werte und Verteilung einblenden")
                     .padding(.trailing, 6)
-                    .padding(.vertical, distributionCollapsed ? 4 : 0)
+                    .padding(.vertical, showElo ? 0 : 4)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 Divider()
                 verdictBar
             } else {
@@ -135,16 +137,16 @@ struct CompareView: View {
                 hoveredSide = inside ? side : (hoveredSide == side ? nil : hoveredSide)
             }
 
-            if !paneInfoCollapsed {
-                HStack(spacing: 8) {
-                    Button(action: { viewModel.resolveCompare(side) }) {
-                        Image(systemName: "hand.thumbsup")
-                            .font(.system(size: 10))
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                    .foregroundColor(.accentColor)
-                    .help("Dieses Bild ist besser")
+            HStack(spacing: 8) {
+                Button(action: { viewModel.resolveCompare(side) }) {
+                    Image(systemName: "hand.thumbsup")
+                        .font(.system(size: 10))
+                }
+                .buttonStyle(PlainButtonStyle())
+                .foregroundColor(.accentColor)
+                .help("Dieses Bild ist besser")
 
+                if !paneInfoCollapsed {
                     Text(doc.filename)
                         .font(.caption)
                         .lineLimit(1)
@@ -161,9 +163,14 @@ struct CompareView: View {
                         .font(.system(size: 10, design: .monospaced))
                         .foregroundColor(.secondary)
                         .frame(width: 38, alignment: .trailing)
+                } else {
+                    Spacer()
                 }
-                .padding(.horizontal, 8)
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, showElo && !paneInfoCollapsed ? 0 : 8)
 
+            if showElo && !paneInfoCollapsed {
                 eloRow(elo: doc.elo, matches: doc.eloMatches)
                     .padding(.bottom, 8)
             }

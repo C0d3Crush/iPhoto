@@ -76,6 +76,7 @@ func printUsage() {
       iphoto-cli config set thumbnail.quality low|medium|high
       iphoto-cli config set prefetch.quality preview|full
       iphoto-cli config set culling.autoAdvance true|false
+      iphoto-cli config set compare.showElo true|false
       iphoto-cli metadata get <bildpfad> [--json]
       iphoto-cli metadata set <bildpfad> [--title X] [--caption X] [--keywords X]
                               [--copyright X] [--creator X] [--date "YYYY:MM:DD HH:MM:SS"]

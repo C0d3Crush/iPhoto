@@ -33,6 +33,8 @@ struct AppConfig {
 
     /// Nach 0–9/P/X zum nächsten Bild springen (#209), Standard aus.
     static let autoAdvanceKey = "culling.autoAdvance"
+    /// ELO-Hinweise während des Duells zeigen (#214), Standard aus.
+    static let showEloKey = "compare.showElo"
 
     static let appBundleID = "com.c0d3cru5h.iPhoto12"
 
@@ -64,6 +66,7 @@ struct AppConfig {
         ThumbnailQuality.key,
         PrefetchQuality.key,
         autoAdvanceKey,
+        showEloKey,
         // Entwickler
         "settings.geekMode",
     ]

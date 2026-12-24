@@ -12,6 +12,16 @@
 
 ---
 
+## 1.139.0
+
+**Duell ohne ELO-Vorwissen**
+
+- ELO-Werte, Duellzahl, Marker und Verteilung sind im Duell standardmäßig verborgen; „ELO anzeigen“ blendet sie ein, die Wahl bleibt gespeichert.
+- Die Daumen-Buttons bleiben auch bei ausgeblendeten Bildinfos bedienbar.
+- Auch per CLI: `iphoto-cli config set compare.showElo true|false`.
+
+---
+
 ## 1.138.1
 
 **Duell verteilt die Seiten zufällig**

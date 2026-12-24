@@ -4944,6 +4944,11 @@ if ! tq set culling.autoAdvance ja > /dev/null 2>&1 && [ "$(tq get culling.autoA
 else
     fail "config set culling.autoAdvance ungültig" "Hätte fehlschlagen sollen"
 fi
+if tq set compare.showElo true > /dev/null 2>&1 && [ "$(tq get compare.showElo)" = "1" ] && ! tq set compare.showElo ja > /dev/null 2>&1; then
+    pass "config set compare.showElo (gültig/ungültig)"
+else
+    fail "config set compare.showElo" "Wert nicht geprüft/gespeichert"
+fi
 defaults delete "$TQ_SUITE" > /dev/null 2>&1 || true
 
 if PM_OUT=$(python3 "$ROOT/Tests/test_pm_scheduler.py" 2>&1); then
