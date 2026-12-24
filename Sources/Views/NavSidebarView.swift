@@ -363,13 +363,15 @@ struct NavSidebarView: View {
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundColor(.secondary)
                 .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                .frame(width: 12, height: 16)
+                .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
                 .onTapGesture { toggleAlbumFolder(folder.id) }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Ordner \(folder.name) \(isExpanded ? "zuklappen" : "aufklappen")"))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { toggleAlbumFolder(folder.id) }
+                .padding(.horizontal, -6).padding(.vertical, -4)
+                .zIndex(1)
             Label(folder.name, systemImage: "folder")
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)

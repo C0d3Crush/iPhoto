@@ -2,6 +2,14 @@
 
 ---
 
+## 1.143.2
+
+**Größere Klickziele**
+
+- Das Kreuz zum Entfernen eines Suchfilters und der Aufklapp-Pfeil der Album-Ordner sind leichter zu treffen (24×24 Punkte)
+
+---
+
 ## 1.143.1
 
 **Sterne, Farblabels und Sidebar-Zeilen für VoiceOver**

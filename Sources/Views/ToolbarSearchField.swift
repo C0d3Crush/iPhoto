@@ -33,12 +33,14 @@ struct ToolbarSearchField: View {
                                 query = parts.joined(separator: " ").trimmingCharacters(in: .whitespaces)
                             }) {
                                 Image(systemName: "xmark").font(.system(size: 7, weight: .bold)).foregroundColor(.secondary)
+                                    .frame(width: 24, height: 24).contentShape(Rectangle())
                             }
                             .buttonStyle(PlainButtonStyle())
+                            .padding(-7)
+                            .accessibilityLabel(Text("Filter \(token.key) entfernen"))
                         }
                         .padding(.horizontal, 5).padding(.vertical, 2)
-                        .background(Color.accentColor.opacity(0.12))
-                        .cornerRadius(3)
+                        .background(RoundedRectangle(cornerRadius: 3).fill(Color.accentColor.opacity(0.12)))
                     }
                 }
             }

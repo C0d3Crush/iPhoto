@@ -188,12 +188,14 @@ struct SearchBarView: View {
                 query = parts.joined(separator: " ").trimmingCharacters(in: .whitespaces)
             }) {
                 Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundColor(.secondary)
+                    .frame(width: 24, height: 24).contentShape(Rectangle())
             }
             .buttonStyle(PlainButtonStyle())
+            .padding(-7)
+            .accessibilityLabel(Text("Filter \(token.key) entfernen"))
         }
         .padding(.horizontal, 6).padding(.vertical, 3)
-        .background(Color.accentColor.opacity(0.12))
-        .cornerRadius(4)
+        .background(RoundedRectangle(cornerRadius: 4).fill(Color.accentColor.opacity(0.12)))
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.accentColor.opacity(0.25), lineWidth: 0.5))
     }
 
