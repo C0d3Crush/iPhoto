@@ -315,6 +315,43 @@ if OUT=$(save_inpaint scan.tif && save_inpaint bild.jpg) && [ -s "$SAVE/scan_inp
     pass "inpaint sichern behält TIFF, sonst JPEG"
 else fail "inpaint sichern Format" "$OUT"; fi
 
+# 16-Bit-Quelle: außerhalb der Maske darf keine 8-Bit-Stufung entstehen.
+python3 - "$SAVE/tief.png" <<'EOF'
+import struct, sys, zlib
+def chunk(n, d):
+    return struct.pack('>I', len(d)) + n + d + struct.pack('>I', zlib.crc32(n + d) & 0xffffffff)
+raw = (b'\x00' + struct.pack('>HHH', 0x8034, 0x4056, 0x2078) * 4) * 4
+open(sys.argv[1], 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 4, 4, 16, 2, 0, 0, 0))
+    + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+EOF
+if OUT=$("$BIN" inpaint "$SAVE/tief.png" --mask "$TMPDIR/mask_top.png" --python /bin/sh \
+        --cmt "$FAKE_CMT" --checkpoint "$FAKE_CMT/checkpoints" 2>&1) && python3 - "$SAVE/tief_inpaint.png" <<'EOF'
+import struct, sys, zlib
+d = open(sys.argv[1], 'rb').read()
+idat, i = b'', 8
+while i < len(d):
+    n = struct.unpack_from('>I', d, i)[0]
+    if d[i+4:i+8] == b'IDAT': idat += d[i+8:i+8+n]
+    i += 12 + n
+raw = zlib.decompress(idat)
+stride = (len(raw) // 4) - 1
+bpp = stride // 4
+prev = bytearray(stride)
+for y in range(4):
+    f = raw[y * (stride + 1)]
+    row = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+    for x in range(stride):
+        a, b, c = row[x-bpp] if x >= bpp else 0, prev[x], prev[x-bpp] if x >= bpp else 0
+        pa, pb, pc = abs(b-c), abs(a-c), abs(a+b-2*c)
+        paeth = a if pa <= pb and pa <= pc else b if pb <= pc else c
+        row[x] = (row[x] + (0, a, b, (a+b)//2, paeth)[f]) & 255
+    prev = row
+# letzte Zeile ist unmaskiert: 8-Bit-Werte hätten High- == Low-Byte
+sys.exit(0 if d[24] == 16 and any(prev[k] != prev[k+1] for k in range(0, 6, 2)) else 1)
+EOF
+then pass "inpaint behält 16 Bit außerhalb der Maske"
+else fail "inpaint 16 Bit" "$OUT"; fi
+
 chmod -x "$FAKE_CMT/run_inpaint.sh"
 if OUT=$(run_fake_inpaint --mask "$TMPDIR/mask_white.png"); then fail "inpaint ohne Startskript" "Exitcode 0: $OUT"
 else echo "$OUT" | grep -q "chmod +x run_inpaint.sh" && pass "inpaint nicht ausführbares Startskript wird erklärt" || fail "inpaint ohne Startskript" "$OUT"; fi

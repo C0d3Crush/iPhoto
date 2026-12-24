@@ -78,6 +78,9 @@ extension ImageViewModel {
                     image = base
                 } else if snap != neutral {
                     image = try AdjustmentRenderer.renderForExport(document: doc, adjustments: snap)
+                } else if !InpaintProcessor.saveTarget(for: url).format.supportsQuality {
+                    // doc.cgImage is the 8-bit display decode; TIFF/PNG are saved at source depth.
+                    image = try RAWImageDecoder.decode(url: accessURL, keepDepth: true)
                 } else {
                     image = try doc.cgImage ?? RAWImageDecoder.decode(url: accessURL)
                 }

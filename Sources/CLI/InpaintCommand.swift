@@ -23,7 +23,7 @@ func runInpaint(_ args: CLIArgs) -> Int32 {
     let cg: CGImage
     let mask: CGImage
     do {
-        cg = try decodeOffMain(url: input)
+        cg = try decodeOffMain(url: input, keepDepth: true)
         let raw: CGImage
         if let maskPath = args.maskPath {
             raw = try decodeOffMain(url: URL(fileURLWithPath: maskPath))

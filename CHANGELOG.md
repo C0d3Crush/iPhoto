@@ -2,6 +2,14 @@
 
 ---
 
+## 1.145.1
+
+**Retuschen behalten 16 Bit**
+
+- Inpaint auf 16-Bit-TIFF und -PNG rechnet das Ergebnis nicht mehr auf 8 Bit herunter (#184).
+
+---
+
 ## 1.145.0
 
 **Kürzelübersicht im Hilfe-Menü**

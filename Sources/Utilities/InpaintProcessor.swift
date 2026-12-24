@@ -93,7 +93,7 @@ struct InpaintProcessor {
         guard let crop = prepared.crop else { return image }   // nothing painted
         guard let imageCrop = image.cropping(to: crop),
               let maskCrop = prepared.modelMask.cropping(to: crop),
-              savePNG(imageCrop, to: imgDir.appendingPathComponent("inpaint.png")),
+              savePNG(eightBit(imageCrop), to: imgDir.appendingPathComponent("inpaint.png")),
               savePNG(maskCrop, to: maskDir.appendingPathComponent("inpaint.png"))
         else { throw InpaintError.writeFailed }
 
@@ -222,8 +222,10 @@ struct InpaintProcessor {
         let rect = CGRect(x: 0, y: 0, width: original.width, height: original.height)
         let space = original.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
             ?? CGColorSpaceCreateDeviceRGB()
+        // Deep sources stay deep, otherwise TIFF/PNG lose precision even outside the mask.
         guard let ctx = CGContext(data: nil, width: original.width, height: original.height,
-                                  bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitsPerComponent: original.bitsPerComponent > 8 ? 16 : 8,
+                                  bytesPerRow: 0, space: space,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return nil }
         ctx.draw(original, in: rect)
@@ -245,6 +247,17 @@ struct InpaintProcessor {
 
     private static func expand(_ path: String) -> String {
         NSString(string: path).expandingTildeInPath
+    }
+
+    // CMT only ever saw 8-bit input.
+    private static func eightBit(_ image: CGImage) -> CGImage {
+        guard image.bitsPerComponent > 8, let space = image.colorSpace, space.model == .rgb,
+              let ctx = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                                  bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return image }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return ctx.makeImage() ?? image
     }
 
     private static func savePNG(_ image: CGImage, to url: URL) -> Bool {
