@@ -38,10 +38,11 @@ struct RatingPanel: View {
                         .foregroundColor(starColor(star))
                         .frame(width: 32, height: 32)
                         .contentShape(Rectangle())
-                        .onTapGesture {
-                            let current = doc?.rating ?? 0
-                            viewModel.setRating(current == star ? 0 : star)
-                        }
+                        .onTapGesture { toggleRating(star) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(star == 1 ? "1 Stern" : "\(star) Sterne"))
+                        .accessibilityAddTraits((doc?.rating ?? 0) == star ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityAction { toggleRating(star) }
                 }
 
                 if let rating = doc?.rating, rating > 0 {
@@ -51,11 +52,17 @@ struct RatingPanel: View {
                             .foregroundColor(.secondary)
                     }
                     .buttonStyle(PlainButtonStyle())
+                    .accessibilityLabel(Text("Bewertung entfernen"))
+                    .help("Bewertung entfernen")
                     .padding(.leading, 4)
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
         }
+    }
+
+    private func toggleRating(_ star: Int) {
+        viewModel.setRating((doc?.rating ?? 0) == star ? 0 : star)
     }
 
     private func starIcon(_ star: Int) -> String {
@@ -114,6 +121,7 @@ struct RatingPanel: View {
             )
         }
         .buttonStyle(PlainButtonStyle())
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     // MARK: Color Labels
@@ -131,6 +139,16 @@ struct RatingPanel: View {
                 }
                 Spacer()
             }
+        }
+    }
+
+    private func colorName(_ label: ColorLabel) -> String {
+        switch label {
+        case .none:   return "Kein Farblabel"
+        case .red:    return "Farblabel Rot"
+        case .yellow: return "Farblabel Gelb"
+        case .green:  return "Farblabel Grün"
+        case .blue:   return "Farblabel Blau"
         }
     }
 
@@ -164,6 +182,11 @@ struct RatingPanel: View {
         }
         .onTapGesture { viewModel.setColorLabel(label) }
         .contentShape(Circle().size(CGSize(width: 30, height: 30)))
+        .help(colorName(label))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(colorName(label)))
+        .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { viewModel.setColorLabel(label) }
     }
 }
 

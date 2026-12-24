@@ -297,6 +297,10 @@ struct NavSidebarView: View {
             let shift = viewModel.lastClickModifiers.contains(.shift)
             viewModel.sidebarSelectSmartFolder(sf, extending: shift)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(count > 0 ? "\(sf.name), \(count) Bilder" : sf.name))
+        .accessibilityAddTraits((viewModel.navSelection == .smartFolder(sf.id) || viewModel.sidebarSelectedSmartFolderIDs.contains(sf.id)) ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { viewModel.sidebarSelectSmartFolder(sf, extending: false) }
         .onDrag {
             let provider = NSItemProvider()
             let idData = sf.id.uuidString.data(using: .utf8) ?? Data()
@@ -347,6 +351,11 @@ struct NavSidebarView: View {
         }
     }
 
+    private func toggleAlbumFolder(_ id: UUID) {
+        if expandedAlbumFolders.contains(id) { expandedAlbumFolders.remove(id) }
+        else { expandedAlbumFolders.insert(id) }
+    }
+
     private func albumFolderRow(_ folder: AlbumFolder) -> some View {
         let isExpanded = expandedAlbumFolders.contains(folder.id)
         return HStack(spacing: 4) {
@@ -356,15 +365,20 @@ struct NavSidebarView: View {
                 .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 .frame(width: 12, height: 16)
                 .contentShape(Rectangle())
-                .onTapGesture {
-                    if isExpanded { expandedAlbumFolders.remove(folder.id) }
-                    else { expandedAlbumFolders.insert(folder.id) }
-                }
+                .onTapGesture { toggleAlbumFolder(folder.id) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Ordner \(folder.name) \(isExpanded ? "zuklappen" : "aufklappen")"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { toggleAlbumFolder(folder.id) }
             Label(folder.name, systemImage: "folder")
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture { viewModel.selectAlbumFolder(folder) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Ordner \(folder.name)"))
+                .accessibilityAddTraits(viewModel.navSelection == .albumFolder(folder.id) ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { viewModel.selectAlbumFolder(folder) }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 5)

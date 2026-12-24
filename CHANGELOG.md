@@ -2,6 +2,16 @@
 
 ---
 
+## 1.143.1
+
+**Sterne, Farblabels und Sidebar-Zeilen für VoiceOver**
+
+- Bewertungssterne und Farbpunkte haben Namen, Rolle und Zustand und lassen sich mit VoiceOver auslösen
+- iAlben-Zeilen und Album-Ordner in der Seitenleiste sind mit VoiceOver bedienbar
+- Farbpunkte zeigen beim Überfahren einen Hinweistext
+
+---
+
 ## 1.143.0
 
 **Vorschaubilder mit VoiceOver-Beschreibung**
