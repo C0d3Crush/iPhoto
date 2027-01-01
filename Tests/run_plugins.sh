@@ -5290,6 +5290,7 @@ g={x['category']:{e['action']:e['keys'] for e in x['entries']} for x in json.loa
 assert [g['Farblabel'][k] for k in ['Label Rot','Label Gelb','Label Grün','Label Blau']]==['6','7','8','9']
 assert g['Zoom und Ansicht']['Original ein-/ausblenden']==chr(92)
 assert g['Vergleichsmodus']['Gleich gut']=='↑'
+assert g['Inpaint-Maske']['Letzten Strich zurücknehmen']=='⌘Z'
 " 2>/dev/null; then
     pass "shortcuts --json (Tasten des Monitors gelistet)"
 else

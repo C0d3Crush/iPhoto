@@ -30,6 +30,9 @@ enum ShortcutCatalog {
         ("Vergleichsmodus", [
             ("Linkes / rechtes Bild gewinnt", "← / →"), ("Gleich gut", "↑"), ("Nächstes Paar", "↓"),
         ]),
+        ("Inpaint-Maske", [
+            ("Radieren", "⌥ + Ziehen"), ("Letzten Strich zurücknehmen", "⌘Z"),
+        ]),
         ("Datei", [
             ("Projekte", "⌘⇧P"), ("Importieren", "⌘I"), ("Exportieren", "⌘E"),
             ("In Papierkorb (im Album: aus Album entfernen)", "⌘⌫"), ("Alle entfernen", "⌘⇧D"),

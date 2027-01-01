@@ -2,6 +2,16 @@
 
 ---
 
+## 1.148.0
+
+**Inpaint: ⌘Z pro Strich, ⌥-Radierer und Ergebnis verwerfen**
+
+- ⌘Z nimmt beim Maskieren den letzten Pinselstrich zurück (#189).
+- Mit gehaltener ⌥-Taste radiert der Pinsel.
+- „Ergebnis verwerfen, Maske behalten“ holt die Striche zurück, um sie nachzubessern.
+
+---
+
 ## 1.147.2
 
 **Dynamik, Farbton und RGB-Kurven mit richtigen Farben**

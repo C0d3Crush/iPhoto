@@ -15,6 +15,9 @@ final class InpaintState: ObservableObject {
     // Written by PanScrollView (mask-drawing canvas), read on inpaint submission.
     var pendingMask: MaskStrokes? = nil
 
+    // Last finished pass, so its result can be dropped while the strokes come back.
+    var lastPass: (mask: MaskStrokes, base: CGImage?)? = nil
+
     // Token + URL to detect stale completions after image switch.
     var runToken: UUID = UUID()
     var runURL: URL? = nil
@@ -112,6 +115,7 @@ extension ImageViewModel {
                     guard let self = self,
                           self.inpaint.runToken == token,
                           self.collection.currentDocument?.url == url else { return }
+                    self.inpaint.lastPass      = (strokes, base)
                     self.inpaint.resultImage   = result
                     self.inpaint.isRunning     = false
                     self.inpaint.statusMessage = "Ergebnis bereit"
@@ -143,12 +147,32 @@ extension ImageViewModel {
         inpaint.statusMessage = "Abgebrochen"
     }
 
+    /// Drops the last result but keeps its mask, e.g. to refine the strokes and run again.
+    func discardInpaintResult() {
+        guard !inpaint.isRunning, let pass = inpaint.lastPass else { return }
+        inpaint.lastPass      = nil
+        inpaint.resultImage   = pass.base
+        inpaint.statusMessage = nil
+        inpaint.errorMessage  = nil
+        inpaint.isMaskingMode = true
+        NotificationCenter.default.post(name: .inpaintRestoreMask, object: nil, userInfo: ["mask": pass.mask])
+    }
+
+    /// ⌘Z while painting takes back the last stroke. Returns false when there is none.
+    func undoInpaintStroke() -> Bool {
+        guard inpaint.isMaskingMode, !inpaint.isRunning,
+              let mask = inpaint.pendingMask, !mask.strokes.isEmpty else { return false }
+        NotificationCenter.default.post(name: .inpaintUndoStroke, object: nil)
+        return true
+    }
+
     func clearInpaint() {
         inpaint.runToken      = UUID()   // invalidates any in-flight completion
         inpaint.cancelProcess?()         // terminate subprocess if running
         inpaint.cancelProcess  = nil
         inpaint.isRunning      = false
         inpaint.resultImage    = nil
+        inpaint.lastPass       = nil
         inpaint.pendingMask = nil
         inpaint.statusMessage  = nil
         inpaint.errorMessage   = nil
@@ -181,5 +205,6 @@ extension ImageViewModel {
 
 extension Notification.Name {
     static let inpaintClearMask = Notification.Name("iPhoto.inpaintClearMask")
+    static let inpaintRestoreMask = Notification.Name("iPhoto.inpaintRestoreMask")
     static let inpaintUndoStroke = Notification.Name("iPhoto.inpaintUndoStroke")
 }
