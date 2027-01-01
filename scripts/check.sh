@@ -33,11 +33,20 @@ skip() { # <name> <werkzeug>
 
 conflict_markers() { ! git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . ':!CHANGELOG.md'; }
 
+# -parse prüft nur die Syntax, keine Typen: Sekunden statt Minuten und ohne macOS-SDK.
+# Code auf oberster Ebene ist nur in einer main.swift pro Aufruf erlaubt, deshalb laufen die einzeln.
 swift_syntax() {
-    local files=()
-    while IFS= read -r f; do [ -f "$f" ] && files+=("$f"); done < <(git ls-files -co --exclude-standard 'Sources/*.swift' 'Tests/*.swift')
-    # -parse prüft nur die Syntax, keine Typen: Sekunden statt Minuten und ohne macOS-SDK.
-    "${SWIFTC[@]}" -frontend -parse "${files[@]}"
+    local files=() f rc=0
+    while IFS= read -r f; do
+        [ -f "$f" ] || continue
+        if [ "$(basename "$f")" = main.swift ]; then
+            swiftc -frontend -parse "$f" || rc=1
+        else
+            files+=("$f")
+        fi
+    done < <(git ls-files -co --exclude-standard '*.swift')
+    swiftc -frontend -parse "${files[@]}" || rc=1
+    return $rc
 }
 
 shell_syntax() {
@@ -85,7 +94,6 @@ run "Shell-Syntax" shell_syntax
 if command -v shellcheck >/dev/null 2>&1; then run "ShellCheck" shell_lint; else skip "ShellCheck" shellcheck; fi
 
 if command -v swiftc >/dev/null 2>&1; then
-    SWIFTC=(swiftc)
     run "Swift-Syntax" swift_syntax
 else
     skip "Swift-Syntax" swiftc
