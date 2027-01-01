@@ -13,10 +13,10 @@ pub fn score(pixels: &[u8], width: u32, height: u32) -> f64 {
     let mut response = Vec::with_capacity(inner);
     for y in 1..(h - 1) {
         for x in 1..(w - 1) {
-            let c  = pixels[y * w + x] as f64;
-            let n  = pixels[(y - 1) * w + x] as f64;
-            let s  = pixels[(y + 1) * w + x] as f64;
-            let e  = pixels[y * w + x + 1] as f64;
+            let c = pixels[y * w + x] as f64;
+            let n = pixels[(y - 1) * w + x] as f64;
+            let s = pixels[(y + 1) * w + x] as f64;
+            let e = pixels[y * w + x + 1] as f64;
             let ew = pixels[y * w + x - 1] as f64;
             let v = n + s + e + ew - 4.0 * c;
             response.push(v);
@@ -24,7 +24,10 @@ pub fn score(pixels: &[u8], width: u32, height: u32) -> f64 {
     }
     // Varianz: zwei Durchgänge — identisch zu Swift (population variance / N)
     let mean = response.iter().sum::<f64>() / response.len() as f64;
-    let variance = response.iter().map(|&v| (v - mean) * (v - mean)).sum::<f64>()
+    let variance = response
+        .iter()
+        .map(|&v| (v - mean) * (v - mean))
+        .sum::<f64>()
         / response.len() as f64;
     variance
 }

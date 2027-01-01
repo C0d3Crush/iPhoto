@@ -50,10 +50,8 @@ fi
 ARCH=$(uname -m)
 if [ "$ARCH" = "arm64" ]; then
     TARGET="arm64-apple-macosx11.0"
-    RUST_TARGET="aarch64-apple-darwin"
 else
     TARGET="x86_64-apple-macosx11.0"
-    RUST_TARGET="x86_64-apple-darwin"
 fi
 RUST_LIB="$ROOT/Rust/target/release/libiphoto_rs.a"
 
@@ -105,6 +103,11 @@ done
 echo "==> Baue Rust-Core (iphoto_rs)…"
 export PATH="$HOME/.cargo/bin:$PATH"
 export MACOSX_DEPLOYMENT_TARGET=11.0
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "Fehler: cargo nicht gefunden. Der Bildkern ist in Rust geschrieben (mindestens 1.80)."
+    echo "Installation: https://rustup.rs"
+    exit 1
+fi
 (cd "$ROOT/Rust" && cargo build --release 2>&1)
 if [ ! -f "$RUST_LIB" ]; then
     echo "Fehler: Rust-Bibliothek nicht gefunden: $RUST_LIB"; exit 1

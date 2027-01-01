@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/build/iphoto-cli"
 TMPDIR="$(mktemp -d)"
-trap "rm -rf $TMPDIR" EXIT
+trap 'rm -rf "$TMPDIR"' EXIT
 
 PASS=0
 FAIL=0
@@ -513,7 +513,7 @@ echo "--- ViewMode ---"
 VM_SUITE="com.c0d3cru5h.iPhoto12.test.viewmode.$$"
 
 # viewmode set grid — exit 0, schreibt in korrekte Domain
-VIEWMODE_SET=$(IPHOTO_DEFAULTS_SUITE="$VM_SUITE" "$BIN" viewmode set grid 2>&1)
+IPHOTO_DEFAULTS_SUITE="$VM_SUITE" "$BIN" viewmode set grid >/dev/null 2>&1
 VIEWMODE_EXIT=$?
 VM_DOMAIN_VAL=$(defaults read "$VM_SUITE" library.viewMode 2>/dev/null || echo "")
 defaults delete "$VM_SUITE" 2>/dev/null || true
@@ -3651,7 +3651,6 @@ cat > "$PURGE_JSON_FILE" <<ALBUMEOF
 ALBUMEOF
 # dry-run should detect 1 stale reference
 PURGE_OUT=$(IPHOTO_CATALOG_DB="$PURGE_DB" IPHOTO_ALBUMS_JSON="$PURGE_JSON_FILE" "$BIN" album purge-stale --dry-run --json 2>/dev/null)
-PURGE_ERR=$?
 PURGE_REMOVED=$(echo "$PURGE_OUT" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('removed',0))" 2>/dev/null)
 PURGE_DRYRUN=$(echo "$PURGE_OUT" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('dry_run','false'))" 2>/dev/null)
 if [ "$PURGE_REMOVED" = "1" ] && [ "$PURGE_DRYRUN" = "True" ]; then

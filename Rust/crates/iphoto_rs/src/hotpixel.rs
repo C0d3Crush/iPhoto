@@ -34,7 +34,11 @@ pub fn find(mean_frame: &[f32], width: u32, threshold: f32) -> Vec<HotPixel> {
             value: v,
         })
         .collect();
-    result.sort_by(|a, b| b.value.partial_cmp(&a.value).unwrap_or(std::cmp::Ordering::Equal));
+    result.sort_by(|a, b| {
+        b.value
+            .partial_cmp(&a.value)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     result
 }
 
@@ -44,7 +48,7 @@ pub fn mean_std(values: &[f32]) -> (f32, f32) {
         return (0.0, 0.0);
     }
     let mean = values.iter().sum::<f32>() / values.len() as f32;
-    let variance = values.iter().map(|&v| (v - mean) * (v - mean)).sum::<f32>()
-        / values.len() as f32;
+    let variance =
+        values.iter().map(|&v| (v - mean) * (v - mean)).sum::<f32>() / values.len() as f32;
     (mean, variance.sqrt())
 }

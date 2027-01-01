@@ -83,5 +83,5 @@ Oder als automatischen Cron alle 2h einrichten:
 ```bash
 crontab -e
 # einfügen:
-0 */2 * * * cd /Users/c0d3_cru5h/Developer/iOS-macOS/iPhoto && ./scripts/sync_logs.sh
+0 */2 * * * cd /pfad/zu/iphoto && ./scripts/sync_logs.sh
 ```

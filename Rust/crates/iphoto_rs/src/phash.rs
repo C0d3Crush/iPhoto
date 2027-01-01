@@ -3,7 +3,10 @@
 // bereits gecachte pHash-Werte in SQLite dürfen nicht ungültig werden.
 
 pub fn dhash_pair(pixels_9x9: &[u8]) -> (u64, u64) {
-    assert!(pixels_9x9.len() >= 81, "dhash_pair erwartet exakt 81 Bytes (9×9)");
+    assert!(
+        pixels_9x9.len() >= 81,
+        "dhash_pair erwartet exakt 81 Bytes (9×9)"
+    );
     let side = 9usize;
     let mut hash_h: u64 = 0;
     let mut bit_h = 0u32;

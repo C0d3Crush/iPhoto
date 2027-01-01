@@ -1,0 +1,33 @@
+name: PR-Form
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  form:
+    name: Titel und Beschreibung
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Prüfen
+        env:
+          # Über env statt direkt im Skript: Der Titel ist fremde Eingabe.
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          rc=0
+          if ! printf '%s' "$TITLE" | grep -qE '^(feature|bugfix|refactor|perf|docs|test|chore|security)(\([^)]+\))?: .+'; then
+            echo "::error::Der Titel braucht ein Präfix, z. B. 'bugfix: Kurze Beschreibung'. Erlaubt: feature, bugfix, refactor, perf, docs, test, chore, security."
+            rc=1
+          fi
+          # HTML-Kommentare der Vorlage zählen nicht als Beschreibung.
+          text=$(printf '%s' "$BODY" | perl -0pe 's/<!--.*?-->//gs' | grep -vE '^[[:space:]]*(#|- \[[ xX]\]|$)' || true)
+          if [ -z "$text" ]; then
+            echo "::error::Die Beschreibung ist leer. Bitte kurz schreiben, was sich ändert und warum."
+            rc=1
+          fi
+          exit $rc

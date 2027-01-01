@@ -2,6 +2,19 @@
 
 ---
 
+## 1.148.1
+
+**Automatische Prüfung, Vorlagen und robusterer Bildkern**
+
+- Bildkern: Bilder oder Diagramme mit Breite oder Höhe 0 können die App nicht mehr beenden (#212).
+- `scripts/check.sh` prüft Syntax und Lint in Sekunden, `Tests/run_all.sh` startet alle Suites. Beides läuft bei jedem Push und Pull Request (#200, #201).
+- Vorlagen für Issues und Pull Requests, README, CONTRIBUTING, SECURITY und Verhaltenskodex (#193, #196).
+- CI gehärtet: feste Versionen, minimale Rechte, Zeitlimits, Dependabot; alter PM-Workflow entfernt (#198, #199, #211).
+- `build.sh` meldet verständlich, wenn Rust fehlt.
+- CLAUDE.md gekürzt, Bereichsregeln unter `.claude/rules/`, Prüfung vor dem Ende jeder Claude-Runde.
+
+---
+
 ## 1.148.0
 
 **Inpaint: ⌘Z pro Strich, ⌥-Radierer und Ergebnis verwerfen**

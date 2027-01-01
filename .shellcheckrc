@@ -1,0 +1,3 @@
+# SC2337 (grep -q in Pipes mit pipefail): in den Testskripten über 100-mal bewusst so genutzt,
+# die Ausgaben passen in den Pipe-Puffer.
+disable=SC2337

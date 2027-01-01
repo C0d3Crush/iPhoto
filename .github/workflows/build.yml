@@ -6,47 +6,66 @@ on:
   pull_request:
     branches: [main]
 
-jobs:
-  build:
-    runs-on: macos-latest
+permissions:
+  contents: read
 
+# Neuer Push auf denselben PR bricht den alten Lauf ab; auf main läuft jeder Commit zu Ende.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  # Nur hier gepinnt: Eine rust-toolchain.toml würde Umgebungen ohne Zugriff auf
+  # static.rust-lang.org (Cloud-Agents) zum Nachladen zwingen.
+  RUSTUP_TOOLCHAIN: "1.100.1"
+
+jobs:
+  check:
+    name: Syntax und Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - name: Rust tests
-        run: cd Rust && cargo test --release
+      - name: Rust installieren
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy,rustfmt
+
+      - name: Schnellprüfung
+        run: ./scripts/check.sh --strict
+
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Rust installieren
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+
+      - name: Versionen
+        run: sw_vers && swiftc --version && cargo --version
 
       - name: Build
-        run: |
-          chmod +x build.sh
-          ./build.sh
+        run: ./build.sh
 
-      - name: Unit tests
-        run: |
-          chmod +x Tests/run_stacking.sh Tests/run_catalog.sh Tests/run_adjustments.sh Tests/run_librarystore.sh Tests/test_formats.sh Tests/run_viewsmoke.sh Tests/run_plugins.sh Tests/run_cli.sh
-          Tests/run_stacking.sh
-          Tests/run_catalog.sh
-          Tests/run_adjustments.sh
-          Tests/run_librarystore.sh
-          Tests/test_formats.sh
-          Tests/run_viewsmoke.sh
-          Tests/run_plugins.sh
-          Tests/run_cli.sh
-
-      - name: Face tests (nicht blockierend)
-        continue-on-error: true
-        run: bash Tests/test_faces.sh
+      - name: Tests
+        run: ./Tests/run_all.sh
 
       - name: Zip app
         run: |
           VERSION=$(defaults read "$PWD/Resources/Info.plist" CFBundleShortVersionString)
           APP_NAME=$(sed -n 's/^APP_NAME="\(.*\)"$/\1/p' build.sh)
-          (cd build && zip -r "../iPhoto-${VERSION}.zip" "${APP_NAME}.app")
-          echo "ZIP_NAME=iPhoto-${VERSION}.zip" >> $GITHUB_ENV
+          (cd build && zip -qr "../iPhoto-${VERSION}.zip" "${APP_NAME}.app")
+          echo "ZIP_NAME=iPhoto-${VERSION}.zip" >> "$GITHUB_ENV"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ env.ZIP_NAME }}
           path: ${{ env.ZIP_NAME }}

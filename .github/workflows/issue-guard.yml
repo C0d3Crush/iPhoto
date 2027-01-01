@@ -4,9 +4,12 @@ on:
   issues:
     types: [opened, reopened]
 
+permissions: {}
+
 jobs:
   guard:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       issues: write
 

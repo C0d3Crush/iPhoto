@@ -7,11 +7,7 @@
 
 use rayon::prelude::*;
 
-pub fn seed_pull_groups(
-    hashes_h: &[u64],
-    hashes_v: &[u64],
-    max_distance: u32,
-) -> Vec<u32> {
+pub fn seed_pull_groups(hashes_h: &[u64], hashes_v: &[u64], max_distance: u32) -> Vec<u32> {
     let n = hashes_h.len().min(hashes_v.len());
     if n < 2 {
         return Vec::new();
