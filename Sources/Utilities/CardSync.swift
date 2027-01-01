@@ -111,6 +111,18 @@ enum CardSync {
         return (toCopy: filesToCopy, alreadyPresent: alreadyPresent)
     }
 
+    // Source files without a byte-identical, physically separate copy in `dest`.
+    // Must be empty before a card may be wiped. A match that is the source file itself
+    // (dest on or inside the card) is no copy.
+    static func filesWithoutCopy(sourceFiles: [URL], dest: URL) -> [URL] {
+        let present = plan(sourceFiles: sourceFiles, dest: dest).alreadyPresent
+        return sourceFiles.filter { file in
+            guard let copy = present[file.path],
+                  FileManager.default.fileExists(atPath: copy.path) else { return true }
+            return copy.resolvingSymlinksInPath().path == file.resolvingSymlinksInPath().path
+        }
+    }
+
     // Copy planned files, verify each copy by content equality, and optionally
     // delete source files that were successfully verified in dest.
     static func execute(

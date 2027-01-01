@@ -3635,6 +3635,19 @@ if [ "$PURGE_REMOVED2" = "1" ]; then
 else
     fail "album purge-stale" "removed=$PURGE_REMOVED2 (erwartet: 1)"
 fi
+# Verweise auf ein nicht eingehängtes Laufwerk müssen erhalten bleiben
+PURGE_OFFLINE="/Volumes/iphoto-test-$PURGE_ALBUM_ID/a.raf"
+cat > "$PURGE_JSON_FILE" <<ALBUMEOF
+[{"id":"$PURGE_ALBUM_ID","name":"PurgeTest","photoURLs":["$PURGE_IMG","$PURGE_OFFLINE","$PURGE_GHOST"]}]
+ALBUMEOF
+PURGE_OUT3=$(IPHOTO_CATALOG_DB="$PURGE_DB" IPHOTO_ALBUMS_JSON="$PURGE_JSON_FILE" "$BIN" album purge-stale --json 2>/dev/null)
+PURGE_STATE3=$(echo "$PURGE_OUT3" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('removed'), d.get('offline_kept'))" 2>/dev/null)
+PURGE_KEPT3=$(python3 -c "import sys,json; u=json.load(open(sys.argv[1]))[0]['photoURLs']; print(len(u), any(sys.argv[2] in x for x in u))" "$PURGE_JSON_FILE" "$PURGE_OFFLINE" 2>/dev/null)
+if [ "$PURGE_STATE3" = "1 1" ] && [ "$PURGE_KEPT3" = "2 True" ]; then
+    pass "album purge-stale behält Verweise auf abgesteckte Laufwerke"
+else
+    fail "album purge-stale (abgestecktes Laufwerk)" "removed/offline=$PURGE_STATE3, albums.json=$PURGE_KEPT3 (erwartet: 1 1 / 2 True)"
+fi
 rm -rf "$PURGE_DIR"
 
 echo ""

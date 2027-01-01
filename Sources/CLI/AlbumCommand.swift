@@ -410,7 +410,8 @@ func runAlbum(_ args: [String]) -> Int32 {
         return 0
 
     case "purge-stale":
-        // Remove references to deleted files from all albums; --dry-run only reports
+        // Remove references to deleted files from all albums; --dry-run only reports.
+        // Files on unmounted volumes are kept, as in `catalog prune`.
         let dryRun = args.contains("--dry-run")
         let albumsURL = envAlbumsJSONURL()
         guard let data = try? Data(contentsOf: albumsURL),
@@ -418,27 +419,34 @@ func runAlbum(_ args: [String]) -> Int32 {
             fputs("Keine albums.json gefunden\n", stderr); return 1
         }
         var removed = 0
+        var offlineKept = 0
         var changedAlbumIDs: [String] = []
         for idx in albums.indices {
-            let before = albums[idx].photoURLs.count
-            let dead = albums[idx].photoURLs.filter { !FileManager.default.fileExists(atPath: $0.path) }
+            var dead = Set<URL>()
+            for url in albums[idx].photoURLs {
+                switch MissingFile.status(path: url.path) {
+                case .present: break
+                case .offline: offlineKept += 1
+                case .deleted: dead.insert(url)
+                }
+            }
             if !dead.isEmpty {
                 changedAlbumIDs.append(albums[idx].id.uuidString)
                 removed += dead.count
-                if !dryRun { albums[idx].photoURLs.removeAll { !FileManager.default.fileExists(atPath: $0.path) } }
+                if !dryRun { albums[idx].photoURLs.removeAll { dead.contains($0) } }
             }
-            _ = before
         }
         if !dryRun && removed > 0 {
             if let out = try? JSONEncoder().encode(albums) { try? out.write(to: albumsURL) }
         }
         if jsonMode {
-            let obj: [String: Any] = ["removed": removed, "albums_changed": changedAlbumIDs, "dry_run": dryRun]
+            let obj: [String: Any] = ["removed": removed, "offline_kept": offlineKept, "albums_changed": changedAlbumIDs, "dry_run": dryRun]
             if let d = try? JSONSerialization.data(withJSONObject: obj, options: .prettyPrinted),
                let s = String(data: d, encoding: .utf8) { print(s) }
         } else {
             if removed == 0 { print("Keine veralteten Verweise gefunden.") }
             else { print("\(dryRun ? "[dry-run] " : "")\(removed) veraltete Verweis(e) in \(changedAlbumIDs.count) Album(en) \(dryRun ? "gefunden" : "entfernt").") }
+            if offlineKept > 0 { print("\(offlineKept) Verweis(e) auf nicht eingehängte Laufwerke behalten.") }
         }
         return 0
 

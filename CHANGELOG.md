@@ -2,6 +2,17 @@
 
 ---
 
+## 1.147.1
+
+**Schutz vor Datenverlust bei Kartenimport und Alben**
+
+- Import und „Karte leeren“ vergleichen den Dateiinhalt statt nur Name und Größe. Neue Fotos mit wiederholter Dateinummer werden nicht mehr übersprungen und gelöscht.
+- „Karte leeren“ ist ohne Importziel gesperrt. Fehlgeschlagene Kopien werden gemeldet.
+- Alben behalten ihre Bilder, wenn eine externe Festplatte beim Start nicht angeschlossen ist. Auch die Kopien im Album-Ordner bleiben erhalten.
+- `iphoto-cli album purge-stale` behält solche Verweise ebenfalls und meldet sie als `offline_kept`.
+
+---
+
 ## 1.147.0
 
 **Inpaint: Radierer, Strich zurück und Abbrechen**

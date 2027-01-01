@@ -32,6 +32,7 @@ echo "==> Kompiliere iphoto-librarystore-test …"
     "$ROOT/Sources/Models/ImageDocument.swift" \
     "$ROOT/Sources/Models/MetadataEntry.swift" \
     "$ROOT/Sources/Models/DetectedVolume.swift" \
+    "$ROOT/Sources/Utilities/CardSync.swift" \
     "$ROOT/Sources/Utilities/Log.swift" \
     "$ROOT/Sources/Utilities/SwipeDetector.swift" \
     "$ROOT/Sources/Utilities/GridZoom.swift" \
