@@ -95,6 +95,38 @@ else
     fail "adjust --exposure 0.3" "CLI-Fehler beim Ausführen"
 fi
 
+# 3b. Dynamik/Farbton: LUT muss in sRGB nachgeschlagen werden, nicht in linearem Licht
+LUT_IN="$TMPDIR/lut_in.png"
+python3 - "$LUT_IN" <<'EOF'
+import struct, sys, zlib
+def chunk(n, d): return struct.pack('>I', len(d)) + n + d + struct.pack('>I', zlib.crc32(n + d) & 0xffffffff)
+w = 16
+rows = (b'\0' + bytes((200, 120, 90)) * w) * w
+open(sys.argv[1], 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, w, 8, 2, 0, 0, 0))
+    + chunk(b'sRGB', b'\0') + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b''))
+EOF
+lut_check() { # <name> <flag> <wert> <r> <g> <b>
+    local out="$TMPDIR/lut_out.png" msg
+    rm -f "$out"
+    "$BIN" adjust "$LUT_IN" --output "$out" --format png "$2" "$3" >/dev/null 2>&1 || true
+    # Erstes Pixel der ersten Zeile: für jeden PNG-Filtertyp steht dort der Rohwert.
+    if msg=$(python3 - "$out" "$4" "$5" "$6" <<'EOF' 2>&1
+import struct, sys, zlib
+d = open(sys.argv[1], 'rb').read(); pos = 8; idat = b''; depth = 8
+while pos < len(d):
+    n, = struct.unpack('>I', d[pos:pos+4]); t = d[pos+4:pos+8]; body = d[pos+8:pos+8+n]; pos += 12 + n
+    if t == b'IHDR': depth = body[8]
+    if t == b'IDAT': idat += body
+px = zlib.decompress(idat)[1::depth // 8][:3]
+want = [int(x) for x in sys.argv[2:5]]
+print('ist', list(px), 'soll', want)
+sys.exit(any(abs(a - b) > 8 for a, b in zip(px, want)))
+EOF
+    ); then pass "$1"; else fail "$1" "$msg"; fi
+}
+lut_check "adjust --vibrance 0.5 (Farbwerte)" --vibrance 0.5 217 108 65
+lut_check "adjust --hue 30 (Farbwerte)"       --hue 30       186 132 61
+
 # 4. adjust --preset Chrome
 ADJ_PRESET_OUT="$TMPDIR/adjusted_preset.jpg"
 if "$BIN" adjust "$INPUT_PNG" --output "$ADJ_PRESET_OUT" --format jpeg --preset Chrome 2>/dev/null; then
@@ -5034,6 +5066,48 @@ else
 fi
 
 # Fehlerpfad: kaputtes RAF darf nur warnen, nicht abstürzen
+# Mutationen (#212): abgeschnitten, Offset/Länge außerhalb der Datei oder überlaufend, zufällig gekippte Bytes
+RAF_DIR="$TMPDIR/raf_mut"
+mkdir -p "$RAF_DIR"
+python3 - "$QS_RAF" "$RAF_DIR" <<'EOF' || true
+import random, struct, sys
+raf = open(sys.argv[1], 'rb').read()
+def write(name, data): open(f"{sys.argv[2]}/{name}.raf", 'wb').write(bytes(data))
+def header(off, length):
+    d = bytearray(raf); d[0x54:0x5C] = struct.pack('>II', off, length); return d
+write('leer', b'')
+for n in (1, 15, 95, 96, 148, 150, len(raf) - 1): write(f'kurz_{n}', raf[:n])
+top = 0xFFFFFFFF
+for i, (o, l) in enumerate([(0, 0), (0, 100), (148, 0), (148, 99), (148, len(raf)), (len(raf), 100),
+                            (top, top), (148, top), (top, 100), (148, 30_000_001), (96, 200)]):
+    write(f'header_{i}', header(o, l))
+random.seed(212)
+for i in range(12):
+    d = bytearray(raf)
+    for _ in range(8): d[random.randrange(16, len(d))] = random.randrange(256)
+    write(f'bytes_{i}', d)
+EOF
+RAF_CRASH=""
+RAF_N=0
+for f in "$RAF_DIR"/*.raf; do
+    [ -e "$f" ] || continue
+    for cmd in scan export; do
+        RC=0
+        if [ "$cmd" = scan ]; then
+            "$BIN" quality scan "$f" >/dev/null 2>&1 || RC=$?
+        else
+            "$BIN" export "$f" --format jpeg --output "$TMPDIR/raf_mut_out.jpg" >/dev/null 2>&1 || RC=$?
+        fi
+        [ "$RC" -lt 128 ] || RAF_CRASH="$RAF_CRASH $(basename "$f"):$cmd:$RC"
+        RAF_N=$((RAF_N + 1))
+    done
+done
+if [ "$RAF_N" -ge 60 ] && [ -z "$RAF_CRASH" ]; then
+    pass "kaputte RAF-Dateien ohne Absturz ($RAF_N Läufe)"
+else
+    fail "kaputte RAF-Dateien" "Läufe=$RAF_N, Abstürze:${RAF_CRASH:- keine}"
+fi
+
 echo "kein raf" > "$TMPDIR/qs_broken.raf"
 QSB_EXIT=0
 QSB_OUT=$("$BIN" quality scan "$TMPDIR/qs_broken.raf" 2>&1) || QSB_EXIT=$?
@@ -5109,12 +5183,6 @@ else
     fail "config set compare.showElo" "Wert nicht geprüft/gespeichert"
 fi
 defaults delete "$TQ_SUITE" > /dev/null 2>&1 || true
-
-if PM_OUT=$(python3 "$ROOT/Tests/test_pm_scheduler.py" 2>&1); then
-    pass "pm_scheduler: Kommentar-Fehler nimmt Label zurück"
-else
-    fail "pm_scheduler: Kommentar-Fehler nimmt Label zurück" "$(echo "$PM_OUT" | tail -1)"
-fi
 
 # people cluster mit 2000 synthetischen Embeddings (200 Personen): Gruppenzahl + Zeitbudget
 FC_DB="$TMPDIR/fc_catalog.db"

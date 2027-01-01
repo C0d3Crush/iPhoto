@@ -2,6 +2,16 @@
 
 ---
 
+## 1.147.2
+
+**Dynamik, Farbton und RGB-Kurven mit richtigen Farben**
+
+- Dynamik, Farbton und R/G/B-Kurven rechnen jetzt in sRGB statt mit linearen Werten. Farben kippen nicht mehr, z. B. wurde Blau bei warmen Tönen auf 0 gezogen.
+- Bereits bearbeitete Bilder mit diesen Reglern sehen dadurch etwas anders aus (natürlicher).
+- Tests: Farbwerte von `adjust --vibrance` und `--hue`, dazu kaputte RAF-Dateien ohne Absturz (#212).
+
+---
+
 ## 1.147.1
 
 **Schutz vor Datenverlust bei Kartenimport und Alben**
