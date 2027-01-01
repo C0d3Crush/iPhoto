@@ -1,6 +1,6 @@
 # Dev Plan — Photo α · Alpha → Beta
 
-> **Stand:** v1.114.2 · Alpha · 2026-11-26  
+> **Stand:** v1.148.1 · Alpha · 2027-01-01  
 > **Ziel dieser Datei:** Klare Kriterien definieren, wann wir aus der Alpha heraus sind und Beta-Tester onboarden können.
 
 ---
@@ -17,7 +17,7 @@
 
 ## Ziel-Version für Beta
 
-**v1.120.0** — MINOR-Bump, da Film-Presets und Lokale-Anpassungen-UI als neue Features einfließen.
+Ursprünglich v1.120.0. Die Nummer ist überholt (aktuell 1.148), die Kriterien unten gelten weiter. Offen sind noch Film-Presets, die Oberfläche für lokale Anpassungen und die Latenzmessung zu #124.
 
 ---
 
@@ -36,7 +36,7 @@
 
 | Issue | Titel | Status |
 |---|---|---|
-| #1   | SIGILL nach fehlgeschlagenen Vergleichs-Previews (gelöschte Quelldateien) | ⬜ offen |
+| #1   | SIGILL nach fehlgeschlagenen Vergleichs-Previews (gelöschte Quelldateien) | ✅ erledigt |
 | #111 | PluginPanelView: Data Race + nicht abbrechbare zsh-Prozesskette | ✅ erledigt |
 | #112 | Tethering: NSException-Crash bei Kamera-Trennung während Session | ✅ erledigt |
 | #119 | CrashReporter: falsche Session im Report oder Log-Rotation löscht Report | ✅ erledigt |
@@ -56,10 +56,10 @@ Die App muss auf dem Zielgerät (MBP 15" Mid-2015, Intel Iris Pro, macOS 11) sp�
 
 | Issue | Titel | Warum blockierend | Status |
 |---|---|---|---|
-| #2   | Synchroner SQLite-Read auf Main-Thread bei jedem Bild-Switch | Jeder Switch blockt UI | ⬜ offen |
-| #3   | Thumbnail-Completion: O(N)-firstIndex + 3× @Published-Write (O(N²) bei großen Alben) | Grid friert bei >200 Bildern ein | ⬜ offen |
+| #2   | Synchroner SQLite-Read auf Main-Thread bei jedem Bild-Switch | Jeder Switch blockt UI | ✅ erledigt |
+| #3   | Thumbnail-Completion: O(N)-firstIndex + 3× @Published-Write (O(N²) bei großen Alben) | Grid friert bei >200 Bildern ein | ✅ erledigt |
 | #79  | Bild-Switch-Pipeline: O(N)-firstIndex + mehrfache Subscript-Writes | Jeder Switch | ✅ erledigt |
-| #124 | Preview-Prewarming fehlt: Nachbarbilder werden erst nach Switch geladen | Wahrnehmbare Ladezeit beim Navigieren | ⬜ offen |
+| #124 | Preview-Prewarming fehlt: Nachbarbilder werden erst nach Switch geladen | Wahrnehmbare Ladezeit beim Navigieren | 🟡 umgesetzt, Messung in der App fehlt |
 
 Performance-Issues, die Beta *nicht* blockieren (können nach Beta behoben werden):
 

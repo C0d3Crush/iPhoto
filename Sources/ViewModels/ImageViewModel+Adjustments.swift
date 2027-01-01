@@ -113,9 +113,10 @@ extension ImageViewModel {
 
     // MARK: - Unified Undo
 
-    /// Gemeinsamer Weg für Menü und ⌘Z: Anpassungen, sonst die jüngste Aktion aus
+    /// Gemeinsamer Weg für Menü und ⌘Z: beim Maskieren der letzte Pinselstrich, dann Anpassungen, sonst die jüngste Aktion aus
     /// Vergleichsurteil, Papierkorb und Datei-Speichern.
     func performUndo() {
+        if undoInpaintStroke() { return }
         if !compare.active && adj.history.canUndo {
             undoAdjustments()
             return

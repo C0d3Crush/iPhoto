@@ -90,76 +90,37 @@ extension ImageViewModel {
         DispatchQueue.global(qos: .userInitiated).async {
             defer { stop() }
 
-            let fm = FileManager.default
-            guard let enumerator = fm.enumerator(
-                at: sourceURL,
-                includingPropertiesForKeys: [.isRegularFileKey],
-                options: [.skipsHiddenFiles, .skipsPackageDescendants]
-            ) else {
-                DispatchQueue.main.async {
-                    self.activity.importProgress.removeValue(forKey: folderID)
-                    self.activity.dequeue(id: folderID)
-                }
-                return
-            }
+            let sourceFiles = CardSync.imageFiles(on: sourceURL, extensions: ImageDocument.supportedExtensions)
+            try? FileManager.default.createDirectory(at: destURL, withIntermediateDirectories: true)
 
-            var sourceFiles: [URL] = []
-            for case let fileURL as URL in enumerator {
-                if (try? fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
-                   ImageDocument.supportedExtensions.contains(fileURL.pathExtension.lowercased()) {
-                    sourceFiles.append(fileURL)
-                }
-            }
-
-            try? fm.createDirectory(at: destURL, withIntermediateDirectories: true)
-
-            // Dedup by name + size; rename on name collision with different content
-            var filesToCopy: [(src: URL, dest: URL)] = []
-            for file in sourceFiles {
-                let srcSize = (try? fm.attributesOfItem(atPath: file.path))?[.size] as? Int ?? -1
-                let destExact = destURL.appendingPathComponent(file.lastPathComponent)
-                if fm.fileExists(atPath: destExact.path) {
-                    let dstSize = (try? fm.attributesOfItem(atPath: destExact.path))?[.size] as? Int ?? -2
-                    if srcSize == dstSize { continue }  // already present
-                    var suffix = 1
-                    var uniqueDest: URL
-                    let base = (file.lastPathComponent as NSString).deletingPathExtension
-                    let ext  = (file.lastPathComponent as NSString).pathExtension
-                    repeat {
-                        let name = ext.isEmpty ? "\(base)_\(suffix)" : "\(base)_\(suffix).\(ext)"
-                        uniqueDest = destURL.appendingPathComponent(name)
-                        suffix += 1
-                    } while fm.fileExists(atPath: uniqueDest.path)
-                    filesToCopy.append((src: file, dest: uniqueDest))
-                } else {
-                    filesToCopy.append((src: file, dest: destExact))
-                }
-            }
+            // Inhaltsvergleich statt Name + Größe: unkomprimierte RAFs sind alle gleich groß und
+            // Dateinummern wiederholen sich — ein neues Foto galt sonst als „schon vorhanden“.
+            let (filesToCopy, alreadyPresent) = CardSync.plan(sourceFiles: sourceFiles, dest: destURL)
 
             DispatchQueue.main.async {
                 self.activity.importProgress[folderID] = BackgroundActivityState.ImportProgress(folderName: folderName, completed: 0, total: filesToCopy.count)
                 self.activity.update(id: folderID, done: 0, total: filesToCopy.count)
             }
 
-            var completed = 0
-            var failedCount = 0
-            var newURLs: [URL] = []
-            for (src, dest) in filesToCopy {
-                if (try? fm.copyItem(at: src, to: dest)) != nil {
-                    newURLs.append(dest)
-                } else {
-                    failedCount += 1
+            let result = CardSync.execute(
+                sourceFiles: sourceFiles,
+                toCopy: filesToCopy,
+                alreadyPresent: alreadyPresent,
+                freeUpSpace: false,
+                progress: { done, total in
+                    DispatchQueue.main.async { self.activity.update(id: folderID, done: done, total: total) }
                 }
-                completed += 1
-                let c = completed
-                DispatchQueue.main.async {
-                    self.activity.update(id: folderID, done: c, total: filesToCopy.count)
-                }
-            }
+            )
+            let newURLs = result.copied
+            let failedCount = result.failed
 
             DispatchQueue.main.async {
                 self.activity.importProgress.removeValue(forKey: folderID)
                 self.activity.dequeue(id: folderID)
+                if failedCount > 0 {
+                    Log.error("ERROR folder-import copy-failed count=\(failedCount) folder=\(folderName)")
+                    self.bannerError = "\(failedCount) Bilder von \"\(folderName)\" konnten nicht importiert werden."
+                }
                 if !newURLs.isEmpty {
                     self.importFiles(newURLs, selectFirst: false)
                     if failedCount == 0 {
@@ -179,34 +140,10 @@ extension ImageViewModel {
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { stop(); return }
-            let fm = FileManager.default
-            guard let enumerator = fm.enumerator(
-                at: sourceURL,
-                includingPropertiesForKeys: [.isRegularFileKey],
-                options: [.skipsHiddenFiles, .skipsPackageDescendants]
-            ) else { stop(); DispatchQueue.main.async { self.activity.dequeue(id: taskID) }; return }
-
-            var imageFiles: [URL] = []
-            for case let fileURL as URL in enumerator {
-                if (try? fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
-                   ImageDocument.supportedExtensions.contains(fileURL.pathExtension.lowercased()) {
-                    imageFiles.append(fileURL)
-                }
-            }
-
-            var missingCount = 0
-            if let destURL = folder.importDestinationURL {
-                // A file is "missing" if no same-name+same-size copy exists in dest
-                for file in imageFiles {
-                    let srcSize = (try? fm.attributesOfItem(atPath: file.path))?[.size] as? Int ?? -1
-                    let destFile = destURL.appendingPathComponent(file.lastPathComponent)
-                    if fm.fileExists(atPath: destFile.path) {
-                        let dstSize = (try? fm.attributesOfItem(atPath: destFile.path))?[.size] as? Int ?? -2
-                        if srcSize == dstSize { continue }
-                    }
-                    missingCount += 1
-                }
-            }
+            let imageFiles = CardSync.imageFiles(on: sourceURL, extensions: ImageDocument.supportedExtensions)
+            // Ohne Importziel gibt es nichts, womit verglichen werden kann → alles gilt als nicht importiert.
+            let missingCount = folder.importDestinationURL
+                .map { CardSync.filesWithoutCopy(sourceFiles: imageFiles, dest: $0).count } ?? imageFiles.count
             stop()
 
             DispatchQueue.main.async { [weak self] in

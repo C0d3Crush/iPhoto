@@ -263,14 +263,20 @@ enum AdjustmentRenderer {
                 }
             }
         }
-        if let f = CIFilter(name: "CIColorCube") {
-            f.setValue(size, forKey: "inputCubeDimension")
-            f.setValue(Data(bytes: cubeData, count: cubeData.count * MemoryLayout<Float>.size) as NSData,
-                       forKey: "inputCubeData")
-            f.setValue(out, forKey: kCIInputImageKey)
-            if let r = f.outputImage { out = r }
-        }
-        return out
+        let cube = Data(bytes: cubeData, count: cubeData.count * MemoryLayout<Float>.size) as NSData
+        return applySRGBCube(out, cube: cube, size: size)
+    }
+
+    /// Both LUTs are indexed by sRGB-encoded values, but the context works in linear light.
+    /// A plain CIColorCube would look them up with linear values and shift every colour.
+    private static func applySRGBCube(_ ci: CIImage, cube: NSData, size: Int) -> CIImage {
+        guard let f = CIFilter(name: "CIColorCubeWithColorSpace"),
+              let srgb = CGColorSpace(name: CGColorSpace.sRGB) else { return ci }
+        f.setValue(size, forKey: "inputCubeDimension")
+        f.setValue(cube, forKey: "inputCubeData")
+        f.setValue(srgb, forKey: "inputColorSpace")
+        f.setValue(ci, forKey: kCIInputImageKey)
+        return f.outputImage ?? ci
     }
 
     // Building a cube costs ~9 ms and every slider tick renders, so keep the recent ones (512 KB each).
@@ -294,11 +300,7 @@ enum AdjustmentRenderer {
         guard snap.vibrance != 0.0 || snap.hue != 0.0 else { return ci }
         let size = 32
         let cube = okLabCube(vibrance: Float(snap.vibrance), hue: Float(snap.hue), size: size)
-        guard let f = CIFilter(name: "CIColorCube") else { return ci }
-        f.setValue(size, forKey: "inputCubeDimension")
-        f.setValue(cube, forKey: "inputCubeData")
-        f.setValue(ci, forKey: kCIInputImageKey)
-        return f.outputImage ?? ci
+        return applySRGBCube(ci, cube: cube, size: size)
     }
 
     static func applyGeometryAndCrop(_ ci: CIImage, snap: AdjustmentState) -> CIImage {

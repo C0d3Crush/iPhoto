@@ -195,7 +195,8 @@ extension ImageViewModel {
     func purgeStaleAlbumReferences(snapshot: [Album]) {
         var deadURLsByID: [UUID: Set<URL>] = [:]
         for album in snapshot {
-            let dead = Set(album.photoURLs.filter { !FileManager.default.fileExists(atPath: $0.path) })
+            // Nicht eingehängtes Laufwerk ≠ gelöscht: solche Verweise bleiben im Album.
+            let dead = Set(album.photoURLs.filter { MissingFile.status(path: $0.path) == .deleted })
             if !dead.isEmpty { deadURLsByID[album.id] = dead }
         }
         guard !deadURLsByID.isEmpty else { return }
@@ -294,6 +295,8 @@ extension ImageViewModel {
                     let destURL = dir.appendingPathComponent(destName)
                     if fm.fileExists(atPath: destURL.path) {
                         // Re-copy only if source was modified after the destination (stale copy).
+                        // Quelle nicht erreichbar (Laufwerk abgesteckt) → vorhandene Kopie behalten.
+                        guard fm.fileExists(atPath: srcPath) else { continue }
                         let srcMtime = (try? fm.attributesOfItem(atPath: srcPath))?[.modificationDate] as? Date
                         let dstMtime = (try? fm.attributesOfItem(atPath: destURL.path))?[.modificationDate] as? Date
                         if let s = srcMtime, let d = dstMtime, s <= d { continue }

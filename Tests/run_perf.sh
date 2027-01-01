@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/build/iphoto-cli"
 TMPDIR_BASE="$(mktemp -d)"
-trap "rm -rf '$TMPDIR_BASE'" EXIT
+trap 'rm -rf "$TMPDIR_BASE"' EXIT
 
 export IPHOTO_CATALOG_DB="$TMPDIR_BASE/perf.db"
 

@@ -82,6 +82,7 @@ struct InpaintPanel: View {
             Slider(value: $viewModel.inpaint.brushRadius, in: 5...100, step: 1)
             Toggle("Radierer", isOn: $viewModel.inpaint.isErasing)
                 .font(.caption)
+                .help("Auch mit gehaltener ⌥-Taste beim Malen")
         }
     }
 
@@ -144,6 +145,12 @@ struct InpaintPanel: View {
                     ) {
                         viewModel.clearInpaint()
                     }
+                }
+            }
+
+            if viewModel.inpaint.lastPass != nil, !viewModel.inpaint.isRunning {
+                inlineButton(label: "Ergebnis verwerfen, Maske behalten", icon: "arrow.uturn.left.circle", disabled: false) {
+                    viewModel.discardInpaintResult()
                 }
             }
 
@@ -215,6 +222,7 @@ struct InpaintPanel: View {
                     .buttonStyle(BorderlessButtonStyle())
                     .font(.caption2)
             }
+            Text("Vorher/Nachher: Taste \\").font(.caption2).foregroundColor(.secondary)
             Text("Neue Anpassungen werden erst nach „Zurücksetzen“ sichtbar.")
                 .font(.caption2).foregroundColor(.secondary)
         }

@@ -1,5 +1,8 @@
-/// OkLab-based Vibrance and Hue-rotation LUT builder.
-/// Reference: Björn Ottosson (2020) — https://bottosson.github.io/posts/oklab/
+//! OkLab-based Vibrance and Hue-rotation LUT builder.
+//! Reference: Björn Ottosson (2020) — https://bottosson.github.io/posts/oklab/
+
+// Koeffizienten wie in der Referenz, damit sie vergleichbar bleiben.
+#![allow(clippy::excessive_precision)]
 
 #[inline(always)]
 fn srgb_to_linear(c: f32) -> f32 {
@@ -30,9 +33,9 @@ fn rgb_to_oklab(r: f32, g: f32, b: f32) -> (f32, f32, f32) {
     let m_ = m.cbrt();
     let s_ = s.cbrt();
 
-    let ll =  0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
-    let a  =  1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
-    let bb =  0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+    let ll = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+    let a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+    let bb = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
     (ll, a, bb)
 }
 
@@ -46,7 +49,7 @@ fn oklab_to_rgb(ll: f32, a: f32, bb: f32) -> (f32, f32, f32) {
     let m = m_ * m_ * m_;
     let s = s_ * s_ * s_;
 
-    let r =  4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    let r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
     let g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
     let b = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
     (r, g, b)
@@ -81,16 +84,16 @@ pub fn build_lut(vibrance: f32, hue_deg: f32, out: &mut [f32], size: usize) {
                 if vibrance != 0.0 && c > 1e-6 {
                     let c_max = 0.4_f32;
                     let factor = (1.0 + vibrance * (1.0 - c / c_max)).max(0.0);
-                    a     *= factor;
-                    b_ok  *= factor;
+                    a *= factor;
+                    b_ok *= factor;
                 }
 
                 // Apply hue rotation in OkLCh
                 if hue_deg != 0.0 && c > 1e-6 {
-                    let a_new =  a * cos_h - b_ok * sin_h;
-                    let b_new =  a * sin_h + b_ok * cos_h;
-                    a     = a_new;
-                    b_ok  = b_new;
+                    let a_new = a * cos_h - b_ok * sin_h;
+                    let b_new = a * sin_h + b_ok * cos_h;
+                    a = a_new;
+                    b_ok = b_new;
                 }
 
                 // OkLab → linear RGB
@@ -102,7 +105,7 @@ pub fn build_lut(vibrance: f32, hue_deg: f32, out: &mut [f32], size: usize) {
                 let b_out = linear_to_srgb(b_lin);
 
                 let idx = ((bi * size + gi) * size + ri) * 4;
-                out[idx]     = r_out;
+                out[idx] = r_out;
                 out[idx + 1] = g_out;
                 out[idx + 2] = b_out;
                 out[idx + 3] = 1.0;

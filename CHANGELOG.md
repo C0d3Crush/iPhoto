@@ -2,6 +2,50 @@
 
 ---
 
+## 1.148.1
+
+**Automatische Prüfung, Vorlagen und robusterer Bildkern**
+
+- Bildkern: Bilder oder Diagramme mit Breite oder Höhe 0 können die App nicht mehr beenden (#212).
+- `scripts/check.sh` prüft Syntax und Lint in Sekunden, `Tests/run_all.sh` startet alle Suites. Beides läuft bei jedem Push und Pull Request (#200, #201).
+- Vorlagen für Issues und Pull Requests, README, CONTRIBUTING, SECURITY und Verhaltenskodex (#193, #196).
+- CI gehärtet: feste Versionen, minimale Rechte, Zeitlimits, Dependabot; alter PM-Workflow entfernt (#198, #199, #211).
+- `build.sh` meldet verständlich, wenn Rust fehlt.
+- CLAUDE.md gekürzt, Bereichsregeln unter `.claude/rules/`, Prüfung vor dem Ende jeder Claude-Runde.
+
+---
+
+## 1.148.0
+
+**Inpaint: ⌘Z pro Strich, ⌥-Radierer und Ergebnis verwerfen**
+
+- ⌘Z nimmt beim Maskieren den letzten Pinselstrich zurück (#189).
+- Mit gehaltener ⌥-Taste radiert der Pinsel.
+- „Ergebnis verwerfen, Maske behalten“ holt die Striche zurück, um sie nachzubessern.
+
+---
+
+## 1.147.2
+
+**Dynamik, Farbton und RGB-Kurven mit richtigen Farben**
+
+- Dynamik, Farbton und R/G/B-Kurven rechnen jetzt in sRGB statt mit linearen Werten. Farben kippen nicht mehr, z. B. wurde Blau bei warmen Tönen auf 0 gezogen.
+- Bereits bearbeitete Bilder mit diesen Reglern sehen dadurch etwas anders aus (natürlicher).
+- Tests: Farbwerte von `adjust --vibrance` und `--hue`, dazu kaputte RAF-Dateien ohne Absturz (#212).
+
+---
+
+## 1.147.1
+
+**Schutz vor Datenverlust bei Kartenimport und Alben**
+
+- Import und „Karte leeren“ vergleichen den Dateiinhalt statt nur Name und Größe. Neue Fotos mit wiederholter Dateinummer werden nicht mehr übersprungen und gelöscht.
+- „Karte leeren“ ist ohne Importziel gesperrt. Fehlgeschlagene Kopien werden gemeldet.
+- Alben behalten ihre Bilder, wenn eine externe Festplatte beim Start nicht angeschlossen ist. Auch die Kopien im Album-Ordner bleiben erhalten.
+- `iphoto-cli album purge-stale` behält solche Verweise ebenfalls und meldet sie als `offline_kept`.
+
+---
+
 ## 1.147.0
 
 **Inpaint: Radierer, Strich zurück und Abbrechen**

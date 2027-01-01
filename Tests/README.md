@@ -3,18 +3,14 @@
 ## Alle Tests ausführen
 
 ```bash
-./Tests/run_library.sh   # Bibliotheks-Skalierungstest
-./Tests/run_bench.sh     # Performance-Benchmarks
-./Tests/run_perf.sh      # CLI-Latenztests (setzt build/iphoto-cli voraus)
-./Tests/run_catalog.sh      # SQLite-Katalog-Tests
-./Tests/run_librarystore.sh # LibraryStore-JSON-Persistenz-Tests
-./Tests/run_cli.sh          # CLI-Coverage (setzt build/iphoto-cli voraus)
-./Tests/test_faces.sh       # Gesichtserkennung + Clustering, Bilder in fixtures/faces (~5 s)
-./Tests/test_formats.sh     # Export-Format-Regression
-./Tests/run_viewsmoke.sh    # View-Rendering-Smoketest (App-Launch)
+./build.sh                    # zuerst bauen
+./Tests/run_all.sh            # Pflicht-Suites, dieselbe Liste wie in der CI
+./Tests/run_all.sh --full     # zusätzlich run_library, run_bench, run_perf, run_inpaint
 ```
 
-Voraussetzung: macOS Command Line Tools (`xcode-select --install`).  
+Die Liste der Suites steht nur in `run_all.sh`. Einzelne Suites lassen sich direkt starten, z. B. `./Tests/run_catalog.sh`. Ohne Build prüft `./scripts/check.sh` Syntax und Lint.
+
+Voraussetzung: macOS Command Line Tools (`xcode-select --install`) und Rust ab 1.80.  
 Kein Xcode, kein Swift Package Manager — alles wird direkt via `swiftc` kompiliert.
 
 ---
@@ -157,6 +153,19 @@ Voraussetzung: `./build.sh` muss vorher gelaufen sein und ein Display-Server ver
 | FAIL (Timeout) | App hängt >8 s beim Rendern — hartes SIGKILL |
 
 Kein Snapshot-Test — es wird nur "startet ohne Crash" verifiziert, nicht Pixel-Gleichheit. Laufzeit: ~3 Sekunden.
+
+---
+
+## Weitere Suites
+
+| Suite | Was geprüft wird |
+|---|---|
+| `cargo test` (in `run_all.sh` als `rust`) | Golden-Vektoren und FFI-Grenzen mit zufälligen Größen und Werten |
+| `run_stacking.sh` | Erkennung von Belichtungsreihen und Serien |
+| `run_adjustments.sh` | Anpassungen: Roundtrip, Undo, Zuschnitt-Geometrie, Maskenstriche |
+| `run_plugins.sh` | Hauptabdeckung der CLI mit temporärer Katalog-DB, Farbwerte von Dynamik/Farbton, kaputte RAF-Dateien |
+| `run_cli.sh` | Weitere CLI-Befehle |
+| `test_faces.sh` | Gesichtserkennung und Gruppierung, meldet nur und blockiert nicht |
 
 ---
 

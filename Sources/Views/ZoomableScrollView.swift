@@ -212,6 +212,11 @@ private class MaskOverlayView: NSView {
         needsDisplay = true
     }
 
+    func restore(_ saved: MaskStrokes) {
+        mask = saved.scaled(to: frame.size)
+        needsDisplay = true
+    }
+
     func clear() {
         mask.strokes = []
         needsDisplay = true
@@ -260,6 +265,7 @@ class PanScrollView: NSScrollView {
     var isErasing = false
     var onMaskUpdate: ((MaskStrokes?) -> Void)?
     private var undoObserver: NSObjectProtocol?
+    private var restoreObserver: NSObjectProtocol?
 
     private weak var maskOverlay: MaskOverlayView?
     private var clearObserver: NSObjectProtocol?
@@ -326,11 +332,23 @@ class PanScrollView: NSScrollView {
             overlay.undoStroke()
             self?.onMaskUpdate?(overlay.mask)
         }
+        restoreObserver = NotificationCenter.default.addObserver(
+            forName: .inpaintRestoreMask, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let self = self, let saved = note.userInfo?["mask"] as? MaskStrokes,
+                  let size = self.documentView?.frame.size, size.height > 0, saved.size.height > 0,
+                  // Rotated or cropped since then: the strokes no longer fit.
+                  abs(saved.size.width / saved.size.height - size.width / size.height) < 0.01,
+                  let overlay = self.ensureOverlay() else { return }
+            overlay.restore(saved)
+            self.onMaskUpdate?(overlay.mask)
+        }
     }
 
     deinit {
         if let obs = clearObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = undoObserver { NotificationCenter.default.removeObserver(obs) }
+        if let obs = restoreObserver { NotificationCenter.default.removeObserver(obs) }
     }
 
     // Same document in another resolution keeps the mask; a changed aspect ratio (rotate, crop) cannot.
@@ -418,7 +436,7 @@ class PanScrollView: NSScrollView {
 
     override func mouseDown(with event: NSEvent) {
         if maskModeEnabled {
-            beginStroke(at: docPoint(for: event))
+            beginStroke(at: docPoint(for: event), erase: isErasing || event.modifierFlags.contains(.option))
         } else {
             dragStart = event.locationInWindow
             scrollOrigin = contentView.bounds.origin
@@ -456,12 +474,16 @@ class PanScrollView: NSScrollView {
         return docView.convert(event.locationInWindow, from: nil)
     }
 
-    private func beginStroke(at point: NSPoint) {
+    private func ensureOverlay() -> MaskOverlayView? {
         if maskOverlay == nil, let docView = documentView {
             let overlay = MaskOverlayView(frame: NSRect(origin: .zero, size: docView.frame.size))
             docView.addSubview(overlay)
             maskOverlay = overlay
         }
-        maskOverlay?.beginStroke(at: point, radius: brushRadius / magnification, erase: isErasing)
+        return maskOverlay
+    }
+
+    private func beginStroke(at point: NSPoint, erase: Bool) {
+        ensureOverlay()?.beginStroke(at: point, radius: brushRadius / magnification, erase: erase)
     }
 }

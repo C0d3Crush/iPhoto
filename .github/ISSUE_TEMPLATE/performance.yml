@@ -1,0 +1,32 @@
+name: Performance
+description: Etwas ist langsam oder braucht zu viel Speicher
+title: "perf: "
+labels: ["performance"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Was ist langsam?
+    validations:
+      required: true
+  - type: textarea
+    id: measurement
+    attributes:
+      label: Messung
+      description: Zum Beispiel `SWITCH`- oder `PERF`-Zeilen aus dem Log, ohne Dateinamen.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: Größe der Bibliothek und Bildformat
+      placeholder: 2300 RAF, 26 MP
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Mac und macOS
+    validations:
+      required: true

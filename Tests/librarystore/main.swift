@@ -349,6 +349,44 @@ test("Abwärts- oder schräges Scrollen löst nicht aus") {
     try assert(swipe.add(dx: 80, dy: 60) == nil)
 }
 
+print("\n[Datenverlust-Schutz]")
+test("Abgestecktes Laufwerk ist nicht gelöscht") {
+    let mounted: Set<String> = ["/Volumes/SSD", "/Volumes/SSD/a.raf"]
+    func status(_ p: String) -> MissingFile.Status { MissingFile.status(path: p) { mounted.contains($0) } }
+    try assert(status("/Volumes/SSD/a.raf") == .present)
+    try assert(status("/Volumes/SSD/b.raf") == .deleted, "Laufwerk da, Datei weg")
+    try assert(status("/Volumes/Weg/a.raf") == .offline)
+    try assert(status("/Users/x/a.raf") == .deleted)
+}
+test("Karte leeren: gleicher Name + gleiche Größe ist keine Kopie") {
+    let card = freshDir(name: "card"), dest = freshDir(name: "dest")
+    let src = card.appendingPathComponent("DSCF0001.RAF")
+    try Data("NEU".utf8).write(to: src)
+    try Data("ALT".utf8).write(to: dest.appendingPathComponent("DSCF0001.RAF"))
+    try assertEqual(CardSync.filesWithoutCopy(sourceFiles: [src], dest: dest), [src])
+
+    let plan = CardSync.plan(sourceFiles: [src], dest: dest)
+    let result = CardSync.execute(sourceFiles: [src], toCopy: plan.toCopy,
+                                  alreadyPresent: plan.alreadyPresent, freeUpSpace: false)
+    try assertEqual(result.copied.map { $0.lastPathComponent }, ["DSCF0001_1.RAF"])
+    try assertEqual(CardSync.filesWithoutCopy(sourceFiles: [src], dest: dest), [])
+}
+test("Karte leeren: die Datei selbst zählt nicht als Kopie") {
+    let card = freshDir(name: "selfcopy")
+    let src = card.appendingPathComponent("DSCF0001.RAF")
+    try Data("NEU".utf8).write(to: src)
+    try assertEqual(CardSync.filesWithoutCopy(sourceFiles: [src], dest: card), [src])
+}
+test("Karte leeren: zwei gleiche, noch nicht importierte Dateien fehlen beide") {
+    let card = freshDir(name: "twins"), dest = freshDir(name: "twinsdest")
+    let files = ["100", "101"].map { card.appendingPathComponent($0).appendingPathComponent("DSCF0001.RAF") }
+    for f in files {
+        try FileManager.default.createDirectory(at: f.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("NEU".utf8).write(to: f)
+    }
+    try assertEqual(CardSync.filesWithoutCopy(sourceFiles: files, dest: dest), files)
+}
+
 // ── Ergebnis ─────────────────────────────────────────────────
 print("")
 print(String(repeating: "=", count: 55))

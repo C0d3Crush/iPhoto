@@ -1,0 +1,25 @@
+name: Funktion
+description: Neue Funktion oder Verbesserung
+title: "feature: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem löst es?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Vorschlag
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Woran erkennt man, dass es fertig ist?
+      description: Prüfbare Punkte, möglichst mit CLI-Befehl oder Test.
+      placeholder: "- [ ] …"
+    validations:
+      required: true

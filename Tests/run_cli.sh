@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/build/iphoto-cli"
 TMPDIR_BASE="$(mktemp -d)"
-trap "rm -rf '$TMPDIR_BASE'" EXIT
+trap 'rm -rf "$TMPDIR_BASE"' EXIT
 
 export IPHOTO_CATALOG_DB="$TMPDIR_BASE/test.db"
 
@@ -651,7 +651,7 @@ if [ -f "$EXPORT_PNG2" ]; then pass "export PNG→PNG (Datei vorhanden)"; else f
 EXPORT_DIR="$TMPDIR_BASE/batch_export"
 mkdir -p "$EXPORT_DIR"
 "$BIN" export "$INPUT" --format jpeg --output-dir "$EXPORT_DIR" > /dev/null 2>&1 || true
-if ls "$EXPORT_DIR"/ 2>/dev/null | grep -qiE '\.(jpg|jpeg)$'; then pass "export --output-dir (Batch)"; else fail "export --output-dir" "Keine JPEG in $EXPORT_DIR: $(ls $EXPORT_DIR/ 2>/dev/null)"; fi
+if [ -n "$(find "$EXPORT_DIR" \( -iname '*.jpg' -o -iname '*.jpeg' \) -print 2>/dev/null)" ]; then pass "export --output-dir (Batch)"; else fail "export --output-dir" "Keine JPEG in $EXPORT_DIR: $(ls $EXPORT_DIR/ 2>/dev/null)"; fi
 
 EXPORT_EXIT=0; "$BIN" export "/nicht/vorhanden.png" --format jpeg --output "$TMPDIR_BASE/x.jpeg" > /dev/null 2>&1 || EXPORT_EXIT=$?
 if [ $EXPORT_EXIT -ne 0 ]; then pass "export nicht-existente Datei (Fehler korrekt)"; else fail "export nicht-existente Datei" "Exitcode 0"; fi
@@ -1086,7 +1086,7 @@ if echo "$ELO_LIST_JSON" | python3 -c "import sys,json; lst=json.load(sys.stdin)
 ELO_GET_EC=0; ELO_GET=$("$BIN" elo get "$INPUT" 2>&1) || ELO_GET_EC=$?
 if [ $ELO_GET_EC -eq 0 ]; then pass "elo get (Exitcode 0, kein Eintrag)"; else fail "elo get" "$ELO_GET"; fi
 
-ELO_GET_JSON_EC=0; ELO_GET_JSON=$("$BIN" elo get "$INPUT" --json 2>&1) || ELO_GET_JSON_EC=$?
+ELO_GET_JSON=$("$BIN" elo get "$INPUT" --json 2>&1) || true
 if echo "$ELO_GET_JSON" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'elo' in d" 2>/dev/null; then
     pass "elo get --json (JSON mit 'elo'-Schlüssel)"; else fail "elo get --json" "$ELO_GET_JSON"; fi
 
@@ -1099,7 +1099,7 @@ if echo "$ELO_SET_JSON" | python3 -c "import sys,json; d=json.load(sys.stdin); a
     pass "elo set --json (ok=true)"; else fail "elo set --json" "$ELO_SET_JSON"; fi
 
 # elo get nach set
-ELO_AFTER_EC=0; ELO_AFTER=$("$BIN" elo get "$INPUT" --json 2>&1) || ELO_AFTER_EC=$?
+ELO_AFTER=$("$BIN" elo get "$INPUT" --json 2>&1) || true
 if echo "$ELO_AFTER" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['elo']==1350.0" 2>/dev/null; then
     pass "elo get nach set (ELO=1350)"; else fail "elo get nach set" "$ELO_AFTER"; fi
 

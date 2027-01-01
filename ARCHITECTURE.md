@@ -174,6 +174,12 @@ Single Source of Truth. Alle `@Published` Properties; SwiftUI leitet alle Änder
 | `FaceRecord.swift` | Erkanntes Gesicht mit Embedding-Vektor + Cluster-ID |
 | `LocalAdjustment.swift` | Lokale Anpassungs-Maske (Pinsel/Gradient + Parameter) |
 | `StackDetector.swift` | Erkennt Bracket-/Burst-Sequenzen aus EXIF-Daten |
+| `EventGrouping.swift` | Gliederung des Rasters nach Aufnahmetagen |
+| `TargetScope.swift` | Wirkbereich von Bewertung, Flag und Label (Auswahl, Stapel, Einzelbild) |
+| `DuelSides.swift` | Zufällige Seitenverteilung im Bildvergleich |
+| `MaskStrokes.swift` | Inpaint-Maske als Pinselstriche, erst bei Bedarf gerastert |
+| `ShortcutCatalog.swift` | Liste aller Tastenkürzel für App und CLI |
+| `ThumbnailDescription.swift` | VoiceOver-Text der Vorschaubilder |
 | `PeopleState.swift` | Observable State für Gesichtserkennung |
 | `LibraryViewMode.swift` | Enum: grid / list / columns / gallery |
 | `BackupSettings.swift` | Backup-Konfiguration (Qualität, Modus, Zielordner) |
@@ -517,10 +523,12 @@ iphoto-cli crashreport build [--log <datei>] [--json]
 ## Build
 
 ```bash
-./build.sh         # → build/iPhoto.app + build/iphoto-cli
-open build/iPhoto.app
+./build.sh                     # → build/Photo α.app + build/iphoto-cli
+open "build/Photo α.app"
 ```
 
+Voraussetzungen: Command Line Tools und Rust ab 1.80. `scripts/check.sh` prüft Syntax und Lint ohne Build, die CI (`.github/workflows/build.yml`) führt beides bei jedem Push und PR aus.
+
 Auto-Erkennung von Architektur (arm64/x86_64) und bestem verfügbaren macOS SDK ≥ 11.  
-Alle `Sources/**/*.swift` außer `Sources/CLI/` werden zu `iPhoto.app` kompiliert.  
+Alle `Sources/**/*.swift` außer `Sources/CLI/` werden zu `Photo α.app` kompiliert.  
 Die Rust-Library (`libiphoto_rs.a`) wird via `cargo build --release` erzeugt und statisch gelinkt.
